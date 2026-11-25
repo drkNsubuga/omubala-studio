@@ -1,0 +1,36 @@
+{
+  "status": "TBC",
+  "todo": "TODO(cultural-review): all lg (Luganda) strings are TBC until validated by a Luganda speaker / Ugandan cultural institution. Missing lg keys fall back to en.",
+  "en": {
+    "app.title": "Omuziki Studio",
+    "instrument.engoma": "Engoma",
+    "instrument.engoma.subtitle": "Drum",
+    "instrument.xylophone": "Amadinda / Embaire",
+    "instrument.xylophone.subtitle": "Xylophone",
+    "instrument.flute": "Endere",
+    "instrument.flute.subtitle": "Flute",
+    "instrument.adungu": "Adungu",
+    "instrument.adungu.subtitle": "Arched harp",
+    "instrument.akogo": "Akogo",
+    "instrument.akogo.subtitle": "Thumb piano",
+    "instrument.enkwanzi": "Enkwanzi",
+    "instrument.enkwanzi.subtitle": "Panpipe",
+    "ui.play": "Play",
+    "ui.learn": "Learn",
+    "ui.record": "Record",
+    "ui.stop": "Stop",
+    "ui.share": "Share",
+    "ui.download": "Download",
+    "ui.about": "About",
+    "ui.language": "Language",
+    "ui.tbc": "To be confirmed"
+  },
+  "lg": {
+    "instrument.engoma": "Engoma",
+    "instrument.xylophone": "Amadinda / Embaire",
+    "instrument.flute": "Endere",
+    "instrument.adungu": "Adungu",
+    "instrument.akogo": "Akogo",
+    "instrument.enkwanzi": "Enkwanzi"
+  }
+}

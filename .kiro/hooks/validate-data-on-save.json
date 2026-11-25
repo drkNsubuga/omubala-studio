@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Validate tunings and lessons data on save",
+      "trigger": "PostFileSave",
+      "description": "Checks status fields, xylophone key count 8..49, pitched keys, and lists TBC items.",
+      "matcher": "data[\\\\/](tunings\\.json|lessons[\\\\/].*\\.json)$",
+      "action": {
+        "type": "command",
+        "command": "node scripts/validate-data.mjs",
+        "timeout": 30
+      }
+    }
+  ]
+}

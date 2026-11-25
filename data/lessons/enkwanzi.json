@@ -1,0 +1,11 @@
+{
+  "id": "enkwanzi-basics",
+  "instrumentId": "enkwanzi",
+  "status": "TBC",
+  "events": [
+    { "atMs": 0, "targetId": "enkwanzi-1" },
+    { "atMs": 600, "targetId": "enkwanzi-3" },
+    { "atMs": 1200, "targetId": "enkwanzi-5" },
+    { "atMs": 1800, "targetId": "enkwanzi-2" }
+  ]
+}

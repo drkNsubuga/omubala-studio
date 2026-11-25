@@ -1,0 +1,11 @@
+{
+  "id": "drum-basics",
+  "instrumentId": "drum",
+  "status": "TBC",
+  "events": [
+    { "atMs": 0, "targetId": "drum-low-centre" },
+    { "atMs": 500, "targetId": "drum-mid-centre" },
+    { "atMs": 1000, "targetId": "drum-high-edge" },
+    { "atMs": 1500, "targetId": "drum-low-edge" }
+  ]
+}

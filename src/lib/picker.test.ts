@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { loadTargets, tunings, FUTURE_INSTRUMENTS, type TuningEntry } from './instruments';
+import { PICKER_IDS, firstEnabled, pickerEntries, targetsForPicker } from './picker';
+
+describe('picker', () => {
+  const ok = loadTargets(tunings);
+
+  it('offers exactly the six Core_Instruments and no Future_Instruments', () => {
+    const entries = pickerEntries(ok.targets, ok.errors);
+    expect(entries.map((e) => e.id)).toEqual([...PICKER_IDS]);
+    expect(entries).toHaveLength(6);
+    for (const f of FUTURE_INSTRUMENTS) {
+      expect(entries.some((e) => e.id === (f as string))).toBe(false);
+    }
+  });
+
+  it('groups the drums and filters targets per instrument from the shared list', () => {
+    const drums = targetsForPicker(ok.targets, 'drums');
+    expect(new Set(drums.map((t) => t.instrumentId))).toEqual(
+      new Set(['drum-low', 'drum-mid', 'drum-high']),
+    );
+    expect(targetsForPicker(ok.targets, 'flute').every((t) => t.instrumentId === 'flute')).toBe(true);
+  });
+
+  it('disables the xylophone with the error reason and keeps the other five enabled', () => {
+    const bad: TuningEntry[] = tunings.map((e) =>
+      e.instrumentId === 'xylophone' ? { ...e, keys: e.keys?.slice(0, 3) } : e,
+    );
+    const r = loadTargets(bad);
+    const entries = pickerEntries(r.targets, r.errors);
+    const xylo = entries.find((e) => e.id === 'xylophone')!;
+    expect(xylo.disabled).toBe(true);
+    expect(xylo.reason).toBe(r.errors[0].reason);
+    expect(entries.filter((e) => !e.disabled)).toHaveLength(5);
+    expect(targetsForPicker(r.targets, 'xylophone')).toEqual([]);
+    expect(firstEnabled(entries)).toBe('drums');
+  });
+});

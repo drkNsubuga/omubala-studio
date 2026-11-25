@@ -1,0 +1,69 @@
+{
+  "entries": [
+    { "instrumentId": "drum-low", "name": "TBC", "status": "TBC" },
+    { "instrumentId": "drum-mid", "name": "TBC", "status": "TBC" },
+    { "instrumentId": "drum-high", "name": "TBC", "status": "TBC" },
+    {
+      "instrumentId": "xylophone", "name": "TBC", "status": "TBC",
+      "keys": [
+        { "freqHz": 261.63, "name": "TBC" },
+        { "freqHz": 293.66, "name": "TBC" },
+        { "freqHz": 329.63, "name": "TBC" },
+        { "freqHz": 349.23, "name": "TBC" },
+        { "freqHz": 392.0, "name": "TBC" },
+        { "freqHz": 440.0, "name": "TBC" },
+        { "freqHz": 493.88, "name": "TBC" },
+        { "freqHz": 523.25, "name": "TBC" },
+        { "freqHz": 587.33, "name": "TBC" },
+        { "freqHz": 659.25, "name": "TBC" },
+        { "freqHz": 698.46, "name": "TBC" },
+        { "freqHz": 783.99, "name": "TBC" }
+      ]
+    },
+    {
+      "instrumentId": "flute", "name": "TBC", "status": "TBC",
+      "keys": [
+        { "freqHz": 392.0, "name": "TBC" },
+        { "freqHz": 440.0, "name": "TBC" },
+        { "freqHz": 493.88, "name": "TBC" },
+        { "freqHz": 523.25, "name": "TBC" },
+        { "freqHz": 587.33, "name": "TBC" },
+        { "freqHz": 659.25, "name": "TBC" }
+      ]
+    },
+    {
+      "instrumentId": "adungu", "name": "TBC", "status": "TBC",
+      "keys": [
+        { "freqHz": 196.0, "name": "TBC" },
+        { "freqHz": 220.0, "name": "TBC" },
+        { "freqHz": 246.94, "name": "TBC" },
+        { "freqHz": 261.63, "name": "TBC" },
+        { "freqHz": 293.66, "name": "TBC" },
+        { "freqHz": 329.63, "name": "TBC" },
+        { "freqHz": 349.23, "name": "TBC" },
+        { "freqHz": 392.0, "name": "TBC" }
+      ]
+    },
+    {
+      "instrumentId": "akogo", "name": "TBC", "status": "TBC",
+      "keys": [
+        { "freqHz": 261.63, "name": "TBC" },
+        { "freqHz": 293.66, "name": "TBC" },
+        { "freqHz": 329.63, "name": "TBC" },
+        { "freqHz": 392.0, "name": "TBC" },
+        { "freqHz": 440.0, "name": "TBC" },
+        { "freqHz": 523.25, "name": "TBC" }
+      ]
+    },
+    {
+      "instrumentId": "enkwanzi", "name": "TBC", "status": "TBC",
+      "keys": [
+        { "freqHz": 392.0, "name": "TBC" },
+        { "freqHz": 440.0, "name": "TBC" },
+        { "freqHz": 493.88, "name": "TBC" },
+        { "freqHz": 523.25, "name": "TBC" },
+        { "freqHz": 587.33, "name": "TBC" }
+      ]
+    }
+  ]
+}

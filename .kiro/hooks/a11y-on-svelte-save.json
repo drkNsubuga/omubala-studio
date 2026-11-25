@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Check ARIA labels and reduced motion on .svelte save",
+      "trigger": "PostFileSave",
+      "description": "Flags interactive elements without aria-label and animations lacking prefers-reduced-motion.",
+      "matcher": "\\.svelte$",
+      "action": {
+        "type": "command",
+        "command": "node scripts/check-a11y.mjs",
+        "timeout": 30
+      }
+    }
+  ]
+}

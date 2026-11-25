@@ -1,0 +1,316 @@
+<script lang="ts">
+  import type { Target, TuningError } from '../instruments';
+  import type { PresentationConfig } from '../motion';
+  import {
+    parseLesson,
+    createScheduler,
+    classifyHit,
+    GOOD_MS,
+    type Lesson,
+    type HitGrade,
+    type Scheduler,
+    type ScoreSummary,
+  } from '../lessons/lesson-engine';
+
+  interface Props {
+    targets: Target[];
+    errors: TuningError[];
+    presentation: PresentationConfig;
+    onPlay: (id: string) => void;
+    onRelease: (id: string) => void;
+  }
+  let { targets, errors, presentation, onPlay, onRelease }: Props = $props();
+
+  // Metronome beat and lead-in before the first event (lesson clock t = 0).
+  const BEAT_MS = 500;
+  const LEAD_IN_MS = 2000;
+  const PULSE_MS = 120;
+
+  // ---- Lesson loading (Req 4.1, 4.6) ----
+  const modules = import.meta.glob('../../../data/lessons/*.json', {
+    eager: true,
+    import: 'default',
+  }) as Record<string, unknown>;
+
+  const loaded: { lessons: Lesson[]; loadErrors: { file: string; reason: string }[] } = (() => {
+    const lessons: Lesson[] = [];
+    const loadErrors: { file: string; reason: string }[] = [];
+    for (const path of Object.keys(modules).sort()) {
+      const file = path.split('/').pop() ?? path;
+      const r = parseLesson(file, modules[path]);
+      if (r.ok) lessons.push(r.lesson);
+      else loadErrors.push({ file: r.file, reason: r.reason });
+    }
+    return { lessons, loadErrors };
+  })();
+
+  /** "drum" maps to drum-* targets; others match their own instrumentId. */
+  function targetsFor(lesson: Lesson): Target[] {
+    const id = lesson.instrumentId;
+    return targets.filter((t) => t.instrumentId === id || t.instrumentId.startsWith(`${id}-`));
+  }
+
+  /** Returns a reason when the lesson cannot be played, else null. (Req 2.7, 2.14) */
+  function unavailableReason(lesson: Lesson): string | null {
+    const own = targetsFor(lesson);
+    if (own.length === 0) {
+      const err = errors.find((e) => e.instrumentId === lesson.instrumentId);
+      return err?.reason ?? `No targets available for "${lesson.instrumentId}".`;
+    }
+    const known = new Set(targets.map((t) => t.id));
+    const missing = lesson.events.find((e) => !known.has(e.targetId));
+    return missing ? `Lesson refers to unknown target "${missing.targetId}".` : null;
+  }
+
+  const entries = $derived(
+    loaded.lessons.map((lesson) => ({ lesson, reason: unavailableReason(lesson) })),
+  );
+
+  // ---- Session state ----
+  let activeId = $state<string | null>(null);
+  let phase = $state<'idle' | 'running' | 'finished'>('idle');
+  let nowT = $state(0); // lesson clock in ms (negative during lead-in)
+  let gradeCount = $state(0);
+  let lastFeedback = $state('');
+  let hitFlash = $state<Record<string, boolean>>({});
+  let summary = $state<ScoreSummary | null>(null);
+
+  let scheduler: Scheduler | null = null;
+  let sortedEvents: Lesson['events'] = [];
+  let usedEvents = new Set<number>();
+  let startedAt = 0;
+  let raf = 0;
+
+  const active = $derived(entries.find((e) => e.lesson.id === activeId)?.lesson ?? null);
+  const activeTargets = $derived(active ? targetsFor(active) : []);
+
+  const upcoming = $derived.by(() => {
+    if (phase !== 'running') return null;
+    for (let i = 0; i < sortedEvents.length; i++) {
+      if (!usedEvents.has(i) && sortedEvents[i].atMs - nowT >= -GOOD_MS) return sortedEvents[i];
+    }
+    return null;
+  });
+  const beatPulse = $derived(
+    phase === 'running' && ((nowT % BEAT_MS) + BEAT_MS) % BEAT_MS < PULSE_MS,
+  );
+  const progress = $derived(active ? gradeCount / active.events.length : 0);
+
+  function stopLoop(): void {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+  }
+
+  function loop(): void {
+    if (!scheduler) return;
+    nowT = performance.now() - startedAt - LEAD_IN_MS;
+    scheduler.tick(nowT);
+    gradeCount = scheduler.grades().length;
+    if (scheduler.done) {
+      summary = scheduler.summary();
+      phase = 'finished';
+      raf = 0;
+      return;
+    }
+    raf = requestAnimationFrame(loop);
+  }
+
+  function start(lesson: Lesson): void {
+    stopLoop();
+    activeId = lesson.id;
+    scheduler = createScheduler(lesson);
+    sortedEvents = [...lesson.events].sort((a, b) => a.atMs - b.atMs);
+    usedEvents = new Set();
+    summary = null;
+    gradeCount = 0;
+    lastFeedback = '';
+    startedAt = performance.now();
+    nowT = -LEAD_IN_MS;
+    phase = 'running';
+    raf = requestAnimationFrame(loop);
+  }
+
+  function retry(): void {
+    if (active) start(active);
+  }
+
+  function back(): void {
+    stopLoop();
+    scheduler = null;
+    activeId = null;
+    phase = 'idle';
+    summary = null;
+  }
+
+  $effect(() => () => stopLoop());
+
+  function press(id: string): void {
+    onPlay(id);
+    if (phase !== 'running' || !scheduler) return;
+    const t = performance.now() - startedAt - LEAD_IN_MS;
+    // Nearest unused event for the pressed target.
+    let idx = -1;
+    let best = Infinity;
+    for (let i = 0; i < sortedEvents.length; i++) {
+      if (usedEvents.has(i) || sortedEvents[i].targetId !== id) continue;
+      const d = Math.abs(t - sortedEvents[i].atMs);
+      if (d < best) {
+        best = d;
+        idx = i;
+      }
+    }
+    if (idx < 0 || classifyHit(best) === 'miss') {
+      lastFeedback = 'miss';
+      return;
+    }
+    const grade: HitGrade | null = scheduler.hit(t);
+    if (grade && grade !== 'miss') usedEvents.add(idx);
+    lastFeedback = grade ?? 'miss';
+    gradeCount = scheduler.grades().length;
+    hitFlash[id] = true;
+    setTimeout(() => (hitFlash[id] = false), 150);
+    if (scheduler.done) {
+      stopLoop();
+      summary = scheduler.summary();
+      phase = 'finished';
+    }
+  }
+
+  function release(id: string): void {
+    onRelease(id);
+  }
+
+  function keyDown(e: KeyboardEvent, id: string): void {
+    if (e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    press(id);
+  }
+  function keyUp(e: KeyboardEvent, id: string): void {
+    if (e.key === 'Enter' || e.key === ' ') release(id);
+  }
+
+  function labelOf(id: string): string {
+    return targets.find((t) => t.id === id)?.label ?? id;
+  }
+</script>
+
+<section class="learn" aria-label="Learn mode">
+  {#if loaded.loadErrors.length > 0}
+    <ul class="errors" role="alert">
+      {#each loaded.loadErrors as err (err.file)}
+        <li>Lesson file <code>{err.file}</code> skipped: {err.reason}</li>
+      {/each}
+    </ul>
+  {/if}
+
+  {#if !active}
+    <ul class="lessons">
+      {#each entries as { lesson, reason } (lesson.id)}
+        <li class="lesson-card">
+          <div>
+            <strong>{lesson.id}</strong>
+            {#if lesson.status === 'TBC'}<span class="tbc" title="To be confirmed by cultural review">TBC</span>{/if}
+            <div class="dim">{lesson.instrumentId} · {lesson.events.length} notes</div>
+            {#if reason}<div class="unavailable" role="note">Unavailable: {reason}</div>{/if}
+          </div>
+          <button type="button" class="glow btn" disabled={reason !== null} onclick={() => start(lesson)}>
+            Start
+          </button>
+        </li>
+      {/each}
+    </ul>
+  {:else}
+    <header class="bar">
+      <button type="button" class="btn" onclick={back}>Lessons</button>
+      <strong>{active.id}</strong>
+      <span class="dim">{gradeCount}/{active.events.length}</span>
+    </header>
+
+    <div
+      class="progress"
+      role="progressbar"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow={Math.round(progress * 100)}
+      aria-label="Lesson progress"
+    >
+      <div class="fill" style:width="{progress * 100}%"></div>
+    </div>
+
+    {#if phase === 'running'}
+      <div class="metronome" aria-live="polite">
+        <span class="beat" class:on={beatPulse} class:glow-pulse={beatPulse && presentation.glowPulse}></span>
+        <span class="dim">
+          {#if nowT < 0}Get ready… {Math.ceil(-nowT / 1000)}{:else if upcoming}Next: {labelOf(upcoming.targetId)}{:else}Finishing…{/if}
+        </span>
+        {#if lastFeedback}<span class="feedback {lastFeedback}">{lastFeedback}</span>{/if}
+      </div>
+    {/if}
+
+    {#if phase === 'finished' && summary}
+      <div class="summary" role="status">
+        <h3>Result</h3>
+        <p>Perfect {summary.perfect} · Good {summary.good} · Miss {summary.miss} (of {summary.total})</p>
+        <button type="button" class="glow btn" onclick={retry}>Retry</button>
+      </div>
+    {/if}
+
+    <div class="pads">
+      {#each activeTargets as t (t.id)}
+        {@const isNext = upcoming?.targetId === t.id}
+        <button
+          type="button"
+          class="pad glow"
+          class:next={isNext}
+          class:glow-pulse={isNext && presentation.glowPulse}
+          class:glow-hit={hitFlash[t.id]}
+          aria-label={t.label}
+          onpointerdown={() => press(t.id)}
+          onpointerup={() => release(t.id)}
+          onpointercancel={() => release(t.id)}
+          onpointerleave={() => release(t.id)}
+          onkeydown={(e) => keyDown(e, t.id)}
+          onkeyup={(e) => keyUp(e, t.id)}
+        >
+          {t.label}
+        </button>
+      {/each}
+    </div>
+  {/if}
+</section>
+
+<style>
+  .learn { padding: 1rem; display: grid; gap: 0.75rem; }
+  .errors { color: #ff9b9b; margin: 0; padding-left: 1.2rem; }
+  .lessons { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+  .lesson-card {
+    display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+    background: var(--bg-elev); border-radius: 0.75rem; padding: 0.75rem 1rem;
+  }
+  .dim { color: var(--fg-dim); font-size: 0.9rem; }
+  .tbc { margin-left: 0.5rem; font-size: 0.7rem; padding: 0 0.4rem; border: 1px solid var(--fg-dim); border-radius: 0.5rem; color: var(--fg-dim); }
+  .unavailable { color: #ff9b9b; font-size: 0.9rem; }
+  .btn {
+    min-width: 44px; min-height: 44px; padding: 0.5rem 1rem; border-radius: 0.5rem;
+    background: var(--bg-elev); color: var(--fg); border: 1px solid var(--fg-dim); cursor: pointer;
+  }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .bar { display: flex; align-items: center; gap: 1rem; }
+  .progress { height: 0.5rem; background: var(--bg-elev); border-radius: 0.25rem; overflow: hidden; }
+  .fill { height: 100%; background: var(--accent); }
+  .metronome { display: flex; align-items: center; gap: 0.75rem; min-height: 2rem; }
+  .beat { width: 1rem; height: 1rem; border-radius: 50%; background: var(--bg-elev); border: 1px solid var(--fg-dim); }
+  .beat.on { background: var(--accent); border-color: var(--accent); }
+  .feedback { font-weight: 600; text-transform: capitalize; }
+  .feedback.perfect { color: var(--accent); }
+  .feedback.good { color: var(--accent-hit); }
+  .feedback.miss { color: #ff9b9b; }
+  .summary { background: var(--bg-elev); border-radius: 0.75rem; padding: 0.75rem 1rem; }
+  .summary h3 { margin: 0 0 0.25rem; }
+  .pads { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 0.5rem; }
+  .pad {
+    min-height: 64px; border-radius: 0.75rem; background: var(--bg-elev); color: var(--fg);
+    cursor: pointer; touch-action: manipulation; font-size: 0.85rem;
+  }
+  .pad.next { outline: 3px solid var(--accent-hit); outline-offset: 2px; background: #2a2650; }
+</style>

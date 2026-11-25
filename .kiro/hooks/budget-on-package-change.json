@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Build and check budget on package.json change",
+      "trigger": "PostFileSave",
+      "description": "Rebuilds and enforces the bundle/precache budget from .kiro/steering/tech.md.",
+      "matcher": "(^|[\\\\/])package\\.json$",
+      "action": {
+        "type": "command",
+        "command": "npm run build && npm run check-budget",
+        "timeout": 300
+      }
+    }
+  ]
+}

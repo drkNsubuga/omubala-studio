@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run property tests on src/lib save",
+      "trigger": "PostFileSave",
+      "description": "Runs vitest (unit + fast-check property tests) when a src/lib TypeScript file is saved.",
+      "matcher": "src[\\\\/]lib[\\\\/].*\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "npm run test",
+        "timeout": 180
+      }
+    }
+  ]
+}

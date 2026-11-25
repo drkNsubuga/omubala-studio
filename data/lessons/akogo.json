@@ -1,0 +1,11 @@
+{
+  "id": "akogo-basics",
+  "instrumentId": "akogo",
+  "status": "TBC",
+  "events": [
+    { "atMs": 0, "targetId": "akogo-1" },
+    { "atMs": 500, "targetId": "akogo-2" },
+    { "atMs": 1000, "targetId": "akogo-4" },
+    { "atMs": 1500, "targetId": "akogo-6" }
+  ]
+}

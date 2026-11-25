@@ -1,0 +1,11 @@
+{
+  "id": "adungu-basics",
+  "instrumentId": "adungu",
+  "status": "TBC",
+  "events": [
+    { "atMs": 0, "targetId": "adungu-1" },
+    { "atMs": 500, "targetId": "adungu-3" },
+    { "atMs": 1000, "targetId": "adungu-5" },
+    { "atMs": 1500, "targetId": "adungu-8" }
+  ]
+}

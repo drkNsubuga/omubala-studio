@@ -1,0 +1,11 @@
+{
+  "id": "flute-basics",
+  "instrumentId": "flute",
+  "status": "TBC",
+  "events": [
+    { "atMs": 0, "targetId": "flute-1" },
+    { "atMs": 600, "targetId": "flute-3" },
+    { "atMs": 1200, "targetId": "flute-5" },
+    { "atMs": 1800, "targetId": "flute-2" }
+  ]
+}
