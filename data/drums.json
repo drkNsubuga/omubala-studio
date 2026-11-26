@@ -1,0 +1,56 @@
+{
+  "note": "Synthesis_Parameters for drum modal synthesis. All values are TBC sound-design choices based on an idealised circular membrane (Bessel-zero mode ratios 1, 1.59, 2.14, 2.30, 2.65, 2.92). They are not measurements of any engoma or engalabi. Pending review by Ugandan musicians or a cultural institution.",
+  "entries": [
+    {
+      "drumId": "drum-low", "status": "TBC", "fundamentalHz": 80,
+      "partials": [
+        { "ratio": 1.0,  "amp": 1.0,  "decaySec": 0.45 },
+        { "ratio": 1.59, "amp": 0.6,  "decaySec": 0.30 },
+        { "ratio": 2.14, "amp": 0.45, "decaySec": 0.22 },
+        { "ratio": 2.30, "amp": 0.35, "decaySec": 0.18 },
+        { "ratio": 2.65, "amp": 0.25, "decaySec": 0.14 },
+        { "ratio": 2.92, "amp": 0.2,  "decaySec": 0.12 }
+      ],
+      "zoneSlope": { "centre": -0.45, "edge": 0.12 },
+      "rattle": { "enabled": true, "grains": 6, "gain": 0.25, "bandHz": 3200, "spreadSec": 0.18 }
+    },
+    {
+      "drumId": "drum-mid", "status": "TBC", "fundamentalHz": 130,
+      "partials": [
+        { "ratio": 1.0,  "amp": 1.0,  "decaySec": 0.40 },
+        { "ratio": 1.59, "amp": 0.6,  "decaySec": 0.27 },
+        { "ratio": 2.14, "amp": 0.45, "decaySec": 0.20 },
+        { "ratio": 2.30, "amp": 0.35, "decaySec": 0.16 },
+        { "ratio": 2.65, "amp": 0.25, "decaySec": 0.13 },
+        { "ratio": 2.92, "amp": 0.2,  "decaySec": 0.11 }
+      ],
+      "zoneSlope": { "centre": -0.45, "edge": 0.12 },
+      "rattle": { "enabled": true, "grains": 5, "gain": 0.22, "bandHz": 3600, "spreadSec": 0.16 }
+    },
+    {
+      "drumId": "drum-high", "status": "TBC", "fundamentalHz": 190,
+      "partials": [
+        { "ratio": 1.0,  "amp": 1.0,  "decaySec": 0.34 },
+        { "ratio": 1.59, "amp": 0.6,  "decaySec": 0.23 },
+        { "ratio": 2.14, "amp": 0.45, "decaySec": 0.17 },
+        { "ratio": 2.30, "amp": 0.35, "decaySec": 0.14 },
+        { "ratio": 2.65, "amp": 0.25, "decaySec": 0.11 },
+        { "ratio": 2.92, "amp": 0.2,  "decaySec": 0.09 }
+      ],
+      "zoneSlope": { "centre": -0.45, "edge": 0.12 },
+      "rattle": { "enabled": true, "grains": 4, "gain": 0.2, "bandHz": 4200, "spreadSec": 0.14 }
+    },
+    {
+      "drumId": "drum-engalabi", "status": "TBC", "fundamentalHz": 260,
+      "partials": [
+        { "ratio": 1.0,  "amp": 1.0,  "decaySec": 0.85 },
+        { "ratio": 1.59, "amp": 0.7,  "decaySec": 0.65 },
+        { "ratio": 2.14, "amp": 0.6,  "decaySec": 0.55 },
+        { "ratio": 2.30, "amp": 0.5,  "decaySec": 0.48 },
+        { "ratio": 2.65, "amp": 0.45, "decaySec": 0.40 },
+        { "ratio": 2.92, "amp": 0.4,  "decaySec": 0.35 }
+      ],
+      "zoneSlope": { "centre": -0.2, "edge": 0.3 }
+    }
+  ]
+}

@@ -30,6 +30,7 @@ const MB = 1024 * 1024;
 export const SHELL = 'shell-js-gzip';
 export const STAGE = 'stage-3d-chunk-gzip';
 export const PRECACHE = 'precache-total';
+export const DANCER_ASSETS = 'dancer-assets';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -45,6 +46,7 @@ export function readLimits(techMd: string): BudgetLimits {
     [SHELL]: row(/Initial 2D shell JS/, 'KB'),
     [STAGE]: row(/3D Stage lazy chunk/, 'KB'),
     [PRECACHE]: row(/Total precached assets/, 'MB'),
+    [DANCER_ASSETS]: row(/Dancer assets/, 'MB'),
   };
 }
 
@@ -55,7 +57,13 @@ function walk(dir: string): string[] {
   });
 }
 
-/** Measure dist/. Shell = JS referenced by index.html; other JS chunks are lazy (3D Stage). */
+/** Service-worker helper scripts (registerSW.js, sw.js, workbox-*.js), excluded from shell/stage sums. */
+const SW_HELPER = /(^|\/)(registerSW|sw|workbox-[^/]*)\.js(\.map)?$/;
+
+/**
+ * Measure dist/. Shell = JS referenced by index.html (minus SW helpers); all other JS chunks
+ * are summed (gzip) into a single STAGE entry.
+ */
 export function measureDist(dist: string): { sizes: BundleSize[]; files: Record<string, string> } {
   const html = readFileSync(join(dist, 'index.html'), 'utf8');
   const shellRefs = new Set(
@@ -64,22 +72,32 @@ export function measureDist(dist: string): { sizes: BundleSize[]; files: Record<
   const gz = (p: string) => gzipSync(readFileSync(p)).length;
   const sizes: BundleSize[] = [];
   const files: Record<string, string> = {};
+  const stageFiles: string[] = [];
   let shell = 0;
+  let stage = 0;
   let precache = 0;
+  let dancers = 0; // raw bytes of dist/models/*.glb
   for (const p of walk(dist)) {
     const rel = relative(dist, p).replace(/\\/g, '/');
+    if (/^models\/[^/]+\.glb$/.test(rel)) dancers += statSync(p).size;
     if (/^(sw|workbox-[^/]*)\.js(\.map)?$/.test(rel)) continue; // generated SW files are not precached assets
     precache += statSync(p).size;
     if (!p.endsWith('.js')) continue;
+    if (SW_HELPER.test(rel)) continue; // tiny service-worker helpers count toward precache only
     if (shellRefs.has(p)) {
       shell += gz(p);
     } else {
-      sizes.push({ name: STAGE, bytes: gz(p) });
-      files[`${STAGE}:${gz(p)}`] = rel;
+      stage += gz(p);
+      stageFiles.push(rel);
     }
   }
   sizes.unshift({ name: SHELL, bytes: shell });
+  if (stageFiles.length > 0) {
+    sizes.push({ name: STAGE, bytes: stage });
+    files[`${STAGE}:${stage}`] = stageFiles.join(', ');
+  }
   sizes.push({ name: PRECACHE, bytes: precache });
+  sizes.push({ name: DANCER_ASSETS, bytes: dancers });
   return { sizes, files };
 }
 

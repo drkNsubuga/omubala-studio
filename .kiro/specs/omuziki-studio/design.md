@@ -13,6 +13,51 @@ redefine them. Future_Instruments (endongo, endingidi, ennanga,
 sekitulege, ensaasi/endege, agwara/amakondeere) appear only as a list on
 the About screen and have no Stage.
 
+A later iteration (Requirements 10 to 14) adds: modal drum synthesis with a
+distinct engalabi, two-hand physical-key play, an Active_Set of up to three
+instruments, a Groove_Analyzer driving a Ghost_Dancer and synthesised
+Background_Singers, and a three.js Stage replacing the CSS 3D Stage. Existing
+Properties 1 to 23 keep their numbers; Properties 8 and 19 are amended
+(see them below) and new Properties start at 24. Every new behaviour that can
+be tested is a small pure function; Web Audio, three.js and canvas code only
+wire those functions to the platform.
+
+A third iteration (Requirements 15 to 18) replaces the canvas stick-figure
+dancer in the 3D Stage with rigged, animated Quaternius characters, adds a
+build-time asset pipeline, frames the camera from the instruments' bounding
+box so the instruments fill the screen, adds playful touches (hit sparks, beat
+lights, instrument cards, a settings drawer), and adds a Devpost submission
+sync hook. New Properties start at 36. Property 35 is amended (its spacing
+rule was the cause of the large gaps between instruments). Properties 31 and
+34 still hold, because `dancerAlpha` and `dancerFrame` keep driving fade and
+glow brightness for the 3D characters as well.
+
+### Design decisions for the Requirements 15 to 18 iteration
+
+| Decision | Choice | Why |
+|---|---|---|
+| Dancer rendering | Skinned glTF characters inside the existing three.js scene, not a second canvas | One WebGL context on a mid-range phone, correct depth against the instruments, one render loop to cap. |
+| Character reuse | Two models (male, female) plus one shared animation file; extra group members are `SkeletonUtils.clone` copies with a different clip rank and phase offset | Keeps assets under 3 MB. Both characters share the Universal rig, so one clip set drives both. |
+| Dance logic | Pure functions: `pickClip`, `playbackRate`, `placeDancers`; Three.js only applies their results | Testable without WebGL. |
+| Clip metadata | `data/dancers.json` lists the kept clips with role and intensity. The asset script and the runtime read the same file | The role and intensity used for selection cannot drift from the clips that ship. |
+| Look | `MeshStandardMaterial` patched with `onBeforeCompile` (dark body tint, base colour map kept, emissive fresnel rim); fallback is a plain emissive transparent material | Spooky and respectful without a custom shader pipeline. |
+| Dancer shadows | Dancers neither cast nor receive shadows; the shadow map updates only when instruments change | Saves a shadow pass per frame while the loop runs. |
+| Render loop | Continuous only while a dancer is visible (`alpha > 0`) and motion is allowed; capped at 60 fps, 30 fps in battery saver or when slow | Skinned characters need a loop; the loop ends within 5 s of the last hit. |
+| Camera | Fixed 40 degree vertical field of view, `fitCameraToBox` solves the distance; replaces `fovFor` | Framing follows the instruments, not a fixed distance. |
+| Settings | One versioned `localStorage` record, pure `parseSettings`/`serialiseSettings` | One place for dancers, singers, motion, language, battery saver. |
+| Fallback dancer | Existing canvas layer, redrawn as a filled rounded silhouette; shown only in the Fallback_View, on the lowest tier, or after asset failure | Keeps the dancer on devices that cannot run the 3D Stage. |
+
+### Design decisions for the Requirements 10 to 14 iteration
+
+| Decision | Choice | Why |
+|---|---|---|
+| `Target.key` | Becomes optional. `loadTargets` no longer assigns keys; `App.svelte` derives keyed Targets with `assignHandKeys` + `applyKeys` | Keys now depend on the Active_Set, which `loadTargets` does not know. Removing `KEY_POOL` is a deletion, so this is the smaller change versus passing the Active_Set into `loadTargets`. |
+| Key identity | Physical `KeyboardEvent.code` (`KeyA`, `Digit1`, `Semicolon`) | Layout independent; no `Shift+`/`Alt+` combos, so both hands can chord. |
+| Ghost_Dancer | 2D canvas layer behind the Stage and Fallback_View | Works in both views, costs no three.js bytes, and sits behind Targets (Req 14.9). |
+| Key_Label on 3D Stage | HTML overlay | Crisp text, no texture or sprite code, easy to hide for surplus Targets. |
+| Singer voices | Separate `VoicePool(2)` instance | Req 13.8 excludes them from the 16-voice limit. |
+| Stage rendering | Render on demand | Saves battery on the Reference_Device. |
+
 ## Architecture
 
 ```
@@ -54,6 +99,18 @@ Supporting cross-cutting modules: `i18n.ts` (English/Luganda dictionary),
 `device-tier.ts` (quality-tier detection), `budget-check` (build-time
 script, not runtime).
 
+Additions for Requirements 10 to 14 (all new files are listed in "New
+modules" below):
+
+```
+ hits ──► Sound_Engine ──► hit log (4 s) ──► analyzeGroove ──► { bpm, energy, isDrumGroove, idle }
+              │                                     │                    │
+              │ masterGain ◄── singers.ts ◄── scheduleResponse           └──► dancerView ──► Ghost_Dancer canvas
+              ▼                 (VoicePool(2))
+          Recorder
+ App: Active_Set (picker.ts) ──► assignHandKeys ──► keyed Targets ──► Stage (three.js) | Fallback_View
+```
+
 ## Components and Interfaces
 
 ### Instrument Catalog (`src/lib/instruments.ts`, `data/tunings.json`)
@@ -68,7 +125,8 @@ export interface Target {
   zone: ZoneKind;
   freqHz?: number;       // pitched Targets: xylophone key, adungu string, akogo tine, enkwanzi pipe
   label: string;         // accessible label, Requirement 7.2
-  key: string;           // keyboard key for Fallback_View, Requirement 7.3
+  key?: string;          // physical key code (KeyboardEvent.code), set by applyKeys; absent = keyless, Req 7.3, 11.7
+  hand?: 'left' | 'right'; // Hand_Zone of `key`, set together with `key`, Req 11.1
 }
 
 export interface TuningEntry {
@@ -95,6 +153,19 @@ export interface LoadTargetsResult {
 }
 
 export function loadTargets(tuning: TuningEntry[]): LoadTargetsResult;
+```
+
+Amendment for Requirement 2.1 (four drums): `DRUM_IDS` becomes
+`['drum-low', 'drum-mid', 'drum-high', 'drum-engalabi']`, so `loadTargets`
+emits `drum-engalabi-centre` and `drum-engalabi-edge` alongside the three
+engoma pairs. The `drum-` prefix rule in `picker.ts` (`belongs`) already
+groups it under the `drums` picker entry. `tunings.json` gains a
+`drum-engalabi` entry with `status: "TBC"` (it has no `keys`; drum pitch
+lives in `data/drums.json`). The `KEY_BASE`/`KEY_POOL` constants and the
+`key: KEY_POOL[i] ?? ...` assignment are deleted; `loadTargets` returns
+Targets without `key`.
+
+```typescript
 export function tbcInstrumentIds(tuning: TuningEntry[]): string[]; // Req 2.5, 8.1
 export const FUTURE_INSTRUMENTS: readonly string[]; // About screen list only, Req 8.5
 ```
@@ -151,9 +222,7 @@ export class VoicePool {
   get activeVoices(): readonly Voice[];
 }
 
-export function drumParams(zone: 'centre' | 'edge'): {
-  noiseMix: number; filterHz: number;
-}; // Req 3.3
+// drumParams(zone) is superseded by modeGains(params, zone), see "Drum modal synthesis".
 
 export function pickShareAction(supportsShareFiles: boolean): 'share' | 'download'; // Req 5.3/5.4
 ```
@@ -165,10 +234,10 @@ several targets in the same tick (one `trigger` call per target id) covers
 simultaneous touch (Requirement 1.3): each touched Target id yields one
 active voice, up to the limit.
 
-Drum zone (`centre`/`edge`) maps to distinct synthesis parameters via
-`drumParams` (Requirement 3.3) — centre favors a lower filter cutoff and
-less noise mix (fundamental-heavy "thump"), edge favors a higher cutoff and
-more noise mix ("crack").
+Drum zone (`centre`/`edge`) now maps to distinct mode weightings via
+`modeGains` (Requirements 3.3, 10.2, 10.3). The old `drumParams`
+(noise mix and filter cutoff) is removed; the noise burst is replaced by
+the optional Rattle_Layer.
 
 Synthesis is shared by instrument family, with no audio files
 (Requirement 3.1):
@@ -270,15 +339,1071 @@ calls `onChange` with the initial value, and subscribes to the query's
 7.6). The app stores the value in a rune and derives the config via
 `presentationFor`.
 
-### Keymap (`src/lib/keymap.ts`)
+### Keymap (`src/lib/keymap.ts`) (amended for Requirements 7.3, 11, 12.4)
 
 ```typescript
-export function buildKeymap(targets: Target[]): Map<string, string>; // key -> targetId, Req 7.3
+export type Hand = 'left' | 'right';
+export interface KeyAssignment { code: string; hand: Hand; }
+
+/** instrumentTargets[i] = ordered Target ids of the i-th Active_Set instrument. */
+export function assignHandKeys(
+  instrumentTargets: readonly (readonly string[])[],
+  activeSetSize: number,            // clamped to 1..3
+): Map<string, KeyAssignment>;      // targetId -> key; surplus Targets are absent
+
+export function applyKeys(targets: Target[], a: Map<string, KeyAssignment>): Target[]; // sets key/hand
+export function keyLabel(code: string): string;  // 'KeyA' -> 'A', 'Digit1' -> '1', 'Semicolon' -> ';'
+export function buildKeymap(targets: Target[]): Map<string, string>; // code -> targetId; skips keyless Targets
 ```
 
-Built once from the `Target[]` catalog; each `Target.key` is assumed
-unique by content authoring, and `buildKeymap` is tested to reject/report
-collisions rather than silently dropping a target.
+`assignHandKeys` is pure and uses fixed physical-key tables. Four rows, each
+split into five left and five right keys (`KeyboardEvent.code`):
+
+| Row | Left Hand_Zone | Right Hand_Zone |
+|---|---|---|
+| 0 | Digit1..Digit5 | Digit6..Digit0 |
+| 1 | KeyQ KeyW KeyE KeyR KeyT | KeyY KeyU KeyI KeyO KeyP |
+| 2 | KeyA KeyS KeyD KeyF KeyG | KeyH KeyJ KeyK KeyL Semicolon |
+| 3 | KeyZ KeyX KeyC KeyV KeyB | KeyN KeyM Comma Period Slash |
+
+Keyboard_Zones are disjoint row blocks chosen by `activeSetSize`:
+`1 -> [0,1,2,3]`, `2 -> [[0,1],[2,3]]`, `3 -> [[0,1],[2],[3]]`. Within a
+zone with `L` left and `R` right keys and `n` Targets, the left hand gets
+`clamp(ceil(n/2), n - R, L)` Targets in order (low to high), the right hand
+gets the next ones, and Targets beyond `L + R` get no entry (keyless, no
+Key_Label, Req 11.7). Because zones are disjoint and each key is used at
+most once, no key belongs to two Targets in the Active_Set (Req 11.2,
+12.4). Only instruments at index `< 3` receive keys.
+
+`App.svelte` computes `keyed = applyKeys(activeTargets, assignHandKeys(...))`
+whenever the Active_Set changes and passes `keyed` to the Stage, the
+Fallback_View and Learn. One window-level `keydown`/`keyup` listener in
+`App.svelte` (replacing the per-view key handlers) uses `buildKeymap(keyed)`
+keyed on `event.code`, ignores `e.repeat` and `ctrl`/`meta`, tracks
+`heldKeys: code -> targetId` so a key-up releases the right Target even if
+modifiers changed, and calls `onPlay`/`onRelease`. Sustained Targets (flute
+hole, enkwanzi pipe) are released on key-up (Req 11.5); two keys down at once
+call `onPlay` twice, so both Targets sound (Req 11.6). `buildKeymap` still
+throws `KeymapCollisionError` on duplicate keys, now ignoring Targets whose
+`key` is undefined.
+
+### Drum modal synthesis (`data/drums.json`, `src/lib/audio/synth/drum.ts`, `src/lib/audio/drum-params.ts`) (Requirement 10)
+
+```typescript
+export const MAX_PARTIALS = 6;   // cap per hit: 6 oscillators per drum voice
+
+export interface Partial { ratio: number; amp: number; decaySec: number; }
+export interface DrumParams {
+  drumId: string;                // 'drum-low' | 'drum-mid' | 'drum-high' | 'drum-engalabi'
+  status: 'TBC' | 'confirmed';
+  fundamentalHz: number;         // sound-design pitch, not a tuning claim
+  partials: Partial[];           // ratio relative to fundamentalHz
+  zoneSlope: { centre: number; edge: number }; // per-mode weight = exp(slope * modeIndex)
+  rattle?: { enabled: boolean; grains: number; gain: number; bandHz: number; spreadSec: number };
+}
+export type DrumParamsResult =
+  | { ok: true; params: DrumParams }
+  | { ok: false; drumId: string; reason: string };
+
+export function validateDrumParams(entry: unknown): DrumParamsResult;       // Req 10.9
+export function loadDrumParams(json: unknown):
+  { params: Map<string, DrumParams>; errors: { drumId: string; reason: string }[] };
+export function modeGains(params: DrumParams, zone: 'centre' | 'edge'): number[]; // Req 10.2, 10.3
+```
+
+`data/drums.json` (all values TBC; the reader carries
+`// TODO(cultural-review)`, Req 10.7):
+
+```json
+{
+  "entries": [
+    { "drumId": "drum-low", "status": "TBC", "fundamentalHz": 80,
+      "partials": [
+        { "ratio": 1.0,  "amp": 1.0,  "decaySec": 0.45 },
+        { "ratio": 1.59, "amp": 0.6,  "decaySec": 0.30 },
+        { "ratio": 2.14, "amp": 0.45, "decaySec": 0.22 },
+        { "ratio": 2.30, "amp": 0.35, "decaySec": 0.18 },
+        { "ratio": 2.65, "amp": 0.25, "decaySec": 0.14 },
+        { "ratio": 2.92, "amp": 0.2,  "decaySec": 0.12 } ],
+      "zoneSlope": { "centre": -0.45, "edge": 0.12 },
+      "rattle": { "enabled": true, "grains": 6, "gain": 0.25, "bandHz": 3200, "spreadSec": 0.18 } },
+    { "drumId": "drum-engalabi", "status": "TBC", "fundamentalHz": 240,
+      "partials": [ "..." ],
+      "zoneSlope": { "centre": -0.2, "edge": 0.25 } }
+  ]
+}
+```
+
+(`drum-mid` and `drum-high` follow the same shape with different
+`fundamentalHz`; the three engoma entries use the Membrane_Ratios, Req 10.1.
+The engalabi entry has a higher fundamental, slower-decaying partials and
+flatter slopes, and no `rattle`, Req 10.5.)
+
+Pure functions:
+
+- `validateDrumParams` never throws. It returns `{ ok: false, drumId, reason }`
+  (the id is `'unknown'` if absent) when `partials` is missing or empty, any
+  `ratio` or `decaySec` is not a finite number greater than 0, any `amp` is not
+  a finite number `>= 0`, `fundamentalHz` is not a finite number `> 0`, or
+  `zoneSlope.centre >= zoneSlope.edge`. The last rule guarantees centre
+  favours low modes and edge favours high modes (Req 10.2, 10.3).
+- `modeGains(params, zone)` returns one gain per capped partial:
+  `amp_i * exp(slope[zone] * i)` for `i < min(partials.length, MAX_PARTIALS)`.
+  It is the only place that decides zone timbre.
+- `loadDrumParams` validates each entry and returns the valid ones plus an
+  error list. A rejected drum has no params, so `App.svelte` filters its
+  Targets out of the catalog and shows `reason` in the drums picker note; the
+  other drums stay playable. Requirement 10.9 is therefore met without
+  substitute values.
+
+`synth/drum.ts` replaces the oscillator + noise-burst voice. For one hit:
+
+1. `gains = modeGains(params, zone)`; scale by `1 / sum(gains)` (clamped to a
+   sensible maximum) for headroom, then by an accent from the optional hit
+   velocity.
+2. For each capped partial create a sine `OscillatorNode` at
+   `fundamentalHz * ratio` with a `GainNode` whose gain falls exponentially to
+   0.001 over `decaySec`. A short pitch drop (about 1.15x to 1x over 30 ms) is
+   applied to the first partial only. All partial gains feed one output gain.
+3. If `rattle?.enabled` (engoma only), schedule `grains` short (about 8 ms)
+   noise bursts through a bandpass at `bandHz` at random offsets within
+   `spreadSec`, each from the shared `noise.ts` buffer. Grain offsets use a
+   seeded sequence per hit so tests can inspect them without Web Audio.
+4. The returned `Voice` stops all oscillators after
+   `max(decaySec) + 0.05` s. `stop(releaseMs)` ramps the output gain to 0, as
+   before. A whole hit is one `Voice`, so one drum hit counts as one of the 16
+   voices regardless of its partial count.
+
+Engine wiring: `DRUM_SYNTH_HZ` is deleted; `makeVoice` looks up
+`drumParams.get(t.instrumentId)` and returns `null` when absent. The
+engalabi is a normal `drum-engalabi` Target pair (`-centre`, `-edge`) handled
+by the same `case` (`t.instrumentId.startsWith('drum-')`). No audio file is
+downloaded (Req 10.6). Docs list the sources and say the Membrane_Ratios
+describe an ideal membrane, not a measured instrument (Req 10.8).
+
+### Active_Set (`src/lib/picker.ts`) (Requirement 12)
+
+```typescript
+export const MAX_ACTIVE = 3;
+export interface ToggleResult { set: PickerId[]; messageKey?: 'picker.limit'; }
+export function toggleActive(set: readonly PickerId[], id: PickerId): ToggleResult;
+```
+
+`toggleActive` is pure. If `id` is in `set` it removes it, except that the
+last remaining instrument is kept (the set never becomes empty, Req 12.1). If
+`id` is absent and `set.length < MAX_ACTIVE` it appends `id`. If `id` is absent
+and `set.length === MAX_ACTIVE` it returns the set unchanged with
+`messageKey: 'picker.limit'`, which the picker renders through `i18n`
+("You can play up to 3 instruments at once"; the Luganda string is TBC).
+`App.svelte` replaces `selected: PickerId` with `active: PickerId[]`,
+ignores disabled entries, and derives `activeTargets` per instrument for
+`assignHandKeys`. Picker buttons keep `aria-pressed`. All Targets of all
+active instruments stay touch-playable (Req 12.6). `Engine` keeps one
+`VoicePool`, so the 16-voice limit is shared (Req 12.5). Ensemble mode is not
+designed.
+
+### Groove_Analyzer (`src/lib/groove.ts`) (Requirement 13.1, 13.3, 13.5)
+
+```typescript
+export const GROOVE_WINDOW_MS = 4000;
+export const IDLE_MS = 3000;
+export const MIN_DRUM_HITS = 4;
+export const BPM_MIN = 40, BPM_MAX = 200;
+export const FULL_ENERGY_HITS = 24;   // hits in the window that give energy 1
+export const CHORD_MS = 30;           // gaps shorter than this are one gesture, not a beat
+
+export interface Hit { t: number; instrumentId: string; }   // t in ms
+export interface Groove { bpm: number; energy: number; isDrumGroove: boolean; idle: boolean; }
+export function analyzeGroove(hits: readonly Hit[], now: number): Groove;
+```
+
+- `inWindow` = hits with `now - 4000 < t <= now` (future hits ignored).
+- `idle` = no hit in the window within the last `IDLE_MS`, that is
+  `now - latestT >= IDLE_MS` or no hits at all.
+- `energy = min(1, inWindow.length / FULL_ENERGY_HITS)`, so it lies in `[0, 1]`.
+- `bpm`: sort in-window times, take gaps `>= CHORD_MS`, take the median gap,
+  `bpm = 60000 / median`, then fold by doubling or halving into
+  `[BPM_MIN, BPM_MAX]`. With no usable gap, `bpm = 0`.
+- `isDrumGroove = !idle && bpm > 0 && drumHits >= MIN_DRUM_HITS`, where
+  `drumHits` counts in-window hits whose `instrumentId` starts with `drum-`.
+
+The Engine keeps a hit log (array of `Hit`, pruned to the last 4 s on each
+hit) and exposes `getGroove(nowMs)`. Hits come from `playTarget`, so
+touch and keyboard hits feed it equally.
+
+### Background_Singers (`src/lib/audio/synth/singers.ts`, `src/lib/groove.ts`) (Requirement 13.5 to 13.8, 13.10)
+
+```typescript
+export type Vowel = 'ooh' | 'aah';
+export interface SingerPlan { startT: number; durMs: number; vowel: Vowel; pitchHz: number; }
+export function scheduleResponse(groove: Groove, lastHitT: number): SingerPlan | null;
+
+export const SINGER_BUDGET = 2;
+export function createSingerVoice(ctx: AudioContext, dest: AudioNode, plan: SingerPlan, startAt: number): Voice;
+```
+
+`scheduleResponse` is pure and deterministic. It returns `null` unless
+`groove.isDrumGroove` and `!groove.idle`. Otherwise with `beat = 60000 / bpm`:
+
+- `startT = lastHitT + 0.5 * beat` (the off-beat gap after the phrase),
+- `durMs = 0.4 * beat`, so the phrase ends at `lastHitT + 0.9 * beat`, before
+  the predicted next beat at `lastHitT + beat`,
+- `vowel = energy >= 0.5 ? 'aah' : 'ooh'`,
+- `pitchHz` taken from the fixed list `[196, 220, 261.63, 293.66]` at index
+  `round(bpm) % 4`. These are sound-design choices, not tuning claims.
+
+Call-and-response timing: on every drum hit the Engine cancels any pending
+response timer, then sets a new one for `scheduleResponse(getGroove(now),
+now)`. The response only fires if no further drum hit arrives before
+`startT`, so singers answer in gaps and never start on top of continued
+playing. If the player stops, the last scheduled response sings once and then
+`idle` ends the groove.
+
+`createSingerVoice` is formant synthesis: one sawtooth `OscillatorNode` at
+`pitchHz` into two parallel `BiquadFilterNode`s (`bandpass`, Q about 8) at the
+vowel's formants (`ooh`: about 300 and 870 Hz; `aah`: about 730 and 1090 Hz,
+approximate adult-voice values), summed into a gain with a 60 ms attack and
+a 150 ms release. It is wordless, uses no audio file and is labelled
+"synthesised" in docs and on the About screen (Req 13.6). Voices connect to
+`masterGain`, so the Recorder captures them (Req 13.10).
+
+The pool is `new VoicePool(SINGER_BUDGET)`. `VoicePool` gains an optional
+constructor argument `max = MAX_VOICES` (the one change to `voice-pool.ts`,
+default behaviour unchanged). Because it is a separate instance, singer
+voices do not count against the 16-voice limit (Req 13.8). A toggle
+`engine.setSingers(on)` (default `true`) gates scheduling; turning it off
+cancels the pending timer. The UI toggle is a labelled button in the play
+controls.
+
+### Ghost_Dancer (`src/lib/dancer.ts`, `src/lib/views/GhostDancer.svelte`) (Requirement 13.2 to 13.4, 13.9, 7.7)
+
+*Amended in the Requirements 15 to 18 iteration:* in the 3D Stage the
+Ghost_Dancer is realised by the Dancer_Characters (see "Realistic dancers").
+`dancer.ts` keeps `dancerAlpha` and `dancerFrame` (alpha and brightness for
+both renderers) and keeps `dancerPose`/`advancePhase` for the Silhouette_Dancer
+only. `GhostDancer.svelte` becomes the Silhouette_Dancer: it is mounted only
+while `viewMode === 'fallback'` or after a dancer asset failure, and only when
+`dancers.mode !== 'off'`. The paragraph below describes the old stick figure;
+its drawing is replaced as described under "Silhouette_Dancer".
+
+```typescript
+export interface Pose {            // radians, 0 = rest
+  torsoLean: number; headTilt: number;
+  lShoulder: number; lElbow: number; rShoulder: number; rElbow: number;
+  lHip: number; lKnee: number; rHip: number; rKnee: number;
+  bounce: number;                  // vertical offset, fraction of figure height
+}
+export const REST_POSE: Pose;
+export const MAX_ANGLE = Math.PI;  // hard bound on every angle
+export function dancerPose(phase: number, energy: number): Pose;
+export function advancePhase(phase: number, bpm: number, dtMs: number): number; // in [0, 1)
+export const FADE_START_MS = 3000, FADE_MS = 2000;
+export function dancerAlpha(msSinceHit: number): number;     // 1 until 3 s, linear to 0 at 5 s
+export interface DancerFrame { pose: Pose; alpha: number; brightness: number; }
+export function dancerFrame(a: {
+  phase: number; energy: number; msSinceHit: number; reducedMotion: boolean;
+}): DancerFrame;
+```
+
+- `dancerPose`: each joint is `A_j * e * sin(2π (phase + o_j))` with fixed
+  per-joint maximum `A_j <= 1.2` rad and phase offset `o_j`, and `e` is
+  `energy` clamped to `[0, 1]`. Non-finite inputs are treated as 0. Movement
+  speed comes from `advancePhase` (one cycle per two beats at the analyzer
+  `bpm`; the phase holds when `bpm` is 0); movement amplitude comes from
+  `energy`.
+- `dancerAlpha` keeps full alpha for 3 s after the last hit, then falls
+  linearly to 0 over 2 s (Req 13.3).
+- `dancerFrame` with `reducedMotion: true` returns `REST_POSE` for every
+  input and `brightness = energy * alpha` (a still glow following energy,
+  Req 13.9, 7.7). With `reducedMotion: false`, `brightness = (0.4 + 0.6 *
+  energy) * alpha`.
+
+`GhostDancer.svelte` is a `<canvas>` absolutely positioned behind the
+Stage and Fallback_View (`z-index` below, `pointer-events: none`,
+`aria-hidden="true"`). It draws a generic figure from circles and thick
+rounded line segments: a head circle, torso, two-segment arms and legs. It
+has no costume, mask, face or symbols, a translucent violet-white fill and a
+canvas `shadowBlur` glow (Req 13.4, 13.11). It sits at the centre-rear of the
+available area and is drawn at about 60% of the area's height, so it never
+covers Targets, which are drawn above it (Req 14.9). A `requestAnimationFrame`
+loop runs only while `alpha > 0`; when `alpha` reaches 0 it clears the canvas
+and stops. In reduced-motion mode no loop is needed: it redraws the still
+figure only when `brightness` changes (at most a few times per second from the
+groove poll). In that mode the figure is a still glow, not a pose.
+
+### three.js Stage (`src/lib/stage/`, `src/lib/views/Stage3D.svelte`) (Requirement 14)
+
+New modules (instruments are procedural with no asset files; the Dancer_Assets of the next section are the only loaded files):
+
+```
+src/lib/stage/
+  scene.ts        createStage(canvas, opts): StageHandle   (renderer, camera, lights, picking, render-on-demand)
+  layout.ts       layoutSlots(count): Slot[]               (pure)
+  textures.ts     woodTexture(), hideTexture()             (canvas -> CanvasTexture, cached)
+  builders/
+    drum.ts       buildDrum(def): Group      (LatheGeometry shell, CylinderGeometry head, TorusGeometry rim)
+    xylophone.ts  buildXylophone(keys): Group (BoxGeometry bars on a frame)
+    flute.ts      buildFlute(holes): Group    (CylinderGeometry tube, TorusGeometry hole rings)
+    adungu.ts     buildAdungu(strings): Group (LatheGeometry bowl, BoxGeometry arch segments, thin boxes as strings)
+    akogo.ts      buildAkogo(tines): Group    (BoxGeometry body, thin BoxGeometry tines)
+    enkwanzi.ts   buildEnkwanzi(pipes): Group (CylinderGeometry pipes of graded length)
+```
+
+```typescript
+export interface StageHandle {
+  setInstruments(groups: { instrumentId: string; targets: Target[] }[]): void; // rebuild + layout
+  flash(targetId: string, on: boolean): void;       // hit feedback, requests a render
+  setPresentation(p: PresentationConfig): void;
+  resize(w: number, h: number): void;
+  labelPositions(): { targetId: string; x: number; y: number }[]; // screen px for Key_Label overlay
+  dispose(): void;                                  // dispose geometries, materials, textures, renderer
+}
+export function createStage(canvas: HTMLCanvasElement, opts: {
+  onPlay(id: string): void; onRelease(id: string): void;
+}): StageHandle;
+
+export interface Slot { x: number; z: number; scale: number; }
+export function layoutSlots(count: number): Slot[];
+```
+
+Imports are named and per-module from `three` only:
+`WebGLRenderer, Scene, PerspectiveCamera, LatheGeometry, CylinderGeometry,
+BoxGeometry, TorusGeometry, MeshStandardMaterial, Mesh, Group,
+DirectionalLight, HemisphereLight, Raycaster, Vector2, CanvasTexture,
+PCFSoftShadowMap, SRGBColorSpace`. No `import * as THREE`, no
+post-processing. *Amended:* the only addon imports allowed are `GLTFLoader`,
+`MeshoptDecoder` and `SkeletonUtils`, and only from `dancers.ts`, through
+dynamic `import()` (Requirement 16.11). The Svelte file `Stage3D.svelte` stays
+lazy (`import('./lib/views/Stage3D.svelte')` in `App.svelte`), so all three.js
+code lands in the one 3D lazy chunk (Req 14.6).
+
+Behaviour:
+
+- **Builders**: each returns a `Group` of meshes. Every playable mesh sets
+  `mesh.userData.targetId = target.id`; decorative meshes have none. A drum
+  builder produces the shell via `LatheGeometry` (a profile curve of points),
+  a hide head via a short `CylinderGeometry` with `hideTexture`, and a rim
+  `TorusGeometry`; the centre and edge Targets are two concentric disc meshes
+  on the head (`drum-*-centre` inner disc, `drum-*-edge` outer ring built with
+  `RingGeometry`-like `CylinderGeometry` plus a `TorusGeometry`, or two
+  cylinders where the outer is lower than the inner). The engalabi builder uses
+  a long cylindrical shell. All proportions are TBC (Req 14.8; docs say so).
+- **Textures**: `textures.ts` draws wood grain (random vertical sine-warped
+  stripes in brown tones) and hide (mottled warm grey/tan with a few speckles)
+  into a 128 x 128 `canvas`, wrapped in `CanvasTexture`, cached, so no image
+  file is loaded (Req 14.2). Size stays small for memory and for the budget.
+- **Lighting and shadows**: one `DirectionalLight` (castShadow, shadow map 512
+  x 512, `PCFSoftShadowMap`), one `HemisphereLight` as the ambient term, dark
+  background so glowing emissive Targets stand out (Req 14.3, 7.5). Only
+  instrument groups cast, and a ground plane receives, shadows.
+- **Pixel ratio**: `renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))`.
+  `antialias: false`.
+- **Render on demand** (*amended: a continuous loop runs only while dancers are
+  visible, see "Render loop and cost"*): no continuous loop otherwise. `requestRender()` schedules one
+  `requestAnimationFrame` if none is pending. It is called on `setInstruments`,
+  `resize`, `flash`, and from the short animation loop below. A press animation
+  (the Target mesh moves down a few units and its emissive intensity rises)
+  runs a rAF loop only while any mesh is mid-transition (about 120 ms), then
+  stops. In `reducedMotion` (`presentation.animation === false`) there is no
+  position change and no transition, only an emissive colour change, which is
+  a single render (Req 7.7).
+- **Picking**: one `pointerdown`/`pointerup`/`pointercancel` listener set on
+  the canvas, `touch-action: none`. On `pointerdown`, map the position to NDC,
+  `raycaster.setFromCamera`, `intersectObjects(playableMeshes)`, walk to the
+  first hit with `userData.targetId`, record `pointerId -> targetId` in a
+  `Map`, call `onPlay`, `flash(on)`. Each pointer is handled independently, so
+  several fingers play several Targets (Req 14.5, 1.3). On
+  `pointerup`/`cancel`, look up the id and call `onRelease` (a no-op for
+  non-held Targets in the engine). If the ray hits nothing, nothing plays.
+  Pointers moving onto another mesh do not retrigger (same as the CSS
+  Stage today).
+- **Layout** (*amended: the numbers below are superseded by "Instrument size and framing"; the camera field-of-view rule in this bullet is replaced by `fitCameraToBox`*): `layoutSlots(count)` for `count` in 1..3 returns that many
+  non-overlapping `{x, z, scale}` slots along a shallow arc, e.g. 1 -> centre
+  at scale 1; 2 -> `x = -1.1, +1.1` at scale 0.9; 3 -> `x = -2.2, 0, 2.2` at scale
+  0.75. A slot's footprint width is fixed per slot and smaller than the spacing
+  to the next slot, so slots do not overlap (Req 12.3, 12.6). Out-of-range
+  `count` is clamped to 1..3. Each instrument group is scaled to fit its slot.
+  The camera sits above and in front, looking at the origin, with the
+  `PerspectiveCamera` field of view adjusted by `resize` so all three slots fit
+  in portrait phone widths.
+- **Key_Label**: an HTML overlay `<div>` of small `<span>` badges (only for
+  Targets with a `key`), positioned by `labelPositions()` after each
+  `setInstruments`, `resize` and orientation change (positions only change
+  then). `pointer-events: none`, `aria-hidden`. Surplus keyless Targets get no
+  badge (Req 11.7, 11.3). Labels are anchored to the top-centre of each Target
+  mesh and offset above so they sit on the Targets without covering the Ghost
+  dancer behind (Req 14.9).
+- **Accessibility**: a visually hidden `<ul>` of `<button>` elements (one per
+  Target, `aria-label = target.label`, `aria-keyshortcuts = keyLabel(key)`)
+  stays in the DOM for screen readers and for Enter/Space activation.
+  The canvas itself is `aria-hidden`.
+- **Context loss**: a `webglcontextlost` listener calls `preventDefault`, and
+  `webglcontextrestored` rebuilds the scene. If `createStage` throws (WebGL
+  creation failure), `Stage3D.svelte` reports it to `App.svelte`, which falls
+  back to the Fallback_View for the session (Req 14.7).
+- **Cleanup**: `dispose()` runs on unmount and when the Active_Set changes
+  (old groups are removed and their geometries, materials and textures
+  disposed; shared textures are cached and disposed only on stage dispose).
+
+`Stage3D.svelte` shrinks to a thin component: it owns the `<canvas>`,
+overlay and hidden buttons, creates the stage in `onMount`, calls
+`setInstruments` and `setPresentation` from `$effect`s, and forwards
+`onPlay`/`onRelease`. It no longer contains the CSS 3D markup.
+
+## Iteration 3: realistic dancers, bigger instruments, playful UI (Requirements 15 to 18)
+
+### Asset pipeline (`scripts/build-dancers.ts`, `data/dancers.json`) (Requirement 16)
+
+Run by hand with `npm run build:dancers`; it is not part of `vite build`, so a
+normal build needs no source packs. The outputs in `public/models/` are
+committed. The source packs (Quaternius "Universal Base Characters" Standard,
+glTF, Godot/UE variant, and "Universal Animation Library" `UAL1.glb`, both
+from the mirrors the project owner named) are downloaded by hand into
+`assets-src/dancers/`, which `.gitignore` excludes (Req 16.12).
+
+New dev dependencies: `@gltf-transform/core`, `@gltf-transform/functions` (named
+in the requirement), plus the packages those functions need at run time:
+`@gltf-transform/extensions` (meshopt and webp extensions), `meshoptimizer`
+(encoder), and `sharp` (texture resize and webp encode). Versions are pinned
+when installed. They are dev-only, so they add nothing to the shipped bundle.
+
+`data/dancers.json` (read by the script and by the runtime):
+
+```json
+{
+  "status": "TBC",
+  "characters": {
+    "male":   { "source": "assets-src/dancers/<Superhero_Male_FullBody file>",   "baseColor": "<dark-skin base colour file>" },
+    "female": { "source": "assets-src/dancers/<Superhero_Female_FullBody file>", "baseColor": "<dark-skin base colour file>" }
+  },
+  "animations": "assets-src/dancers/UAL1.glb",
+  "clips": [
+    { "out": "idle",   "source": "<UAL1 clip name>", "role": "idle",  "intensity": 0.0 },
+    { "out": "sway",   "source": "<UAL1 clip name>", "role": "step",  "intensity": 0.3 },
+    { "out": "dance1", "source": "<UAL1 clip name>", "role": "dance", "intensity": 0.55 },
+    { "out": "dance2", "source": "<UAL1 clip name>", "role": "dance", "intensity": 0.8 }
+  ],
+  "accessories": { "male": [], "female": [] },
+  "characterHeight": 1.5
+}
+```
+
+The `<...>` values are placeholders: the exact clip and file names are not
+known from the requirement. `npm run build:dancers -- --list` prints every clip
+name, every node and mesh name, and the texture file names of the sources, and
+the implementer fills the table from that listing. Clips are generic dance
+emotes. They are not claimed to be traditional dances, so the file carries no
+cultural claim; `status: "TBC"` marks the intensity values as tunable
+sound-design-style choices.
+
+`validateDancerData(json)` (pure, in `src/lib/stage/dancers.ts`) returns
+`{ ok: true }` or `{ ok: false, reason }`. It accepts a table with 4 to 6
+clips, at least one `idle`, at least one `step`, 2 to 3 `dance`, unique `out`
+names, and every `intensity` in `[0, 1]` (Req 16.2). The script and a unit
+test both call it.
+
+Script steps:
+
+1. `NodeIO` with `ALL_EXTENSIONS` and the meshopt decoder and encoder registered.
+2. **Characters** (one document each): `document.getRoot().listAnimations()`
+   disposed (clips come from the animation file); every node listed in
+   `accessories[sex]` removed with its mesh (Req 16.7); every material gets
+   `setNormalTexture(null)`, `setMetallicRoughnessTexture(null)`,
+   `setOcclusionTexture(null)`, `setEmissiveTexture(null)`, then
+   `metallicFactor = 0`, `roughnessFactor = 0.9`; the base colour texture is
+   replaced by the configured dark-skin file; `prune()` removes the orphaned
+   textures; `textureCompress({ encoder: sharp, targetFormat: 'webp', resize:
+   [512, 512] })` limits the longer side to 512 px (Req 16.3);
+   `dedup()`, then `meshopt({ encoder: MeshoptEncoder, level: 'medium' })`
+   (Req 16.4). If webp support in a target browser is in doubt, `--jpeg`
+   switches `targetFormat` to `'jpeg'`.
+3. **Animations**: load `UAL1.glb`; for each plan entry find the source clip by
+   exact name (or the entry's regular expression), rename it to `out`, dispose
+   every other animation (Req 16.2). Dispose meshes, skins, materials, and
+   textures, keep the skeleton node hierarchy (animation channels target nodes
+   by name), then `prune({ keepLeaves: true })`, `resample()`, and `meshopt()`.
+   A plan entry with no match makes the script exit non-zero naming the role
+   (Req 16.13).
+4. **Rig check**: collect the node names targeted by the kept channels and the
+   joint names of each character's skin; if one is missing from a character,
+   exit non-zero naming the first missing joint (Req 16.6). The check is what
+   makes "same universal rig" a verified claim and not an assumption.
+5. **Size check**: sum the three output sizes; above `3 * 1024 * 1024` bytes the
+   script exits non-zero naming the largest file and the total (Req 16.5).
+6. Print triangle count per character, clip names with durations, and sizes, so
+   the numbers go into `docs/performance.md`.
+7. `public/models/LICENSE-quaternius.txt` is copied from the source licence
+   files plus an attribution header (Req 16.8). It is a manual step done once
+   and committed; the script fails if the file is missing so the licence trail
+   cannot be skipped.
+
+Build integration (`vite.config.ts`, `scripts/check-budget.ts`, Req 16.10, 17.12):
+
+- `workbox.globPatterns` gains `glb` and `txt`, so the models and the licence
+  file are precached and the About link works offline.
+- `workbox.maximumFileSizeToCacheInBytes` is set to `3 * 1024 * 1024`. The
+  Workbox default is 2 MiB per file, and a larger file would be skipped without
+  failing the build, which would silently break offline dancers.
+- `check-budget.ts` gains `DANCER_ASSETS = 'dancer-assets'`: `measureDist` sums
+  the raw bytes of `dist/models/*.glb` (they are already compressed) and
+  `readLimits` reads the new tech.md row. `checkBudget` is unchanged, so
+  Property 16 still covers it. Precache total stays 5 MB; with 3 MB of models
+  the application files must stay under about 2 MB raw, and the measured values
+  go to `docs/performance.md`.
+- The asset audit in `stage.test.ts` is rewritten: model references are allowed
+  only for `dancer-male.glb`, `dancer-female.glb`, `dancers-anims.glb` (as URL
+  strings in `dancers.ts`); the only allowed `three/addons` specifiers are
+  `loaders/GLTFLoader.js`, `libs/meshopt_decoder.module.js`, and
+  `utils/SkeletonUtils.js`, and only in `dancers.ts`; `public/models` must hold
+  exactly the three `.glb` files and `LICENSE-quaternius.txt` (Req 16.11).
+  `no-network.test.ts` forbids `fetch(` in `src/lib`, so loading goes through
+  `GLTFLoader.loadAsync`, which keeps that audit unchanged.
+
+### Settings model (`src/lib/settings.ts`) (Requirements 15.2 to 15.5, 17.7)
+
+```typescript
+export type DancerMode = 'off' | 'lead' | 'group';
+export type DancerWho = 'both' | 'male' | 'female';
+export type MotionPref = 'system' | 'reduce';
+export interface Settings {
+  dancers: { mode: DancerMode; who: DancerWho };
+  singers: boolean;          // Req 13.7, default true
+  motion: MotionPref;
+  locale: Locale;            // 'en' | 'lg'
+  batterySaver: boolean;
+}
+export const SETTINGS_KEY = 'omuziki.settings.v1';
+export const DEFAULT_SETTINGS: Readonly<Settings>; // lead, both, singers true, system, en, saver false
+export function parseSettings(raw: string | null | undefined): Settings;  // never throws
+export function serialiseSettings(s: Settings): string;                    // JSON
+export function loadSettings(storage?: Pick<Storage, 'getItem'>): Settings;
+export function saveSettings(s: Settings, storage?: Pick<Storage, 'setItem'>): void; // swallows storage errors
+export function effectiveReducedMotion(s: Settings, systemReduced: boolean): boolean; // systemReduced || motion === 'reduce'
+```
+
+`parseSettings` parses JSON inside a try/catch and validates field by field
+against the allowed values. A field that is missing or invalid takes its
+default and every valid field is kept (Req 15.5). Unknown fields are dropped.
+`loadSettings` and `saveSettings` wrap `localStorage` in try/catch, because
+storage access can throw in private browsing; on failure the Studio runs with
+defaults and nothing is persisted. The record holds no personal data (Req 8.3).
+
+`App.svelte` holds one `settings` rune: it replaces the loose `locale` and
+`singers` state, saves on every change through an `$effect`, passes
+`dancers`, `batterySaver`, and `effectiveReducedMotion(settings, systemReduced)`
+to the views, and applies `singers` to the engine. The motion setting can only
+add reduction; it cannot switch off the operating-system preference.
+
+### Realistic dancers (`src/lib/stage/dancers.ts`) (Requirement 15)
+
+```typescript
+export type ClipRole = 'idle' | 'step' | 'dance';
+export interface ClipInfo { name: string; role: ClipRole; intensity: number } // from data/dancers.json
+
+export const SWAY_ENERGY = 0.08;      // below this, or idle: sway
+export const HYSTERESIS = 0.12;       // keep the current clip if it is nearly as good
+export const CROSSFADE_S = 0.6;       // Req 15.8
+export const MIN_DWELL_MS = 2500;     // controller: minimum time on a clip, except to or from idle
+export const CLIP_BPM = 110;          // tempo at which a clip plays at speed 1; TBC, tuned by eye
+export const RATE_MIN = 0.75, RATE_MAX = 1.5; // Req 15.9
+
+export function pickClip(
+  groove: Pick<Groove, 'energy' | 'idle'>,
+  clips: readonly ClipInfo[],
+  current?: string,
+  rank?: number,                      // 0 = lead; 1, 2 = extra dancers
+): string | null;
+export function playbackRate(bpm: number): number;
+
+export interface DancerSlot { sex: 'male' | 'female'; x: number; z: number; phase: number; rank: number }
+export const DANCER_SEPARATION = 0.7;  // minimum distance between two dancers, scene units
+export const DANCER_RADIUS = 0.35;     // half of the separation
+export const BACK_GAP = 0.9;           // first row distance behind the instruments
+export const ROW_GAP = 0.8;
+export const PREFERRED_SPACING = 1.1;
+export function dancerCount(mode: DancerMode, who: DancerWho): number;
+export function placeDancers(
+  s: { mode: DancerMode; who: DancerWho },
+  area: { halfWidth: number; frontZ: number },
+): DancerSlot[];
+
+export function validateDancerData(json: unknown): { ok: true } | { ok: false; reason: string };
+
+export interface DancerAssets { male: GLTF; female: GLTF; clips: AnimationClip[] }
+export function loadDancerAssets(baseUrl: string): Promise<DancerAssets>;
+export interface DancersHandle {
+  group: Group;
+  setSettings(s: { mode: DancerMode; who: DancerWho }, area: { halfWidth: number; frontZ: number }): void;
+  update(dtMs: number, g: Groove, msSinceHit: number, reducedMotion: boolean): void;
+  isVisible(): boolean;             // alpha > 0 and at least one rig
+  dispose(): void;
+}
+export function createDancers(assets: DancerAssets, clipTable: ClipInfo[]): DancersHandle;
+```
+
+**`pickClip`** (pure, deterministic, never throws):
+
+1. No clips: return `null`.
+2. `quiet = groove.idle || groove.energy < SWAY_ENERGY`. If `quiet`, candidates
+   are the `idle` clips; with no idle clip, the single lowest-intensity clip.
+   Otherwise candidates are the `step` and `dance` clips; with none, all clips.
+3. Sort candidates by `|intensity - energy|`, ties to the lower intensity, then
+   by name. The target is the `rank`-th entry (wrapping when `rank` exceeds
+   the candidate count). The lead (`rank 0`) gets the nearest clip and extras
+   get the next nearest, so extras dance a different clip whenever two or more
+   candidates exist (Req 15.7).
+4. If `current` is among the candidates and its distance is at most the
+   target's distance plus `HYSTERESIS`, return `current`. This stops the clip
+   flickering when the energy hovers between two clips.
+
+**`playbackRate(bpm)`**: for finite `bpm > 0` it returns
+`clamp(bpm / CLIP_BPM, RATE_MIN, RATE_MAX)`; for `0`, negative, or non-finite
+`bpm` it returns `1` (Req 15.9). The analyzer already folds `bpm` into
+`[40, 200]`.
+
+**`placeDancers`** (pure): `dancerCount` is `0` for `off`; `lead`: `1` for a
+single sex and `2` for both; `group`: `3` for a single sex and `4` for both
+(Req 15.6). Order: leads first (male, then female), then extras alternating the
+sexes. Slots go in rows behind the instruments: row `r` has
+`z = frontZ - BACK_GAP - r * ROW_GAP`. With usable width
+`U = 2 * max(0, halfWidth - DANCER_RADIUS)`, a row holds
+`cols = floor(U / DANCER_SEPARATION) + 1` dancers, and `m` dancers in a row are
+spaced `min(PREFERRED_SPACING, U / (m - 1))` apart (one dancer sits at `x = 0`)
+and centred on `x = 0`. Because `cols - 1 <= U / DANCER_SEPARATION`, spacing
+within a row is at least `DANCER_SEPARATION`, and `ROW_GAP >= DANCER_SEPARATION`
+keeps rows apart, so no two dancers overlap. Every slot's `z` is below
+`frontZ - BACK_GAP`, so every dancer stands behind the instruments (Req 14.9).
+`phase = index / count` gives each dancer its own phase offset (Req 15.7).
+`halfWidth` is the half-width of the camera frustum at the first dancer row,
+read from the Camera_Frame, so dancers stay inside the visible width even when
+one narrow instrument fills the screen.
+
+**Loading** (`loadDancerAssets`): `import('three/addons/loaders/GLTFLoader.js')`,
+`import('three/addons/libs/meshopt_decoder.module.js')` and
+`import('three/addons/utils/SkeletonUtils.js')` run inside the function, so
+nothing loads unless dancers are on. `GLTFLoader.setMeshoptDecoder` is set, and
+three `loadAsync` calls fetch `${import.meta.env.BASE_URL}models/…glb` in
+parallel. No `fetch` appears in our code. A rejected promise, a decode error, or
+a missing clip name makes `Stage3D.svelte` report `onDancerFail`, and `App`
+switches to the Silhouette_Dancer for the session (Req 15.16).
+
+**Rigs** (`createDancers`): for each slot, `SkeletonUtils.clone(gltf.scene)`
+of the chosen sex, scaled so its bounding-box height equals `characterHeight`,
+placed at the slot, `castShadow = receiveShadow = false`, `frustumCulled`
+left true. One `AnimationMixer` per rig, one `AnimationAction` per clip (created
+on first use). Clip tracks bind by node name, which the rig check in the asset
+script guarantees. The mixer for a new action starts at
+`time = phase * clip.duration`, so every dancer is at a different point in the
+cycle (Req 15.7).
+
+**`update(dtMs, groove, msSinceHit, reducedMotion)`**, called once per rendered frame:
+
+- `frame = dancerFrame({ phase: 0, energy: groove.energy, msSinceHit, reducedMotion })`.
+  `alpha` (3 s hold, 2 s fade, the existing timing) sets each Spirit_Material's
+  `opacity`, and `brightness` sets the shared `uGlow` uniform (Req 15.11, 15.14).
+- When `alpha === 0` the group is hidden (`visible = false`) and `isVisible()`
+  returns false, so the loop can stop.
+- Animated: every 250 ms and after `MIN_DWELL_MS` on the current clip (not
+  applied when the target or the current clip has role `idle`), each rig calls
+  `pickClip(groove, clips, current, rank)`. If the result differs, the new
+  action is reset, started at its phase offset, and the old action calls
+  `crossFadeTo(next, CROSSFADE_S, false)` (Req 15.8). `mixer.timeScale =
+  playbackRate(groove.bpm)` (Req 15.9). `mixer.update(dtMs / 1000)`.
+- Reduced motion: each rig plays the `idle` clip at `time = 0` with
+  `paused = true`, one `mixer.update(0)` so the pose is applied, and no further
+  mixer updates (Req 15.14). The brightness follows `groove.energy` through
+  `dancerFrame`, whose reduced-motion branch is `energy * alpha`.
+
+**Spirit_Material** (`makeSpiritMaterial`): a `MeshStandardMaterial` per mesh with
+the source `map` kept (so the skin tone comes from the texture), `color =
+0x8a7cc8` (a darkening violet multiplier), `roughness 0.9`, `metalness 0`,
+`transparent true`, `depthWrite true` (so overlapping limbs do not show through
+each other and no per-frame sorting is needed), and a small emissive term.
+`onBeforeCompile` adds three uniforms shared by all rigs (`uRimColor`,
+`uRimPower = 2.5`, `uGlow`) and, after `#include <emissivemap_fragment>`,
+inserts `float fres = pow(1.0 - saturate(dot(normalize(normal),
+normalize(vViewPosition))), uRimPower); totalEmissiveRadiance += uRimColor *
+fres * uGlow;`. `normal` and `vViewPosition` exist at that point in the
+standard fragment shader. If the include token is not found in the shader
+string, the patch is skipped and the material still renders as a dark
+translucent emissive body. This is the only custom GLSL (Req 15.12). The
+instruments' emissive glow colour (`0x7c5cff`) is reused for the rim.
+
+**Respectful look** (Req 15.13): the asset script removes accessory meshes
+named in `data/dancers.json` (cape, mask, emblem, or similar, found with
+`--list`); the Spirit_Material darkens and tints the body so the characters
+read as glowing figures; the implementer reviews the rendered characters once
+and records the review in `docs/instrument-notes.md`. The check cannot be
+automated because it is a visual judgement about clothing, so it is a manual
+review item and not a property. The docs describe the dancers as generic
+animated figures that follow the player's rhythm, not as a traditional dance.
+
+#### Dancer garments (`src/lib/stage/garments.ts`) (Req 15.13)
+
+The shipped Quaternius bodies carry only underwear painted into the skin
+texture, so the clothing is built in code and drawn over them. No garment model
+or texture file is downloaded. This subsection supersedes the "removes accessory
+meshes" approach of **Respectful look** for the clothing requirement; the
+accessory removal stays.
+
+```ts
+export type Sex = 'male' | 'female';
+export interface GarmentPart {
+  kind: 'body' | 'skirt' | 'sleeve' | 'shoulderPuff' | 'sash';
+  bone: RegExp;                          // name pattern, e.g. /hips|pelvis/i
+  profile?: { r: number; y: number }[];  // LatheGeometry profile, y as a fraction of character height
+  radius?: number;                       // sleeve / puff radius, fraction of character height
+  length?: number;                       // sleeve length, fraction of character height
+  color: number;                         // single plain colour, no map fields
+}
+export interface GarmentSpec {
+  sex: Sex;
+  top: number;       // highest covered point, fraction of height (shoulder height)
+  bottom: number;    // lowest covered point, fraction of height (ankle height)
+  parts: GarmentPart[];
+  status: 'TBC';
+}
+export function garmentSpec(sex: Sex): GarmentSpec;                 // pure, no three import
+export function buildGarment(sex: Sex, skeleton: THREE.Skeleton,
+  material: THREE.Material): THREE.Mesh[];                           // three side; throws on a missing bone
+```
+
+- `garmentSpec` is pure and has no `three` import. Male (kanzu shape): one
+  `body` part, a lathe profile from the shoulders to the ankles with a straight
+  hang, plus long `sleeve` parts on the upper-arm bones. Female (gomesi shape):
+  a `body` bodice from shoulders to waist, a `skirt` lathe profile flaring from
+  the waist to the floor-length hem, two `shoulderPuff` parts raised above the
+  upper-arm bones, and a `sash` band at the waist. Every `color` is one plain
+  number, with no `map`, pattern, emblem, or text fields. The whole spec
+  carries `status: 'TBC'` and a `// TODO(cultural-review)` comment: shapes,
+  colours, and the garment names are not validated.
+- `buildGarment` creates one `Mesh` per part (`LatheGeometry` for body, skirt
+  and sash; `CylinderGeometry` or `SphereGeometry` scaled for sleeves and puffs)
+  and parents each to a named bone found by the part's name pattern: hips,
+  spine, or chest for the robe body and skirt; upper-arm bones for sleeves and
+  puffs. Because the meshes are children of bones, the garment moves with the
+  animation. Dimensions come from the character height, so the garment scales
+  with each dancer.
+- Coverage of the painted underwear: the source body meshes stay in the
+  `SkeletonUtils.clone`, and the garment is sized slightly larger than the body's
+  bounding cylinder per bone (radius times about 1.08), so the body does not
+  show through. Where a body mesh is wholly covered it may also be hidden
+  (`visible = false`).
+- The `Spirit_Material` is applied to every garment mesh: `makeSpiritMaterial`
+  is called with the part colour and no `map`, so the rim glow and fade `alpha`
+  from `dancerFrame` apply to garments through the same shared uniforms.
+- Budget: about 2000 triangles per garment (lathe segments 16 to 24, a few
+  rings), well below the frame-time budget in `steering/tech.md`.
+- `createDancers` calls `buildGarment(sex, skeleton, material)` once per cloned
+  rig, after the clone and before the first frame.
+- Respectful look: a plain single colour, no emblem, no text, and no claim that
+  the dance or the dancers represent a tradition. The About screen lists the
+  garment shapes as TBC (Req 15.13, 15.17).
+
+**About** (Req 15.17): `data/about.json` gains a `credits` entry
+(`name: "Quaternius"`, the two pack names, links, and a `licence` string copied
+from the licence file). A unit test reads `public/models/LICENSE-quaternius.txt`
+and asserts it contains the `licence` string, so the About text cannot drift
+from the file. The About view also links to `models/LICENSE-quaternius.txt`.
+
+### Render loop and cost (Requirements 15.18, 17.11)
+
+Dancers need a continuous loop because skinned animation changes every frame.
+The previous Stage rendered on demand. The loop is the main battery and CPU
+cost of this iteration, so it is bounded:
+
+- It runs only while `dancers.isVisible()`, an effect (sparks, ripples, press
+  animation) is active, or a Beat_Light pulse is running. Within 5 s after the
+  last hit (3 s hold plus 2 s fade) dancers are hidden and the loop stops, back
+  to render on demand. Before the first hit `msSinceHit` is `Infinity` and
+  `dancerAlpha` treats a non-finite value as 0 ms, so dancers are visible and
+  swaying on load; that existing behaviour is kept, and it means the loop runs
+  from load until the first hit has faded. A quiet idle sway is capped at 30 fps
+  because slow motion does not need 60.
+- Frame rate cap: `frameCapFor(saver, slow, quiet)` returns `30` when battery
+  saver is on, when the device was measured slow, or when the groove is quiet;
+  otherwise `60`. `isSlow(avgFrameMs)` is `avgFrameMs > 24` over the last 60
+  frames, measured while the cap is 60; once slow, the session stays at 30
+  (no flip-flopping). `shouldRenderFrame(nowMs, lastMs, capFps)` returns true
+  when `lastMs` is `null` or `nowMs - lastMs >= 1000 / capFps - JITTER_MS`
+  with `JITTER_MS = 2`, which lets a 60 Hz display reach 60 fps despite `rAF`
+  jitter.
+- Dancers cast and receive no shadows, and `renderer.shadowMap.autoUpdate` is
+  false; `renderer.shadowMap.needsUpdate = true` is set only when instruments
+  are rebuilt or a Target animation runs. This removes the shadow pass from
+  most frames.
+- Pixel ratio stays capped at 1.5.
+- In reduced motion there is no loop: a hit renders one frame, and a single
+  `setTimeout` at `FADE_START_MS + FADE_MS` after the hit renders the hidden
+  state. The pose is frozen, so no animation is needed.
+- If the measured frame time on the Reference_Device misses the budget, the
+  fallbacks in order are: limit Full group to 3 characters, set the pixel ratio
+  to 1.0 while dancers are visible, and drop the rim shader patch. The measured
+  numbers go to `docs/performance.md`.
+
+### Instrument size and framing (Requirement 17.1 to 17.5)
+
+`src/lib/stage/layout.ts` is amended. `BASE_FOOTPRINT` stays 1.2, every slot
+has `scale = 1`, and slots are packed by pitch:
+
+```typescript
+export const SLOT_GAP = 0.15;
+// pitch = BASE_FOOTPRINT + SLOT_GAP; x_i = (i - (n - 1) / 2) * pitch
+// z: 0 for 1 and 2 instruments; [0.25, 0, 0.25] for 3
+```
+
+The old rule (distance greater than the sum of both widths) forced a gap about
+as wide as an instrument and, together with scale 0.9 and 0.75, made the
+instruments small. Property 35 is amended to the new rule (centre distance at
+least half the sum of the widths plus `SLOT_GAP`).
+
+`src/lib/stage/frame.ts` (pure, no three.js):
+
+```typescript
+export type V3 = readonly [number, number, number];
+export interface Box { min: V3; max: V3 }
+export const CAMERA_FOV_DEG = 40;
+export const CAMERA_PITCH_DEG = 28;
+export const FRAME_FILL = 0.92;        // outermost point reaches 92% of the half-extent (Req 17.1 asks for 80%)
+export const NEAR_CLEARANCE = 0.1;
+export interface CameraFrame {
+  position: V3; target: V3; distance: number;
+  limitedBy: 'width' | 'height' | 'near';
+}
+export function fitCameraToBox(
+  box: Box, aspect: number,
+  vFovDeg = CAMERA_FOV_DEG, pitchDeg = CAMERA_PITCH_DEG, fill = FRAME_FILL,
+): CameraFrame;
+export function projectToNdc(frame: CameraFrame, aspect: number, vFovDeg: number, p: V3): [number, number, number]; // x, y, depth
+export function platformFor(box: Box, margin?: number, backExtent?: number): Box;
+export function frustumHalfWidthAt(frame: CameraFrame, aspect: number, vFovDeg: number, z: number): number;
+```
+
+`fitCameraToBox` looks at the box centre from above and in front. With
+`p = pitchDeg`, the camera offset direction is `(0, sin p, cos p)`, the camera
+right axis is `(1, 0, 0)`, its up axis is `(0, cos p, -sin p)`, and its forward
+axis is `f = (0, -sin p, -cos p)`. For a corner at offset `r` from the centre,
+`a = r.x`, `b = r.y cos p - r.z sin p`, `c = r.f`, and at distance `d` its
+depth is `d + c`. The corner is inside the fill when
+`|a| <= fill * tanH * (d + c)` and `|b| <= fill * tanV * (d + c)`, where
+`tanV = tan(vFov / 2)` and `tanH = tanV * aspect`. Solving each inequality for
+`d` gives a closed form, so there is no iteration:
+
+`d = max over the 8 corners of { |a| / (fill * tanH) - c, |b| / (fill * tanV) - c, NEAR_CLEARANCE - c }`
+
+The term that attains the maximum is reported as `limitedBy`. On a portrait
+phone the width term wins, so the instruments span the width. In landscape the
+height term wins. A non-positive or non-finite `aspect` is treated as 1.
+`scene.ts` calls it after `setInstruments` and in `resize`, using
+`Box3.setFromObject(root)` converted to plain numbers (Req 17.2), and it
+replaces `fovFor`, which is deleted along with its test. The vertical field of
+view is a constant 40 degrees. The Camera_Frame uses the instruments' box only,
+not the dancers, so dancers never shrink the instruments. They stand behind
+and, from the raised camera, appear above the instruments, where portrait
+screens have spare height. In landscape the height limits the framing and
+dancers may be cropped at the top, which is accepted.
+
+`platformFor(box, margin = 0.25, backExtent = 0)` returns the platform box:
+the box footprint grown by `margin` (at most 0.3) on every side and by
+`backExtent` extra towards the back, `y` from `-0.12` to `0`. `scene.ts`
+replaces the 14 by 10 ground plane with one `BoxGeometry` platform, a dark
+`MeshStandardMaterial`, and `Fog` so anything beyond it falls into the dark
+background. `backExtent` is `BACK_GAP + rows * ROW_GAP` while dancers are on,
+and `0` otherwise (Req 17.3).
+
+**Touch targets** (Req 17.4, 17.5): UI buttons use `min-width` and
+`min-height` of 44 px (the existing `button` rule already does; the new cards
+use 72 px). For 3D Targets, `hitAreaPx(projectedPx, pitchPx, minPx = 44)`
+returns `min(max(projectedPx, minPx), pitchPx)` for the width, where
+`pitchPx` is the distance to the nearest neighbouring Target, and
+`max(projectedPx, minPx)` for the height. After each Camera_Frame update the
+Stage computes each playable mesh's projected size and, where the result is
+larger than the projected size, adds an invisible hit proxy mesh (same
+`userData.targetId`, `material.visible = false`, scaled up by the ratio) to the
+raycast list. Three.js raycasting ignores `visible`, so proxies are hit
+without being drawn. With the proxies sized to the neighbour pitch, adjacent
+proxies never overlap. A dense instrument, such as a 24-key xylophone on a
+360 px wide screen, has a pitch below 44 px, and then the hit area is the full
+pitch; the docs state this limit (Req 17.5 says "up to the spacing").
+
+### Playful effects (`src/lib/stage/fx.ts`) (Requirement 17.8 to 17.10)
+
+```typescript
+export const MAX_SPARKS = 48;      // total live particles
+export const SPARK_LIFE_MS = 600;  // Req 17.9
+export const RIPPLE_MS = 450;
+export interface Spark { x: number; y: number; z: number; vx: number; vy: number; vz: number; ageMs: number }
+export function spawnSparks(
+  live: readonly Spark[], origin: readonly [number, number, number],
+  count: number, seed: number, reducedMotion: boolean,
+): Spark[];                                  // [] added when reducedMotion; total capped at MAX_SPARKS, oldest dropped
+export function stepSparks(live: readonly Spark[], dtMs: number): Spark[]; // ages, applies gravity, drops ageMs >= SPARK_LIFE_MS
+export function sparkAlpha(ageMs: number): number;       // 1 at 0, linear to 0 at SPARK_LIFE_MS, in [0, 1]
+export function rippleFrame(ageMs: number): { scale: number; alpha: number }; // scale 1 to 2.2, alpha 1 to 0 over RIPPLE_MS
+
+export const BEAT_BASE = 0.5, BEAT_MAX = 1.8;
+export function beatPulse(nowMs: number, bpm: number, energy: number, idle: boolean, reducedMotion: boolean): number; // in [0, 1]
+export function beatLightIntensity(pulse: number, base?: number, max?: number): number; // base + (max - base) * clamp01(pulse)
+```
+
+`spawnSparks` is deterministic for a given `seed` (a small linear congruential
+generator), so tests need no randomness control. Sparks are one `Points`
+object with a fixed 48-vertex `BufferGeometry` and an additive `PointsMaterial`,
+updated in place each frame, so there is no per-hit allocation. The ripple is
+a pool of 6 `RingGeometry` meshes laid flat on the hit Target, driven by
+`rippleFrame`. `beatPulse` is `0` for `reducedMotion`, `idle`, or
+non-finite or non-positive `bpm`; otherwise, with `beat = 60000 / bpm` and
+`phase = (nowMs mod beat) / beat`, it is `clamp01(energy) * (1 - phase)^2`, a
+sharp rise at each beat and a decay to the next. The Beat_Light is one
+non-shadow `PointLight` above the stage whose intensity is
+`beatLightIntensity(pulse)`; the sun and hemisphere lights are unchanged. In
+reduced motion the Beat_Light stays at `BEAT_BASE` and no spark or ripple is
+created (Req 17.8).
+
+### Interface (`src/lib/views/`) (Requirement 17.4, 17.6, 17.7)
+
+- `InstrumentPicker.svelte` (extracted from `App.svelte`): a responsive grid of
+  Instrument_Cards, `min-width: 72px; min-height: 72px`, each with an inline SVG
+  silhouette from `src/lib/icons.ts` (six simple path strings: drum, xylophone,
+  flute, adungu, akogo, enkwanzi), the name (TBC mark kept) and the English
+  subtitle. `aria-pressed`, the disabled state, the limit message, and the
+  drum parameter note keep their current behaviour. Under reduced motion the
+  cards have no hover or press transition.
+- `SettingsDrawer.svelte`: one gear button (44 px) opens a panel
+  (`role="dialog"`, labelled, closes on Escape, on a second tap of the button,
+  and on a tap outside; focus moves into the panel on open and back to the
+  button on close). It holds: dancer mode (Off, Lead pair, Full group), dancer
+  choice (Both, Male, Female), Background_Singers on/off, motion (System,
+  Reduce), language (EN, LG), and Battery saver. Each control is at least
+  44 px. The loose Singers button and the EN/LG buttons leave the header; the
+  Play, Learn, and About buttons stay as the mode nav. Strings come from
+  `data/i18n.json` (Luganda TBC).
+- The drawer slide is the only animation and is disabled under reduced motion.
+
+`App.svelte` passes `settings.dancers`, `settings.batterySaver`, the effective
+reduced-motion flag, and a `grooveSource: () => { groove, msSinceHit }`
+callback to `Stage3D.svelte`, which forwards them to the stage handle
+(`setDancers`, `setBatterySaver`, `setGrooveSource`, and the existing
+`setPresentation`). `StageHandle` gains these three methods and an `onDancerFail`
+option. `GhostDancer.svelte` is mounted when
+`(viewMode === 'fallback' || dancerFailed) && settings.dancers.mode !== 'off'`.
+
+### Silhouette_Dancer (`src/lib/views/GhostDancer.svelte`, `src/lib/dancer.ts`) (Requirement 15.15)
+
+The canvas dancer keeps its timing, groove, fade, and reduced-motion logic and
+changes only how the figure is drawn: instead of one-pixel lines it fills
+rounded shapes. A pure function `silhouetteShapes(pose, w, h)` in `dancer.ts`
+returns `{ x1, y1, x2, y2, width }[]` for the torso (wide, tapered), a hip
+block, upper and lower arms and legs (width falling from `0.075` to `0.05` of
+the figure height towards the hands and feet), and a head circle as a
+zero-length shape with the head diameter. `draw` strokes each shape with
+`lineCap = 'round'` and the shape's width in one filled colour, with a soft
+`shadowBlur` glow and a faint radial gradient behind the figure. The result is
+a solid, rounded body with no face, clothing, or symbols. Figure size and
+position are unchanged (60% of the area height, centre-rear).
+
+### Devpost sync hook (`.kiro/hooks/devpost-submission-sync.json`) (Requirement 18)
+
+Three entries share one prompt: triggers `PostFileSave`, `PostFileCreate`, and
+`PostFileDelete`, each with the same `matcher`, which is tested against the file
+path:
+
+```
+(^|[\\/])(src|data|docs|\.kiro[\\/]specs)[\\/](?!.*devpost-submission\.md$)
+```
+
+The negative lookahead keeps a write to `docs/devpost-submission.md` from
+matching, which prevents a loop (Req 18.1, 18.8). Action type `agent`; the
+prompt tells the agent to:
+
+1. Stop at once if the changed file is `docs/devpost-submission.md`.
+2. Run `git diff --stat` once. If the change is only tests, formatting, or
+   comments, stop without editing (Req 18.7).
+3. Call the Devpost MCP `get_submission_requirements` for `kiroween`. If the
+   call fails, change nothing and report the failure (Req 18.6).
+4. Update `docs/devpost-submission.md` only: one row per current form field with
+   its id, required flag, and answer; add rows for new fields, remove rows for
+   fields no longer on the form, and refresh the answers that depend on the
+   project (description, built with, how Kiro was used, what was built, tests,
+   budget numbers) from the repository (Req 18.2).
+5. Never fill personal or eligibility fields: country, age of majority,
+   eligible jurisdiction, submitter type, organisation, employer, personal
+   opinions, bonus-prize choices, registration history. Keep or add
+   **USER MUST FILL** on each (Req 18.3).
+6. State only facts the repository verifies; mark anything else TBC and follow
+   the culture-and-ethics steering file (Req 18.4).
+7. Edit no other file (Req 18.5).
+
+Each save costs one agent turn, so step 2 keeps trivial saves cheap. The hook
+is a configuration file, so it gets a schema-and-content example test (valid
+JSON, the three triggers, the matcher accepts `src/lib/x.ts`,
+`data/tunings.json`, `docs/future-work.md`, `.kiro/specs/a/tasks.md`, and
+rejects `docs/devpost-submission.md`), not a property test.
+
+### Budget rows added to `steering/tech.md` (stated here; the task list edits the file)
+
+| Metric | Limit | Validates |
+|---|---|---|
+| Dancer assets, 3 `.glb` files total | ≤ 3 MB | Requirement 16.5, 17.12 |
+| Stage frame time with dancers on Reference_Device, median | ≤ 16.7 ms (60 fps target) | Requirement 17.11 |
+| Stage frame time with dancers on Reference_Device, 95th percentile | ≤ 33.3 ms (30 fps floor) | Requirement 17.11 |
+
+`check-budget.ts` enforces only the first row (a build-time size). The two
+frame-time rows are measured by hand on the Reference_Device with the Chrome
+performance panel and recorded in `docs/performance.md`, because they depend on
+a real device. tech.md also gains a short "Frame cap" note: 60 fps by default,
+30 fps in battery saver, when slow (average over 24 ms across 60 frames), or
+while the groove is quiet. The existing rows, including the 250 KB 3D chunk and
+the 5 MB precache, stay unchanged; the 3D chunk now includes the loader, the
+meshopt decoder, and `SkeletonUtils` (loaded by dynamic import, counted in the
+`STAGE` sum). The measured size was 134.6 KB before this iteration.
+
+### Budget and bundle checks for the 3D chunk (`scripts/check-budget.ts`, `vite.config.ts`)
+
+`WebGLRenderer` is the largest piece of three.js and is not removable by
+tree-shaking, so the 250 KB gzip chunk limit is the main risk of this
+iteration. Mitigations:
+
+- Only named imports from `three` (above), no addons.
+- Vite's default build tree-shakes `three`. No `manualChunks` rule splits it,
+  so the Stage code and three.js form one lazy chunk.
+- `check-budget.ts` currently compares each non-shell JS chunk with the
+  limit separately. If Vite ever splits the lazy code into several chunks,
+  each could pass alone while the total exceeds the Budget. The checker is
+  changed to sum the gzip size of all non-shell JS (`STAGE` entry = sum), which
+  is a small edit in `measureDist` and keeps `checkBudget` untouched. The
+  existing property for `checkBudget` (Property 16) is unaffected.
+- Precache total (5 MB) is unaffected by the 3D chunk's size at this scale
+  but still counts it.
+- If the measured chunk is over 250 KB, the fallbacks in order are: drop
+  shadows (remove `PCFSoftShadowMap` and the shadow code), then reduce the
+  number of material variants. The budget values in `tech.md` stay unchanged.
+  The measured size is recorded in `docs/performance.md`.
+
+### New modules (summary)
+
+| File | Purpose | Tested by |
+|---|---|---|
+| `data/drums.json` | Synthesis_Parameters, status TBC | Properties 24 to 26 |
+| `src/lib/audio/drum-params.ts` | `validateDrumParams`, `loadDrumParams`, `modeGains` | Properties 24 to 26 |
+| `src/lib/audio/synth/drum.ts` | Modal oscillator bank + rattle grains | manual listen, unit test of grain schedule |
+| `src/lib/keymap.ts` | `assignHandKeys`, `applyKeys`, `keyLabel` | Properties 27, 28 |
+| `src/lib/picker.ts` | `toggleActive` | Property 29 |
+| `src/lib/groove.ts` | `analyzeGroove`, `scheduleResponse` | Properties 30 to 32 |
+| `src/lib/audio/synth/singers.ts` | Formant voice, 2-voice pool | Property 33 |
+| `src/lib/dancer.ts` | `dancerPose`, `dancerFrame`, `advancePhase` | Properties 34, 35 |
+| `src/lib/stage/layout.ts` | `layoutSlots` | Property 35 |
+| `src/lib/stage/*`, `GhostDancer.svelte`, `Stage3D.svelte` | three.js and canvas wiring | example tests, budget check, manual |
+| `src/lib/settings.ts` | `parseSettings`, `serialiseSettings`, defaults | Property 39 |
+| `src/lib/stage/dancers.ts` | `pickClip`, `playbackRate`, `placeDancers`, loader, rigs, Spirit_Material | Properties 36 to 38, 40; example tests |
+| `src/lib/stage/garments.ts` | `garmentSpec`, `buildGarment` (code-built kanzu and gomesi shapes, TBC) | Property 48 |
+| `src/lib/stage/frame.ts` | `fitCameraToBox`, `platformFor`, `hitAreaPx` | Properties 41, 42, 46 |
+| `src/lib/stage/fx.ts` | sparks, ripple, beat pulse, `frameCapFor`, `shouldRenderFrame` | Properties 43 to 45 |
+| `src/lib/dancer.ts` (`silhouetteShapes`) | filled silhouette geometry | Property 47 |
+| `src/lib/views/InstrumentPicker.svelte`, `SettingsDrawer.svelte`, `src/lib/icons.ts` | cards and drawer | example tests, a11y hook |
+| `data/dancers.json` | clip table, character sources | `validateDancerData` unit test |
+| `scripts/build-dancers.ts` | asset pipeline | run by hand; output sizes checked by `check-budget.ts` |
+| `.kiro/hooks/devpost-submission-sync.json` | Devpost sync | example test of the file |
 
 ### Budget Checker (`scripts/check-budget.ts`, build-time only)
 
@@ -302,6 +1427,7 @@ bundle and exits 1 (Requirement 6.3).
     { "instrumentId": "drum-low", "name": "TBC", "status": "TBC" },
     { "instrumentId": "drum-mid", "name": "TBC", "status": "TBC" },
     { "instrumentId": "drum-high", "name": "TBC", "status": "TBC" },
+    { "instrumentId": "drum-engalabi", "name": "TBC", "status": "TBC" },
     { "instrumentId": "xylophone", "name": "TBC", "status": "TBC",
       "keys": [{ "freqHz": 261.6, "name": "TBC" }] },
     { "instrumentId": "flute", "name": "TBC", "status": "TBC" },
@@ -327,6 +1453,12 @@ About screen (Requirement 8.1, 8.5): lists TBC items from
 `tbcInstrumentIds` and the Future_Instruments from `FUTURE_INSTRUMENTS`,
 labelled as future work.
 
+`data/drums.json` (Requirement 10.1, 10.5, 10.7): four entries
+(`drum-low`, `drum-mid`, `drum-high`, `drum-engalabi`) in the
+`DrumParams` shape above, every entry `"status": "TBC"`. The docs list
+the two Wikipedia sources and the Membrane_Ratios caveat (Requirement
+10.8).
+
 ## Error Handling
 
 - Malformed lesson JSON → `parseLesson` returns `{ ok: false, file, reason
@@ -344,6 +1476,46 @@ labelled as future work.
   not a runtime error.
 - Unsupported file sharing → `pickShareAction` returns `'download'`; the
   Recorder UI never calls the Web Share API in that branch.
+- Invalid `Synthesis_Parameters` entry (no partials, or a partial with a
+  non-positive `ratio`/`decaySec`) → `validateDrumParams` never throws; it
+  returns `{ ok: false, drumId, reason }`. `loadDrumParams` drops that drum
+  from the playable set and surfaces `reason` through the drums picker note,
+  the same pattern as the xylophone rejection path (Requirement 10.9).
+- Fourth instrument selected for the Active_Set → `toggleActive` returns the
+  set unchanged with `messageKey: 'picker.limit'`; no exception, no partial
+  state change (Requirement 12.2).
+- WebGL context lost, or `createStage` throws during creation → the Stage
+  reports failure to `App.svelte`, which falls back to the Fallback_View for
+  the session, the same branch used for `!webglAvailable` (Requirement 14.7).
+- `assignHandKeys` given more Targets than available keys → surplus Targets
+  simply receive no entry in the returned map; `applyKeys` leaves `key`/`hand`
+  undefined on them, never throws (Requirement 11.7).
+- Dancer assets fail to download, decode, or bind (network error while offline
+  and not yet cached, corrupt file, missing clip name, joint mismatch) →
+  `loadDancerAssets` rejects, `Stage3D.svelte` calls `onDancerFail`, `App.svelte`
+  mounts the Silhouette_Dancer for the session, the instruments stay playable,
+  and the failure is not retried until the next page load (Requirements 15.16,
+  16.9). A failed dancer load never triggers the Fallback_View for the
+  instruments.
+- A required bone for a Dancer_Garment is not found by name pattern (Req 15.13)
+  → `buildGarment` throws, `createDancers` does not show that dancer (an
+  unclothed character is never displayed), `onDancerFail` fires once, the
+  instruments stay playable, and `App.svelte` mounts the Silhouette_Dancer as
+  for any dancer load failure.
+- Stored settings missing, not JSON, or holding a value outside the allowed set
+  → `parseSettings` returns defaults for each bad field and keeps the valid
+  ones; `localStorage` throwing (private browsing) → defaults, nothing saved,
+  no error shown (Requirement 15.5).
+- Asset script failures (no matching clip for a role, joint mismatch, total
+  over 3 MB, missing licence file, invalid `data/dancers.json`) → non-zero exit
+  with the file, role, or joint named; no partial output is left behind because
+  files are written only after every check passes (Requirements 16.5, 16.6,
+  16.13).
+- `fitCameraToBox` given a non-finite or non-positive `aspect` → treats it as 1;
+  given an empty or inverted box → returns the frame for a unit box at the
+  origin. It never throws.
+- Devpost MCP unavailable when the hook fires → the file is unchanged and the
+  failure is reported in chat (Requirement 18.6).
 
 ## Correctness Properties
 
@@ -410,12 +1582,16 @@ call.
 
 **Validates: Requirements 2.4, 2.11**
 
-### Property 8: Centre and edge produce different timbre parameters
+### Property 8: Centre and edge produce different mode weightings (amended)
 
-For any drum, `drumParams('centre')` and `drumParams('edge')` SHALL differ
-in at least one of `noiseMix` or `filterHz`.
+For any valid `DrumParams`, `modeGains(params, 'centre')` and
+`modeGains(params, 'edge')` SHALL differ in at least one index, and for
+every drum the centre weighting SHALL favour the lowest mode at least as
+much as the edge weighting does — formally, `centreGains[0] / sum(centreGains)
+≥ edgeGains[0] / sum(edgeGains)` — reflecting the low-mode-centre,
+high-mode-edge design rule.
 
-**Validates: Requirements 3.3**
+**Validates: Requirements 3.3, 10.2, 10.3**
 
 ### Property 9: Voice pool never exceeds the max, and evicts the oldest
 
@@ -503,13 +1679,14 @@ For any `TuningEntry[]`, every `Target` in `loadTargets(...).targets`
 
 **Validates: Requirements 7.2**
 
-### Property 19: Keymap covers every Target with no collisions
+### Property 19: Keymap covers every keyed Target with no collisions (amended)
 
-For any `Target[]` with distinct `key` values, `buildKeymap` SHALL produce
-a map containing exactly one entry per Target, each key mapping to its
-Target's id, with no two Targets mapped to the same key.
+For any `Target[]` produced by `applyKeys`, `buildKeymap` SHALL produce a
+map containing exactly one entry per Target whose `key` is defined, each
+key mapping to its Target's id, with no two Targets mapped to the same
+key, and SHALL contain no entry for a Target whose `key` is undefined.
 
-**Validates: Requirements 7.3**
+**Validates: Requirements 7.3, 11.7**
 
 ### Property 20: Xylophone key count is validated against 8..49
 
@@ -552,24 +1729,323 @@ For any boolean `reducedMotion`, `presentationFor(true)` SHALL return
 
 **Validates: Requirements 7.4, 7.6, 7.7**
 
+### Property 24: Four drums, each with a centre and an edge zone
+
+For any `TuningEntry[]`, `loadTargets(...).targets` SHALL contain exactly
+four distinct drum `instrumentId`s (the three engoma and `drum-engalabi`),
+and each SHALL have exactly one Target with `zone === 'centre'` and exactly
+one with `zone === 'edge'`.
+
+**Validates: Requirements 2.1**
+
+### Property 25: Invalid Synthesis_Parameters entries are rejected, never thrown
+
+For any generated drum params object, well-formed or deliberately
+malformed (no `partials`, or a partial with a non-positive `ratio` or
+`decaySec`, or a non-finite `amp`, `fundamentalHz`, or `zoneSlope` value),
+`validateDrumParams` SHALL NOT throw, SHALL return `{ ok: true, params }`
+when every field is valid, and SHALL return `{ ok: false, drumId, reason }`
+naming the drum identifier whenever any field is invalid.
+
+**Validates: Requirements 10.9**
+
+### Property 26: Rattle grain offsets stay within the spread window
+
+For any `grains ≥ 0` and `spreadSec > 0`, the generated rattle grain
+offsets SHALL number exactly `grains`, and each offset SHALL lie in
+`[0, spreadSec]`.
+
+**Validates: Requirements 10.4**
+
+### Property 27: Hand key assignment covers each group with no key reused
+
+For any list of per-instrument Target id lists (`1` to `3` groups) and any
+`activeSetSize` in `1..3`, `assignHandKeys` SHALL assign every Target a
+`hand` of `'left'` or `'right'` together with a key, except Targets beyond
+the available Hand_Zone slots in their group, which SHALL receive no
+entry; no two Targets across all groups SHALL be assigned the same key;
+and every assigned key SHALL belong to the row block reserved for that
+Target's Keyboard_Zone.
+
+**Validates: Requirements 11.1, 11.2, 11.7, 12.4**
+
+### Property 28: Active_Set size stays within 1 and 3
+
+For any starting `PickerId[]` of size `1..3` and any sequence of
+`toggleActive` calls, the resulting set SHALL always have length in
+`1..3`; attempting to add a fourth distinct id to a full set of 3 SHALL
+leave the set unchanged and SHALL report `messageKey: 'picker.limit'`.
+
+**Validates: Requirements 12.1, 12.2**
+
+### Property 29: Groove window excludes hits older than 4 seconds
+
+For any hit log and any `now`, `analyzeGroove(hits, now)` SHALL compute
+`bpm`, `energy`, and `isDrumGroove` using only hits with
+`now - 4000 < t ≤ now`; adding a hit at `t ≤ now - 4000` or `t > now` to
+the log SHALL NOT change the result, and `energy` SHALL always lie in
+`[0, 1]`.
+
+**Validates: Requirements 13.1**
+
+### Property 30: Dance speed and amplitude follow tempo and energy
+
+For any phase, fixed `dtMs > 0`, and `bpm1 < bpm2` (both within
+`[BPM_MIN, BPM_MAX]`), `advancePhase(phase, bpm2, dtMs)` SHALL advance the
+phase by at least as much as `advancePhase(phase, bpm1, dtMs)`; and for any
+fixed phase and `energy1 < energy2` (both in `[0, 1]`), every joint angle
+magnitude in `dancerPose(phase, energy2)` SHALL be greater than or equal to
+the corresponding magnitude in `dancerPose(phase, energy1)`.
+
+**Validates: Requirements 13.2**
+
+### Property 31: Ghost_Dancer fades out within 2 seconds of the last hit
+
+For any `msSinceHit ≥ 0`, `dancerAlpha(msSinceHit)` SHALL equal `1` when
+`msSinceHit ≤ FADE_START_MS`, SHALL be non-increasing and lie in `(0, 1)`
+when `FADE_START_MS < msSinceHit < FADE_START_MS + FADE_MS`, and SHALL
+equal `0` when `msSinceHit ≥ FADE_START_MS + FADE_MS`.
+
+**Validates: Requirements 13.3**
+
+### Property 32: Singer response never overlaps drum hits and stays in the gap
+
+For any `Groove` with `isDrumGroove: true, idle: false` and any `lastHitT`,
+`scheduleResponse` SHALL return a plan whose interval
+`[startT, startT + durMs]` lies strictly within `(lastHitT, lastHitT +
+60000 / bpm)` — after the hit and before the next predicted beat — so it
+never coincides with `lastHitT` itself; and for any `Groove` with
+`isDrumGroove: false` or `idle: true`, `scheduleResponse` SHALL return
+`null`.
+
+**Validates: Requirements 13.5**
+
+### Property 33: A capped voice pool never exceeds its own max
+
+For any `max ≥ 1` and any sequence of trigger events longer than `max`,
+a `VoicePool` constructed with that `max` SHALL have at most `max` active
+voices after each trigger, regardless of whether `max` is the Singer_Budget
+(2) or the main voice limit (16).
+
+**Validates: Requirements 13.8, 3.4, 12.5**
+
+### Property 34: Reduced motion freezes the dancer pose and tracks energy as brightness
+
+For any two phases `phase1 ≠ phase2` and any `energy` in `[0, 1]`,
+`dancerFrame({ phase: phase1, energy, msSinceHit, reducedMotion: true })`
+and the same call with `phase2` SHALL produce the identical `pose`
+(`REST_POSE`), and `brightness` SHALL equal `energy * dancerAlpha(msSinceHit)`
+in both calls.
+
+**Validates: Requirements 13.9, 7.7**
+
+### Property 35: Layout slots never overlap (amended)
+
+For any `count` in `1..3`, `layoutSlots(count)` SHALL return exactly
+`count` slots, and for any two distinct slots the distance between their
+`x` positions SHALL be at least half the sum of their footprint widths
+plus `SLOT_GAP`, so no two slots overlap.
+
+**Validates: Requirements 12.3, 12.6, 17.3**
+
+### Property 36: Clip choice tracks energy and quietness
+
+For any clip table with at least one `idle` clip and at least one
+`step`/`dance` clip, `pickClip` with `groove.idle === true` or
+`groove.energy < SWAY_ENERGY` SHALL return an `idle`-role clip, and with
+`groove.idle === false` and `groove.energy >= SWAY_ENERGY` SHALL return a
+`step`- or `dance`-role clip; and for any two energies
+`energy1 < energy2` with no `current` clip and `rank = 0`, the chosen
+clip's `intensity` SHALL be at least as close to `energy2` as any other
+candidate's, with ties broken towards the lower intensity, so the chosen
+intensity is non-decreasing as energy rises across the candidate set.
+
+**Validates: Requirements 15.8, 15.10**
+
+### Property 37: Extra dancers take a different clip when one is available
+
+For any clip table with at least two `step`/`dance` clips and any energy
+with `idle: false`, `pickClip(groove, clips, undefined, 0)` and
+`pickClip(groove, clips, undefined, 1)` SHALL return different clip names.
+
+**Validates: Requirements 15.7**
+
+### Property 38: Playback rate stays within bounds and follows tempo
+
+For any finite `bpm`, `playbackRate(bpm)` SHALL lie in `[RATE_MIN, RATE_MAX]`
+when `bpm > 0`, and SHALL equal `1` when `bpm <= 0`; and for any
+`0 < bpm1 < bpm2`, `playbackRate(bpm1) <= playbackRate(bpm2)`.
+
+**Validates: Requirements 15.9**
+
+### Property 39: Settings round-trip and fall back to defaults
+
+For any valid generated `Settings` value, `parseSettings(serialiseSettings(s))`
+SHALL equal `s`; and for any string that is not valid JSON, or valid JSON
+whose fields are partly or entirely outside the allowed values,
+`parseSettings` SHALL NOT throw, SHALL return `DEFAULT_SETTINGS` for every
+invalid or missing field, and SHALL keep every field that is present and
+valid.
+
+**Validates: Requirements 15.3, 15.5**
+
+### Property 40: Dancer placement matches the requested count, stays separated, and stays behind the instruments
+
+For any `mode` in `{off, lead, group}`, any `who` in `{both, male, female}`,
+and any `area` with `halfWidth > 0`, `placeDancers` SHALL return exactly
+`dancerCount(mode, who)` slots; every slot's `z` SHALL be less than
+`area.frontZ - BACK_GAP`; every two distinct slots SHALL be at least
+`DANCER_SEPARATION` apart; and every slot's `phase` SHALL be distinct from
+every other slot's `phase`.
+
+**Validates: Requirements 15.6, 15.7, 14.9**
+
+### Property 41: Camera frame keeps the whole box inside the frustum at the required fill
+
+For any axis-aligned `Box` with positive extent in every axis and any
+`aspect > 0`, projecting all 8 corners of the box through
+`fitCameraToBox(box, aspect)` with `projectToNdc` SHALL yield NDC
+coordinates with `|x| <= 1` and `|y| <= 1` for every corner, and the
+corner that attains `frame.limitedBy` SHALL have `|x|` or `|y|`
+(matching `limitedBy`) at least `FRAME_FILL`.
+
+**Validates: Requirements 17.1**
+
+### Property 42: Camera frame recomputation is a pure function of its inputs
+
+For any two boxes `box1 ≠ box2` (differing bounds) and any fixed `aspect`,
+`fitCameraToBox(box1, aspect)` and `fitCameraToBox(box2, aspect)` SHALL
+depend only on their respective box and `aspect` — calling either
+function twice with the same arguments SHALL return equal results — and
+for any `aspect` that is zero, negative, or non-finite, `fitCameraToBox`
+SHALL behave as if `aspect` were `1` without throwing.
+
+**Validates: Requirements 17.2**
+
+### Property 43: Spark count never exceeds the cap and every spark expires
+
+For any sequence of `spawnSparks`/`stepSparks` calls with non-negative
+`count` and `dtMs` values, the number of live sparks after each call SHALL
+be at most `MAX_SPARKS`, and any spark SHALL be removed at or before its
+age reaches `SPARK_LIFE_MS`.
+
+**Validates: Requirements 17.9**
+
+### Property 44: Beat light intensity stays within bounds and is silenced by reduced motion or idle
+
+For any finite `nowMs`, any `bpm > 0`, any `energy` in `[0, 1]`, and any
+`idle`/`reducedMotion` booleans, `beatLightIntensity(beatPulse(nowMs, bpm,
+energy, idle, reducedMotion))` SHALL lie in `[BEAT_BASE, BEAT_MAX]`, and
+SHALL equal `BEAT_BASE` whenever `idle` or `reducedMotion` is `true`.
+
+**Validates: Requirements 17.10, 17.8**
+
+### Property 45: Frame cap only ever returns 30 or 60, and never 60 when capped
+
+For any booleans `saver`, `slow`, and any boolean `quiet`,
+`frameCapFor(saver, slow, quiet)` SHALL return `30` whenever any of the
+three is `true`, and SHALL return `60` only when all three are `false`.
+
+**Validates: Requirements 17.11, 15.18**
+
+### Property 46: Touch hit area never shrinks below the minimum and never exceeds the neighbour pitch
+
+For any `projectedPx >= 0` and any `pitchPx >= 44`, `hitAreaPx(projectedPx,
+pitchPx)` SHALL return a value at least `44` and at most `pitchPx`.
+
+**Validates: Requirements 17.5**
+
+### Property 47: Silhouette shapes cover every joint with a positive width
+
+For any `Pose` and any positive canvas `width`/`height`,
+`silhouetteShapes(pose, width, height)` SHALL return one shape per body
+segment (torso, head, two arm segments per side, two leg segments per
+side) with every shape's `width` strictly greater than `0`.
+
+**Validates: Requirements 15.15**
+
+### Property 48: Garment spec covers shoulders to ankles with plain colours
+
+For any `sex` in `{male, female}`, `garmentSpec(sex)` SHALL cover the vertical
+extent from the shoulder height fraction down to the ankle height fraction of
+the character height (`top >= SHOULDER_FRACTION` and `bottom <= ANKLE_FRACTION`,
+with the union of its parts' vertical ranges having no gap between them), SHALL
+have every radius, sleeve length, and profile radius strictly greater than `0`,
+and SHALL use only plain colours: every part has a numeric `color` and no
+texture, `map`, pattern, emblem, or text field.
+
+**Validates: Requirements 15.13**
+
 ## Testing Strategy
 
 - **Unit tests** (Vitest): fixed instrument catalog counts (Requirement
   2.1, 2.3), the six Core_Instrument labels and TBC marks (2.12, 2.13),
   the six lesson files, one per instrument (4.2), About screen
-  consultant display and Future_Instrument list (8.2, 8.5), PWA manifest fields (6.2), picker shows
-  xylophone disabled with reason (2.14), reduced-motion detected at load
-  and on a mocked `change` event (7.6) — one example each is enough
-  since these are static/content facts, not generative logic.
-- **Property tests** (Vitest + fast-check, `numRuns: 100` minimum): the 23
-  properties above, each tagged `Feature: omuziki-studio, Property N:
-  <title>` and placed next to the module it exercises (e.g.
-  `voice-pool.test.ts`, `lesson-engine.test.ts`).
+  consultant display and Future_Instrument list (8.2, 8.5), PWA manifest
+  fields (6.2), picker shows xylophone disabled with reason (2.14),
+  reduced-motion detected at load and on a mocked `change` event (7.6) —
+  one example each is enough since these are static/content facts, not
+  generative logic. Added for Requirements 10 to 14: every shipped
+  `data/drums.json` entry has `status: "TBC"` (10.7); the shipped
+  engalabi entry has a higher `fundamentalHz`, a higher high-mode energy
+  share under `modeGains('edge')`, and a longer max `decaySec` than each
+  shipped engoma entry (10.5, a fixed 4-entry fixture, not a generator);
+  each of the six Stage builder functions returns a non-empty `Group` and
+  every playable mesh carries `userData.targetId` (14.2); the scene
+  contains one `DirectionalLight` with `castShadow` and one
+  `HemisphereLight` (14.3); a mocked raycast hit calls `onPlay` with the
+  intersected mesh's `targetId`, and a miss calls neither (14.4); several
+  simultaneous mocked pointer ids each resolve and play their own Target
+  (14.5); `createStage` throwing during mount falls back to the
+  Fallback_View for the session (14.7); the Background_Singers toggle
+  defaults to `true` (13.7); pressing an assigned key calls `onPlay` with
+  the mapped Target id and releasing it calls `onRelease` for held
+  Targets (11.4, 11.5); `measureDist` sums all non-shell JS chunks into
+  one `STAGE` entry before `checkBudget` runs (14.6).
+- **Property tests** (Vitest + fast-check, `numRuns: 100` minimum): the 35
+  properties above (Properties 1 to 23 unchanged except the amended 8 and
+  19; Properties 24 to 35 new), each tagged `Feature: omuziki-studio,
+  Property N: <title>` and placed next to the module it exercises (e.g.
+  `voice-pool.test.ts`, `groove.test.ts`, `dancer.test.ts`,
+  `drum-params.test.ts`, `keymap.test.ts`, `stage/layout.test.ts`).
 - **Perf/integration checks** (manual + scripted on Reference_Device, not
   PBT): 2D shell first paint (1.1), instrument switch time (1.4),
-  input-to-sound latency (3.2), offline operation after first load (6.1) —
-  these depend on real browser/device timing and are measured and
-  recorded in `docs/`, not generated.
+  input-to-sound latency (3.2), offline operation after first load (6.1),
+  Active_Set change time (12.3) — these depend on real browser/device
+  timing and are measured and recorded in `docs/`, not generated.
 - **Code audit checks** (lint rule or manual review, not PBT): no network
-  audio downloads (3.1), no network calls in Recorder (5.5), no personal
-  data collection (8.3).
+  audio downloads (3.1, 10.6), no network calls in Recorder (5.5), no
+  personal data collection (8.3), no model/texture file imports in
+  `src/lib/stage` (14.2), `// TODO(cultural-review)` present where
+  `data/drums.json` is read (10.7), Background_Singers connect to
+  `masterGain` so the Recorder captures them (13.10), Ghost_Dancer and
+  Background_Singers drawing/synthesis code and docs carry no costume,
+  mask, ritual imagery or lyrics (13.4, 13.6, 13.11).
+- **Unit tests, added for Requirements 15 to 18**: `validateDancerData` accepts
+  a well-formed 4 to 6 clip table and rejects one with no `idle` clip, more
+  than 3 `dance` clips, or an out-of-range `intensity` (16.2); the About
+  credits string contains the text of `public/models/LICENSE-quaternius.txt`
+  (15.17); `dancerCount` returns 0/1/2/3/4 for the nine `(mode, who)`
+  combinations (15.6); a mocked `loadDancerAssets` rejection leads
+  `Stage3D.svelte` to call `onDancerFail` and `App.svelte` mounts
+  `GhostDancer` (15.16); the Settings_Drawer opens, traps focus, and closes on
+  Escape (17.7, code audit for the a11y hook); the devpost sync hook file is
+  valid JSON, matches `src/lib/x.ts` and `data/tunings.json`, and rejects
+  `docs/devpost-submission.md` (18.1).
+- **Property tests, added for Requirements 15 to 18**: Properties 36 to 47
+  above, each tagged `Feature: omuziki-studio, Property N: <title>`, numRuns
+  100 minimum, placed next to `dancers.ts`, `settings.ts`, `frame.ts`,
+  `fx.ts`, `layout.ts` (amended Property 35), and `dancer.ts`.
+- **Perf/integration checks, added**: Stage frame time with dancers on, median
+  and 95th percentile (17.11); measured size of the three `.glb` files
+  (16.5); instrument share of canvas width/height at 1, 2, and 3 active
+  instruments, screenshots recorded in `docs/performance.md` (17.1).
+- **Code audit checks, added**: the amended asset audit in `stage.test.ts`
+  (model/addon allow-list, Requirement 16.11); no `fetch(` added to
+  `src/lib` (dancer loading goes through `GLTFLoader.loadAsync`, Requirement
+  16.9 cross-checked against `no-network.test.ts`); `assets-src/` appears in
+  `.gitignore` (16.12); the Spirit_Material and clothing review is recorded
+  once in `docs/instrument-notes.md`, not automated (15.12, 15.13); the
+  devpost sync hook never writes a file other than
+  `docs/devpost-submission.md` is a manual review of the hook's prompt, not a
+  runtime check.

@@ -1,16 +1,18 @@
 <script lang="ts">
   import type { Target } from '../instruments';
   import type { PresentationConfig } from '../motion';
-  import { buildKeymap } from '../keymap';
+  import { keyLabel } from '../keymap';
 
   interface Props {
     targets: Target[];
     presentation: PresentationConfig;
     onPlay: (id: string) => void;
     onRelease: (id: string) => void;
+    /** Targets held down by the keyboard (App owns key handling). */
+    lit?: Record<string, boolean>;
   }
 
-  let { targets, presentation, onPlay, onRelease }: Props = $props();
+  let { targets, presentation, onPlay, onRelease, lit = {} }: Props = $props();
 
   // Held Targets (flute holes, enkwanzi pipes) sound until released (Req 1.5).
   const isHeld = (t: Target) => t.zone === 'hole' || t.zone === 'pipe';
@@ -25,15 +27,12 @@
     return [...m.entries()];
   });
 
-  const keymap = $derived(buildKeymap(targets));
   const byId = $derived(new Map(targets.map((t) => [t.id, t])));
 
   // Visual feedback state.
   let pressed = $state<Record<string, number>>({});
   // pointerId -> targetId (multi-touch, Req 1.3).
   const pointers = new Map<number, string>();
-  // physical key code -> targetId, so key-up releases even if modifiers changed.
-  const heldKeys = new Map<string, string>();
 
   function press(id: string) {
     pressed[id] = (pressed[id] ?? 0) + 1;
@@ -62,43 +61,6 @@
     lift(id);
   }
 
-  function keyName(e: KeyboardEvent): string {
-    let base = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    // Alt can change the produced character; use the physical key instead.
-    if (e.code.startsWith('Key')) base = e.code.slice(3).toLowerCase();
-    else if (e.code.startsWith('Digit')) base = e.code.slice(5);
-    return (e.altKey ? 'Alt+' : '') + (e.shiftKey ? 'Shift+' : '') + base;
-  }
-
-  function resolve(e: KeyboardEvent): string | undefined {
-    if (e.ctrlKey || e.metaKey) return undefined;
-    return keymap.get(keyName(e));
-  }
-
-  function onKeyDown(e: KeyboardEvent) {
-    if (e.repeat) return;
-    const id = resolve(e);
-    if (id === undefined || heldKeys.has(e.code)) return;
-    e.preventDefault();
-    heldKeys.set(e.code, id);
-    press(id);
-  }
-
-  function onKeyUp(e: KeyboardEvent) {
-    const id = heldKeys.get(e.code);
-    if (id === undefined) return;
-    heldKeys.delete(e.code);
-    lift(id);
-  }
-
-  $effect(() => {
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('keyup', onKeyUp);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('keyup', onKeyUp);
-    };
-  });
 </script>
 
 <div class="fallback-view" data-presentation={presentation.mode}>
@@ -111,19 +73,19 @@
             type="button"
             class="target glow"
             class:glow-pulse={presentation.glowPulse}
-            class:glow-hit={pressed[t.id] > 0}
+            class:glow-hit={pressed[t.id] > 0 || lit[t.id]}
             data-target-id={t.id}
             data-held={isHeld(t) ? 'true' : undefined}
             aria-label={t.label}
-            aria-pressed={pressed[t.id] > 0}
-            aria-keyshortcuts={t.key}
+            aria-pressed={pressed[t.id] > 0 || !!lit[t.id]}
+            aria-keyshortcuts={t.key ? keyLabel(t.key) : undefined}
             onpointerdown={(e) => onPointerDown(e, t.id)}
             onpointerup={onPointerEnd}
             onpointercancel={onPointerEnd}
             onlostpointercapture={onPointerEnd}
             oncontextmenu={(e) => e.preventDefault()}
           >
-            <span class="target-key">{t.key}</span>
+            {#if t.key}<span class="target-key">{keyLabel(t.key)}</span>{/if}
           </button>
         {/each}
       </div>

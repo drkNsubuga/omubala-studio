@@ -1,163 +1,223 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import type { Target } from '../instruments';
   import type { PresentationConfig } from '../motion';
+  import type { PickerId } from '../picker';
+  import { keyLabel } from '../keymap';
+  import type { GrooveSample, StageHandle } from '../stage/scene';
+  import type { DancerMode, DancerWho } from '../settings';
+  import type { StageEvent } from '../view-mode';
 
   interface Props {
-    targets: Target[];
+    /** Active instruments in Active_Set order; Targets already carry their keys. */
+    groups: { pickerId: PickerId; targets: Target[] }[];
     presentation: PresentationConfig;
     onPlay: (id: string) => void;
     onRelease: (id: string) => void;
-    /** Show one instrument at a time. Matches Target.instrumentId exactly or as a prefix ("drum" -> "drum-low"). */
-    instrumentId?: string;
+    /** Called once when the Stage cannot be created or its WebGL context is not restored. */
+    onFail: (event: Extract<StageEvent, 'create-failed' | 'context-lost'>) => void;
+    /** Targets held down by the keyboard (App owns key handling). */
+    lit?: Record<string, boolean>;
+    /** Dancer settings; assets load only when the mode is not off. */
+    dancers?: { mode: DancerMode; who: DancerWho };
+    batterySaver?: boolean;
+    reducedMotion?: boolean;
+    /** Read each rendered frame for the dancers and the Beat_Light. */
+    grooveSource?: (() => GrooveSample) | null;
+    /** Called once when dancers fail to load or build; the instruments stay playable. */
+    onDancerFail?: () => void;
   }
-  let { targets, presentation, onPlay, onRelease, instrumentId }: Props = $props();
+  let {
+    groups,
+    presentation,
+    onPlay,
+    onRelease,
+    onFail,
+    lit = {},
+    dancers = { mode: 'off', who: 'both' },
+    batterySaver = false,
+    reducedMotion = false,
+    grooveSource = null,
+    onDancerFail,
+  }: Props = $props();
 
-  // Procedural 3D scene built from CSS 3D transforms: no library, no assets.
-  const shown = $derived.by(() => {
-    if (!instrumentId) return targets;
-    const sel = targets.filter(
-      (t) => t.instrumentId === instrumentId || t.instrumentId.startsWith(instrumentId + '-'),
-    );
-    return sel.length > 0 ? sel : targets;
+  const RESTORE_WAIT_MS = 3000;
+
+  let host: HTMLDivElement;
+  let canvas: HTMLCanvasElement;
+  let stage = $state.raw<StageHandle | null>(null);
+  let labels = $state.raw<{ id: string; text: string; x: number; y: number }[]>([]);
+
+  const all = $derived(groups.flatMap((g) => g.targets));
+  const keyed = $derived(new Map(all.filter((t) => t.key !== undefined).map((t) => [t.id, keyLabel(t) as string])));
+
+  function refreshLabels() {
+    if (!stage) return;
+    labels = stage
+      .labelPositions()
+      .filter((p) => keyed.has(p.targetId))
+      .map((p) => ({ id: p.targetId, text: keyed.get(p.targetId) as string, x: p.x, y: p.y }));
+  }
+
+  onMount(() => {
+    let disposed = false;
+    let handle: StageHandle | null = null;
+    let lostTimer: ReturnType<typeof setTimeout> | undefined;
+    const onLost = () => {
+      lostTimer = setTimeout(() => onFail('context-lost'), RESTORE_WAIT_MS);
+    };
+    const onRestored = () => {
+      clearTimeout(lostTimer);
+      refreshLabels();
+    };
+    canvas.addEventListener('webglcontextlost', onLost);
+    canvas.addEventListener('webglcontextrestored', onRestored);
+
+    const ro = new ResizeObserver(() => {
+      if (!handle) return;
+      handle.resize(host.clientWidth, host.clientHeight);
+      refreshLabels();
+    });
+
+    // three.js stays in the lazy chunk (Requirement 1.1).
+    import('../stage/scene')
+      .then((m) => {
+        if (disposed) return;
+        handle = m.createStage(canvas, { onPlay, onRelease, transparent: true, onDancerFail: () => onDancerFail?.() });
+        handle.resize(host.clientWidth, host.clientHeight);
+        stage = handle;
+        ro.observe(host);
+      })
+      .catch(() => {
+        if (!disposed) onFail('create-failed');
+      });
+
+    return () => {
+      disposed = true;
+      clearTimeout(lostTimer);
+      ro.disconnect();
+      canvas.removeEventListener('webglcontextlost', onLost);
+      canvas.removeEventListener('webglcontextrestored', onRestored);
+      handle?.dispose();
+      stage = null;
+    };
   });
 
-  let hit = $state<Record<string, boolean>>({});
-  const pointers = new Map<number, string>(); // pointerId -> target id (multi-touch)
+  $effect(() => {
+    if (!stage) return;
+    stage.setInstruments(groups);
+    refreshLabels();
+  });
 
-  function flash(id: string) {
-    hit[id] = true;
-  }
-  function unflash(id: string) {
-    hit[id] = false;
-  }
+  $effect(() => {
+    stage?.setPresentation(presentation);
+  });
 
-  function down(e: PointerEvent, t: Target) {
-    e.preventDefault();
-    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-    pointers.set(e.pointerId, t.id);
-    flash(t.id);
-    onPlay(t.id);
-  }
-  function up(e: PointerEvent) {
-    const id = pointers.get(e.pointerId);
-    if (id === undefined) return;
-    pointers.delete(e.pointerId);
-    unflash(id);
-    onRelease(id);
-  }
-  function keydown(e: KeyboardEvent, t: Target) {
+  $effect(() => {
+    stage?.setReducedMotion(reducedMotion);
+  });
+
+  $effect(() => {
+    stage?.setBatterySaver(batterySaver);
+  });
+
+  $effect(() => {
+    stage?.setGrooveSource(grooveSource);
+  });
+
+  $effect(() => {
+    stage?.setDancers({ mode: dancers.mode, who: dancers.who });
+  });
+
+  // Keyboard-driven press/release flashes.
+  let prevLit = new Set<string>();
+  $effect(() => {
+    const now = new Set(Object.keys(lit).filter((id) => lit[id]));
+    if (stage) {
+      for (const id of now) if (!prevLit.has(id)) stage.flash(id, true);
+      for (const id of prevLit) if (!now.has(id)) stage.flash(id, false);
+    }
+    prevLit = now;
+  });
+
+  function keydown(e: KeyboardEvent, id: string) {
     if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
       e.preventDefault();
-      flash(t.id);
-      onPlay(t.id);
+      stage?.flash(id, true);
+      onPlay(id);
     }
   }
-  function keyup(e: KeyboardEvent, t: Target) {
+  function keyup(e: KeyboardEvent, id: string) {
     if (e.key === 'Enter' || e.key === ' ') {
-      unflash(t.id);
-      onRelease(t.id);
-    }
-  }
-
-  // Shape depends on zone; pitched Targets scale with index/frequency.
-  function style(t: Target, i: number, n: number): string {
-    const f = n > 1 ? i / (n - 1) : 0;
-    switch (t.zone) {
-      case 'key':
-        return `--w:${Math.round(44 - f * 14)}px;--h:${Math.round(150 - f * 70)}px;--r:6px`;
-      case 'pipe':
-        return `--w:36px;--h:${Math.round(60 + (1 - f) * 120)}px;--r:18px 18px 4px 4px`;
-      case 'tine':
-        return `--w:30px;--h:${Math.round(150 - f * 70)}px;--r:4px`;
-      case 'string':
-        return `--w:16px;--h:${Math.round(170 - f * 80)}px;--r:8px`;
-      case 'hole':
-        return `--w:44px;--h:44px;--r:50%`;
-      case 'edge':
-        return `--w:96px;--h:96px;--r:50%`;
-      default: // centre
-        return `--w:120px;--h:120px;--r:50%`;
+      stage?.flash(id, false);
+      onRelease(id);
     }
   }
 </script>
 
-<div
-  class="stage"
-  data-presentation={presentation.mode}
-  role="group"
-  aria-label="3D stage"
->
-  <div class="scene" class:tilt={presentation.animation}>
-    {#each shown as t, i (t.id)}
+<div class="stage3d" bind:this={host} data-presentation={presentation.mode} role="group" aria-label="3D stage">
+  <canvas bind:this={canvas}></canvas>
+
+  <div class="labels" aria-hidden="true">
+    {#each labels as l (l.id)}
+      <span class="key-label" style="left:{l.x}px;top:{l.y}px">{l.text}</span>
+    {/each}
+  </div>
+
+  <div class="sr-only">
+    {#each all as t (t.id)}
       <button
         type="button"
-        class="glow shape zone-{t.zone}"
-        class:glow-pulse={presentation.glowPulse}
-        class:glow-hit={hit[t.id]}
-        class:pressed={hit[t.id] && presentation.animation}
-        style={style(t, i, shown.length)}
         aria-label={t.label}
-        onpointerdown={(e) => down(e, t)}
-        onpointerup={up}
-        onpointercancel={up}
-        onlostpointercapture={up}
-        onkeydown={(e) => keydown(e, t)}
-        onkeyup={(e) => keyup(e, t)}
-        oncontextmenu={(e) => e.preventDefault()}
+        aria-keyshortcuts={t.key ? keyLabel(t.key) : undefined}
+        onkeydown={(e) => keydown(e, t.id)}
+        onkeyup={(e) => keyup(e, t.id)}
       ></button>
     {/each}
   </div>
 </div>
 
 <style>
-  .stage {
-    perspective: 700px;
-    perspective-origin: 50% 20%;
-    display: flex;
-    justify-content: center;
-    padding: 1.5rem 0.5rem;
-    touch-action: none;
+  .stage3d {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: max(320px, 55vh);
     user-select: none;
     -webkit-user-select: none;
-    min-height: 260px;
   }
-  .scene {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    justify-content: center;
-    align-items: flex-end;
-    transform-style: preserve-3d;
-    transform: rotateX(38deg);
-    max-width: 100%;
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
   }
-  .shape {
-    width: var(--w);
-    height: var(--h);
-    border-radius: var(--r);
-    min-width: 44px;
-    background: radial-gradient(circle at 30% 25%, #2b2750, var(--bg-elev));
-    transform: translateZ(0);
-    cursor: pointer;
-    touch-action: none;
-    padding: 0;
+  .labels {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
   }
-  .shape.pressed {
-    transform: translateZ(-14px) scale(0.96);
+  .key-label {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    padding: 0 0.3rem;
+    font-size: 0.75rem;
+    line-height: 1.2rem;
+    color: var(--fg);
+    background: rgba(11, 10, 20, 0.7);
+    border-radius: 4px;
   }
-  .shape:not(.pressed) {
-    transition: transform 120ms ease-out, box-shadow 120ms ease-out, background-color 120ms ease-out;
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .shape:not(.pressed) {
-      transition: none;
-    }
-    .scene {
-      transform: none;
-    }
-  }
-  .shape:focus-visible {
-    outline: 3px solid var(--accent-hit);
-    outline-offset: 2px;
+  .sr-only button:focus-visible {
+    outline: 2px solid var(--accent-hit);
   }
 </style>

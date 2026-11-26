@@ -1,12 +1,20 @@
 <script lang="ts">
   import { onMount, type Component } from 'svelte';
   import { loadTargets, tunings } from './lib/instruments';
-  import { chooseViewMode, classifyTier, detectDeviceInfo } from './lib/view-mode';
+  import { chooseViewMode, classifyTier, detectDeviceInfo, nextViewMode, type StageEvent, type ViewMode } from './lib/view-mode';
   import { presentationFor, watchReducedMotion } from './lib/motion';
-  import { dictionary, t, type Locale } from './lib/i18n';
+  import { dictionary, t } from './lib/i18n';
+  import { effectiveReducedMotion, loadSettings, saveSettings, type Settings } from './lib/settings';
+  import type { GrooveSample } from './lib/stage/scene';
+  import InstrumentPicker from './lib/views/InstrumentPicker.svelte';
+  import SettingsDrawer from './lib/views/SettingsDrawer.svelte';
   import { createEngine, type Engine } from './lib/audio/engine';
   import type { AudioCtxState } from './lib/audio/audio-state';
-  import { firstEnabled, pickerEntries, targetsForPicker, type PickerId } from './lib/picker';
+  import { firstEnabled, pickerEntries, targetsForPicker, toggleActive, type PickerId } from './lib/picker';
+  import { applyKeys, assignHandKeys, buildKeymap } from './lib/keymap';
+  import { createKeyRouter } from './lib/key-router';
+  import { drumParamErrors } from './lib/audio/drum-params';
+  import GhostDancer from './lib/views/GhostDancer.svelte';
   import FallbackView from './lib/views/FallbackView.svelte';
   import Learn from './lib/views/Learn.svelte';
   import About from './lib/views/About.svelte';
@@ -20,20 +28,37 @@
   const entries = pickerEntries(targets, errors);
 
   let mode = $state<Mode>('play');
-  let locale = $state<Locale>('en');
-  let selected = $state<PickerId>(firstEnabled(entries));
-  const tr = (key: string) => t(dictionary, locale, key);
+  let settings = $state<Settings>(loadSettings());
+  let active = $state<PickerId[]>([firstEnabled(entries)]);
+  let limitMsg = $state('');
+  const tr = (key: string) => t(dictionary, settings.locale, key);
+  $effect(() => saveSettings($state.snapshot(settings) as Settings));
 
-  const selectedTargets = $derived(targetsForPicker(targets, selected));
+  // Keys are assigned per Active_Set (Requirements 11, 12): physical KeyboardEvent.code.
+  const keyed = $derived(
+    applyKeys(
+      targets,
+      assignHandKeys(
+        active.map((id) => targetsForPicker(targets, id).map((t) => t.id)),
+        active.length,
+      ),
+    ),
+  );
+  const groups = $derived(active.map((id) => ({ pickerId: id, targets: targetsForPicker(keyed, id) })));
+  const activeTargets = $derived(groups.flatMap((g) => g.targets));
+  const keymap = $derived(buildKeymap(keyed));
+  const drumNote = drumParamErrors.map((x) => `${x.drumId}: ${x.reason}`).join('; ');
 
   // Reduced motion (Req 7.6, 7.7): live, no reload.
-  let reducedMotion = $state(false);
+  let systemReduced = $state(false);
+  const reducedMotion = $derived(effectiveReducedMotion(settings, systemReduced));
   const presentation = $derived(presentationFor(reducedMotion));
-  onMount(() => watchReducedMotion((r) => (reducedMotion = r)));
+  onMount(() => watchReducedMotion((r) => (systemReduced = r)));
 
   // View mode (Req 1.5, 1.6).
   const info = detectDeviceInfo();
-  const viewMode = chooseViewMode(classifyTier(info), info.hasWebGL2);
+  let viewMode = $state<ViewMode>(chooseViewMode(classifyTier(info), info.hasWebGL2));
+  const onStageFail = (ev: StageEvent) => (viewMode = nextViewMode(viewMode, ev));
 
   // Stage3D lazy chunk, loaded after the 2D shell paints (Req 1.1).
   let StageComp = $state<Component<any> | null>(null);
@@ -70,14 +95,71 @@
     audioState = engine.state;
   }
 
+  // Background_Singers: applied on engine creation and on every change.
+  $effect(() => {
+    engine?.setSingers(settings.singers);
+  });
+
+  // Groove feed for the Stage dancers; idle before the engine exists.
+  const IDLE_SAMPLE: GrooveSample = {
+    groove: { bpm: 0, energy: 0, isDrumGroove: false, idle: true },
+    msSinceHit: 1e9,
+  };
+  const grooveSource = (): GrooveSample => {
+    const e = engine;
+    if (!e) return IDLE_SAMPLE;
+    const now = performance.now();
+    return { groove: e.getGroove(now), msSinceHit: e.msSinceLastHit(now) };
+  };
+
+  let dancerFailed = $state(false);
+  const onDancerFail = () => (dancerFailed = true);
+  const showGhost = $derived((viewMode === 'fallback' || dancerFailed) && settings.dancers.mode !== 'off');
+
+  // Increments on every played Target so the Ghost_Dancer loop can wake up.
+  let hits = $state(0);
   const onPlay = (id: string) => {
+    hits++;
     void engine?.playTarget(id);
   };
   const onRelease = (id: string) => engine?.releaseTarget(id);
 
-  function select(id: PickerId) {
-    if (!entries.find((e) => e.id === id)?.disabled) selected = id;
+  function toggle(id: PickerId) {
+    if (entries.find((e) => e.id === id)?.disabled) return;
+    const r = toggleActive(active, id);
+    active = r.set;
+    limitMsg = r.messageKey ? tr(r.messageKey) : '';
   }
+
+  // One window key handler for every view (Requirement 11).
+  let lit = $state<Record<string, boolean>>({});
+  let learnPress: ((id: string) => void) | null = null;
+  const router = createKeyRouter({
+    resolve: (code) => (mode === 'about' ? undefined : keymap.get(code)),
+    down: (id) => {
+      lit[id] = true;
+      (mode === 'learn' && learnPress ? learnPress : onPlay)(id);
+    },
+    up: (id) => {
+      lit[id] = false;
+      onRelease(id);
+    },
+  });
+  onMount(() => {
+    window.addEventListener('keydown', router.keyDown);
+    window.addEventListener('keyup', router.keyUp);
+    window.addEventListener('blur', router.releaseAll);
+    return () => {
+      window.removeEventListener('keydown', router.keyDown);
+      window.removeEventListener('keyup', router.keyUp);
+      window.removeEventListener('blur', router.releaseAll);
+      router.releaseAll();
+    };
+  });
+  $effect(() => {
+    void mode;
+    router.releaseAll();
+  });
 </script>
 
 <div class="app" data-presentation={presentation.mode}>
@@ -88,44 +170,48 @@
       <button type="button" class="glow" aria-pressed={mode === 'learn'} onclick={() => (mode = 'learn')}>{tr('ui.learn')}</button>
       <button type="button" class="glow" aria-pressed={mode === 'about'} onclick={() => (mode = 'about')}>{tr('ui.about')}</button>
     </nav>
-    <div class="locale" role="group" aria-label={tr('ui.language')}>
-      <button type="button" class="glow" aria-pressed={locale === 'en'} onclick={() => (locale = 'en')}>EN</button>
-      <button type="button" class="glow" aria-pressed={locale === 'lg'} onclick={() => (locale = 'lg')}>LG</button>
-    </div>
+    <SettingsDrawer {settings} {tr} onChange={(next: Settings) => (settings = next)} {reducedMotion} />
   </header>
 
   {#if mode === 'play'}
-    <ul class="picker" aria-label="Instruments">
-      {#each entries as e (e.id)}
-        <li>
-          <button
-            type="button"
-            class="glow pick"
-            data-instrument={e.id}
-            aria-pressed={selected === e.id}
-            disabled={e.disabled}
-            onclick={() => select(e.id)}
-          >
-            <span>{tr(e.labelKey)}</span>
-            <small>{tr(e.subtitleKey)}</small>
-          </button>
-          {#if e.disabled && e.reason}
-            <p class="reason" role="note">{e.reason}</p>
-          {/if}
-        </li>
-      {/each}
-    </ul>
+    <InstrumentPicker {entries} {active} {tr} onToggle={toggle} {limitMsg} {drumNote} {reducedMotion} />
+
+    <p class="sr-note" role="status" aria-live="polite">{dancerFailed ? tr('dancer.fallback') : ''}</p>
 
     <main class="stage">
-      {#if viewMode === 'stage3d' && StageComp}
-        <StageComp targets={selectedTargets} {presentation} {onPlay} {onRelease} />
-      {:else}
-        <FallbackView targets={selectedTargets} {presentation} {onPlay} {onRelease} />
+      {#if showGhost}
+        <GhostDancer {engine} {hits} {reducedMotion} />
       {/if}
+      <div class="views">
+        {#if viewMode === 'stage3d' && StageComp}
+          <StageComp
+            {groups}
+            {presentation}
+            {onPlay}
+            {onRelease}
+            onFail={onStageFail}
+            {lit}
+            dancers={settings.dancers}
+            batterySaver={settings.batterySaver}
+            {reducedMotion}
+            {grooveSource}
+            {onDancerFail}
+          />
+        {:else}
+          <FallbackView targets={activeTargets} {presentation} {onPlay} {onRelease} {lit} />
+        {/if}
+      </div>
     </main>
   {:else if mode === 'learn'}
     <main>
-      <Learn {targets} {errors} {presentation} {onPlay} {onRelease} />
+      <Learn
+        targets={keyed}
+        {errors}
+        {presentation}
+        {onPlay}
+        {onRelease}
+        bindPress={(fn) => (learnPress = fn)}
+      />
     </main>
   {:else}
     <main>
@@ -143,6 +229,7 @@
 <style>
   .app {
     min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
@@ -159,8 +246,7 @@
     margin: 0;
     flex: 1 1 auto;
   }
-  .modes,
-  .locale {
+  .modes {
     display: flex;
     gap: 0.4rem;
   }
@@ -180,29 +266,31 @@
     opacity: 0.5;
     cursor: not-allowed;
   }
-  .picker {
-    list-style: none;
+  .sr-note {
     margin: 0;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-  .pick {
-    display: flex;
-    flex-direction: column;
-    padding: 0.4rem 0.8rem;
-  }
-  .pick small {
-    color: var(--fg-dim);
-  }
-  .reason {
-    margin: 0.25rem 0 0;
-    max-width: 22rem;
     font-size: 0.8rem;
     color: var(--fg-dim);
   }
+  .sr-note:empty {
+    display: none;
+  }
+  /* The Stage takes the remaining viewport height; the record bar stays reachable below. */
   .stage {
+    position: relative;
     flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 60vh;
+  }
+  .views {
+    position: relative;
+    z-index: 1;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .views > :global(.stage3d) {
+    flex: 1 1 auto;
+    min-height: max(360px, 62dvh);
   }
 </style>

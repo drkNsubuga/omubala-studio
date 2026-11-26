@@ -276,8 +276,421 @@ Conventions:
 - [x] 14. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
+## Iteration 2: Requirements 10 to 14
+
+Implements the updated `design.md`: Requirements 10 to 14, amended 2.1, 3.3, 7.3, 7.7, amended Properties 8 and 19, new Properties 24 to 35. Tasks 1 to 14 above are unchanged. In this iteration no sub-task is optional: every task is required. Keep code minimal and reuse the existing modules (`picker.ts`, `keymap.ts`, `voice-pool.ts`, `engine.ts`, `check-budget.ts`).
+
+- [x] 15. Drum modal synthesis and engalabi
+  - [x] 15.1 Create `data/drums.json` and `src/lib/audio/drum-params.ts`
+    - `data/drums.json`: Synthesis_Parameters for four drums (the three engoma ids and `drum-engalabi`), each entry with `status: "TBC"`, `fundamentalHz`, up to `MAX_PARTIALS = 6` partials (`ratio`, `amp`, `decaySec`), `zoneSlope` (`centre` < `edge`), rattle grain settings; engalabi has a higher `fundamentalHz`, more high-mode energy at the edge, and a longer max `decaySec` than each engoma. Add `// TODO(cultural-review)` where the file is read. Proportions are an idealised membrane, not measurements
+    - `drum-params.ts`: `DrumParams` type, `validateDrumParams(raw)` returning `{ ok: true, params }` or `{ ok: false, drumId, reason }` and never throwing, `loadDrumParams()` that drops and reports invalid entries, and `modeGains(params, zone)` replacing the old `drumParams(zone)`
+    - _Requirements: 10.1, 10.2, 10.3, 10.5, 10.7, 10.8, 10.9_
+  - [x] 15.2 Rewrite `src/lib/audio/synth/drum.ts`
+    - Modal oscillator bank from `modeGains` with per-partial decay, plus a short noise attack and rattle grains; export a pure `rattleOffsets(grains, spreadSec)` returning exactly `grains` offsets in `[0, spreadSec]`
+    - Remove the old `drumParams` export and use no audio files
+    - _Requirements: 3.1, 3.3, 10.1, 10.2, 10.3, 10.4, 10.6_
+  - [x] 15.3 Wire drum params into `src/lib/audio/engine.ts`
+    - `playTarget` for any `drum-*` instrument looks up its `DrumParams` by instrument id (including `drum-engalabi`); an unknown or rejected drum plays nothing and does not throw
+    - _Requirements: 2.1, 10.1, 10.9_
+  - [x] 15.4 Add engalabi to tunings, instruments, i18n, lessons
+    - Add a `drum-engalabi` entry to `data/tunings.json` (`status: "TBC"`, `// TODO(cultural-review)` where the data is read) so `loadTargets` returns four drums, each with one `centre` and one `edge` Target
+    - Add the engalabi label to `data/i18n.json` (`en`, `lg` marked TBC); confirm `INSTRUMENT_DISPLAY_NAMES.drums` still lists engoma and engalabi
+    - Check `data/lessons/drum.json` event `targetId`s still exist in the catalog; fix them if not
+    - Update `src/lib/instruments.test.ts` (`drum-engalabi` in the id list, drum count 4) and the drum id set in `src/lib/picker.test.ts`
+    - _Requirements: 2.1, 2.12, 2.13, 4.2_
+  - [x] 15.5 Update `src/lib/audio/synth/drum.p08.test.ts` for amended Property 8
+    - **Property 8: Centre and edge produce different mode weightings (amended)**
+    - Generate valid `DrumParams` and assert `modeGains(params, 'centre')` differs from `modeGains(params, 'edge')`; drop the old `drumParams`, `noiseMix`, `filterHz` assertions
+    - **Validates: Requirements 3.3, 10.2, 10.3**
+  - [x] 15.6 Write property test in `src/lib/audio/drum-params.p25.test.ts`
+    - **Property 25: Invalid Synthesis_Parameters entries are rejected, never thrown**
+    - **Validates: Requirements 10.9**
+  - [x] 15.7 Write property test in `src/lib/audio/synth/drum.p26.test.ts`
+    - **Property 26: Rattle grain offsets stay within the spread window**
+    - **Validates: Requirements 10.4**
+  - [x] 15.8 Write property test in `src/lib/instruments.p24.test.ts`
+    - **Property 24: Four drums, each with a centre and an edge zone**
+    - **Validates: Requirements 2.1**
+  - [x] 15.9 Write unit tests in `src/lib/audio/drum-params.test.ts`
+    - Every shipped `data/drums.json` entry has `status: "TBC"`; the engalabi entry has a higher `fundamentalHz`, a higher high-mode energy share under `modeGains('edge')`, and a longer max `decaySec` than each engoma entry (fixed 4-entry fixture)
+    - _Requirements: 10.5, 10.7_
+
+- [x] 16. Two-hand keymap
+  - [x] 16.1 Rewrite `src/lib/keymap.ts`
+    - Add `assignHandKeys(groups, activeSetSize)`, `applyKeys(targets, assignment)`, `keyLabel(target)`; use physical `KeyboardEvent.code` over 4 rows x 10 keys split left and right; surplus Targets get no key and no label; delete `KEY_POOL`
+    - Keep `buildKeymap` and `findKeymapCollisions`, now ignoring Targets without a key
+    - _Requirements: 7.3, 11.1, 11.2, 11.3, 11.7, 12.4_
+  - [x] 16.2 Stop assigning keys in `loadTargets`
+    - In `src/lib/instruments.ts` make `Target.key` optional and remove key assignment and any `KEY_POOL` import; update `src/lib/instruments.arb.ts` and every existing test that read `t.key` or `KEY_POOL` to call `applyKeys` first
+    - _Requirements: 7.3, 11.7_
+  - [x] 16.3 Window-level key handler in `src/App.svelte`
+    - On each Active_Set change call `assignHandKeys` and `applyKeys`; one `keydown`/`keyup` handler on `window` using `event.code`, ignoring `repeat`, calling the engine `playTarget` on press and `releaseTarget` on release for held Targets
+    - _Requirements: 11.4, 11.5, 11.6_
+  - [x] 16.4 Update `src/lib/keymap.p19.test.ts` for amended Property 19
+    - **Property 19: Keymap covers every keyed Target with no collisions (amended)**
+    - Generate Targets through `applyKeys`; Targets without a key are skipped, not collisions
+    - **Validates: Requirements 7.3, 11.7**
+  - [x] 16.5 Write property test in `src/lib/keymap.p27.test.ts`
+    - **Property 27: Hand key assignment covers each group with no key reused**
+    - **Validates: Requirements 11.1, 11.2, 11.7, 12.4**
+  - [x] 16.6 Write unit tests in `src/lib/keymap.test.ts`
+    - Pressing an assigned key calls `onPlay` with the mapped Target id, releasing it calls `onRelease` for held Targets; surplus Targets have no `keyLabel`
+    - _Requirements: 11.4, 11.5, 11.7_
+
+- [x] 17. Active_Set
+  - [x] 17.1 Add `toggleActive` to `src/lib/picker.ts`
+    - `MAX_ACTIVE = 3`; `toggleActive(set, id)` returns `{ set, messageKey? }`, never goes below 1 or above 3, and reports `messageKey: 'picker.limit'` when a fourth id is refused
+    - _Requirements: 12.1, 12.2_
+  - [x] 17.2 Active_Set UI in `src/App.svelte` and picker
+    - Replace the single selected instrument with an Active_Set rune (default one instrument); picker entries toggle membership; render the views for every active instrument; add `picker.limit` to `data/i18n.json` (`en`, `lg` TBC) and show it when `toggleActive` reports it
+    - _Requirements: 12.1, 12.2, 12.3, 12.6_
+  - [x] 17.3 Write property test in `src/lib/picker.p28.test.ts`
+    - **Property 28: Active_Set size stays within 1 and 3**
+    - **Validates: Requirements 12.1, 12.2**
+  - [x] 17.4 Update existing picker tests for the Active_Set
+    - Fix `src/lib/picker.test.ts` and `src/lib/picker.p03.test.ts` where they assume one selected instrument; add a unit test that the default Active_Set has one instrument and that a disabled xylophone cannot be toggled on
+    - _Requirements: 2.14, 12.1_
+
+- [x] 18. Groove_Analyzer and Background_Singers
+  - [x] 18.1 Add a `max` constructor parameter to `VoicePool` in `src/lib/audio/voice-pool.ts`
+    - Default stays `MAX_VOICES = 16`; export `SINGER_BUDGET = 2`
+    - _Requirements: 3.4, 12.5, 13.8_
+  - [x] 18.2 Create `src/lib/groove.ts`
+    - `GROOVE_WINDOW_MS = 4000`, `IDLE_MS = 3000`, `BPM_MIN`, `BPM_MAX`; `analyzeGroove(hits, now)` returning `{ bpm, energy, isDrumGroove, idle }` from hits in `(now - 4000, now]` only, `energy` in `[0, 1]`; `scheduleResponse(groove, lastHitT)` returning a plan strictly inside `(lastHitT, lastHitT + 60000 / bpm)` or `null`
+    - _Requirements: 13.1, 13.3, 13.5_
+  - [x] 18.3 Create `src/lib/audio/synth/singers.ts`
+    - Formant voice built from oscillators and filters (no samples, no lyrics), played through its own `VoicePool(SINGER_BUDGET)`, connected to `masterGain` so the Recorder captures it
+    - _Requirements: 13.6, 13.8, 13.10, 13.11_
+  - [x] 18.4 Engine hit log and response scheduling in `src/lib/audio/engine.ts`
+    - Log every drum hit (touch and keyboard) with a timestamp, poll `analyzeGroove`, call `scheduleResponse` and trigger the singers only when the Singer toggle is on; stop singers when idle
+    - _Requirements: 13.1, 13.5, 13.7, 13.10_
+  - [x] 18.5 Background_Singers toggle and About text
+    - Add a toggle in `src/App.svelte` defaulting to `true`; update `src/lib/views/About.svelte` / `data/about.json` and `data/i18n.json` so the About text says the singers and sounds are "synthesised"
+    - _Requirements: 13.7, 13.11, 8.1_
+  - [x] 18.6 Write property test in `src/lib/audio/voice-pool.p33.test.ts`
+    - **Property 33: A capped voice pool never exceeds its own max**
+    - **Validates: Requirements 13.8, 3.4, 12.5**
+  - [x] 18.7 Write property test in `src/lib/groove.p29.test.ts`
+    - **Property 29: Groove window excludes hits older than 4 seconds**
+    - **Validates: Requirements 13.1**
+  - [x] 18.8 Write property test in `src/lib/groove.p32.test.ts`
+    - **Property 32: Singer response never overlaps drum hits and stays in the gap**
+    - **Validates: Requirements 13.5**
+  - [x] 18.9 Write unit tests in `src/lib/groove.test.ts`
+    - The Singer toggle defaults to `true`; singers connect to `masterGain`
+    - _Requirements: 13.7, 13.10_
+
+- [x] 19. Ghost_Dancer
+  - [x] 19.1 Create `src/lib/dancer.ts`
+    - Pure functions: `dancerPose(phase, energy)`, `advancePhase(phase, bpm, dtMs)`, `dancerAlpha(msSinceHit)` with `FADE_START_MS` and `FADE_MS` (fully faded within 2 s of the last hit), `dancerFrame({ phase, energy, msSinceHit, reducedMotion })` returning `REST_POSE` and `brightness = energy * alpha` when reduced motion is on
+    - Abstract glowing figure only: no costume, mask or ritual imagery
+    - _Requirements: 13.2, 13.3, 13.4, 13.9, 7.7_
+  - [x] 19.2 Create `src/lib/views/GhostDancer.svelte` and mount it in `src/App.svelte`
+    - Canvas layer behind the Stage and Fallback_View (`pointer-events: none`, `aria-hidden`), driven by `analyzeGroove` and `dancerFrame`, using the motion mode from `presentationFor`
+    - _Requirements: 13.2, 13.3, 13.9, 7.7_
+  - [x] 19.3 Write property test in `src/lib/dancer.p30.test.ts`
+    - **Property 30: Dance speed and amplitude follow tempo and energy**
+    - **Validates: Requirements 13.2**
+  - [x] 19.4 Write property test in `src/lib/dancer.p31.test.ts`
+    - **Property 31: Ghost_Dancer fades out within 2 seconds of the last hit**
+    - **Validates: Requirements 13.3**
+  - [x] 19.5 Write property test in `src/lib/dancer.p34.test.ts`
+    - **Property 34: Reduced motion freezes the dancer pose and tracks energy as brightness**
+    - **Validates: Requirements 13.9, 7.7**
+
+- [x] 20. three.js Stage
+  - [x] 20.1 Install `three` and `@types/three`
+    - Named imports only (no `import * as THREE`), so the bundler can drop unused code
+    - _Requirements: 14.1, 6.3_
+  - [x] 20.2 Create `src/lib/stage/layout.ts`
+    - `layoutSlots(count)` for `count` in `1..3` returning non-overlapping slots (`x`, `scale`, `footprintWidth`)
+    - _Requirements: 12.3, 12.6_
+  - [x] 20.3 Create `src/lib/stage/textures.ts`
+    - Procedural canvas textures (wood grain, skin, bamboo, string) generated at runtime; no image or model files
+    - _Requirements: 14.2_
+  - [x] 20.4 Create `src/lib/stage/builders/` (six builders plus `index.ts`)
+    - One builder per instrument family (drums, xylophone, flute, adungu, akogo, enkwanzi), each returning a non-empty `Group`; every playable mesh carries `userData.targetId`
+    - _Requirements: 14.2_
+  - [x] 20.5 Create `src/lib/stage/scene.ts`
+    - `createStage(canvas, options)`: one `DirectionalLight` with `castShadow` plus one `HemisphereLight`, `PCFSoftShadowMap`, pixel ratio capped at 1.5, render on demand, raycast from each pointer id to a Target, calling `onPlay(targetId)` on hit and `onRelease` on release; `dispose()` frees resources
+    - _Requirements: 14.3, 14.4, 14.5, 6.3_
+  - [x] 20.6 Rewrite `src/lib/views/Stage3D.svelte` and wire fallback in `src/App.svelte`
+    - Lazy-load the stage modules with dynamic `import()`; render the active instruments with `layoutSlots`; Key_Label overlay from `keyLabel`; visually hidden buttons per Target for keyboard and screen reader access; on WebGL context loss or a `createStage` throw show the Fallback_View for the session
+    - _Requirements: 11.3, 14.1, 14.7, 7.2_
+  - [x] 20.7 Write property test in `src/lib/stage/layout.p35.test.ts`
+    - **Property 35: Layout slots never overlap and cover every active instrument**
+    - **Validates: Requirements 12.3, 12.6**
+  - [x] 20.8 Write unit tests in `src/lib/stage/stage.test.ts`
+    - Each builder returns a non-empty `Group` with `userData.targetId` on playable meshes; scene has one shadow-casting `DirectionalLight` and one `HemisphereLight`; a mocked raycast hit calls `onPlay` with the mesh's `targetId` and a miss calls nothing; several simultaneous pointer ids each play their own Target; `createStage` throwing falls back to the Fallback_View; no model or texture file imports under `src/lib/stage`
+    - _Requirements: 14.2, 14.3, 14.4, 14.5, 14.7_
+
+- [x] 21. Budget checker and build verification
+  - [x] 21.1 Change `measureDist` in `scripts/check-budget.ts`
+    - Sum all non-shell JS chunks (gzip) into one `STAGE` entry before calling `checkBudget`; limits still come from `steering/tech.md`
+    - _Requirements: 6.3, 14.6_
+  - [x] 21.2 Update `scripts/check-budget.p16.test.ts` and `scripts/vite-manifest.test.ts`
+    - Add a case that several stage chunks are summed into one `STAGE` entry and fail only when the sum exceeds the limit
+    - _Requirements: 6.3, 14.6_
+  - [x] 21.3 Run `npm run test`, `npm run build`, `npm run check-budget`
+    - Fix any failure; if the Budget is exceeded, trim three.js imports, not the limit; record the measured gzip sizes for the docs task
+    - _Requirements: 6.3, 14.6_
+
+- [x] 22. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 23. Docs update
+  - [x] 23.1 Update `docs/performance.md`
+    - Add the measured three.js chunk size from 21.3, the Active_Set change time row (12.3), and keep unmeasured device values as "not yet measured"
+    - _Requirements: 12.3, 14.6_
+  - [x] 23.2 Update `docs/kiro-usage.md`
+    - Add this iteration (spec update, new properties 24 to 35, bugs actually found); mark anything not done as "not used"
+    - _Requirements: 9.3_
+  - [x] 23.3 Update `docs/devpost-submission.md`
+    - Mention engalabi, modal drums, two-hand keys, multi-instrument play, groove spirits, three.js Stage; all instrument data stays marked TBC
+    - _Requirements: 8.4, 9.5_
+  - [x] 23.4 Update `docs/demo-script.md`
+    - Add shots for the Active_Set, two-hand keys, Ghost_Dancer and singers; no unverified claims
+    - _Requirements: 9.4_
+  - [x] 23.5 Update `docs/instrument-notes.md`
+    - List the sources for the drum parameters and state that the partial proportions in `data/drums.json` are TBC and idealised, pending cultural review
+    - _Requirements: 8.1, 10.7, 10.8, 13.11_
+
+- [x] 24. Final checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+## Iteration 3: Requirements 15 to 18
+
+Implements the updated `design.md`: Requirements 15 to 18 (realistic Quaternius dancers, asset pipeline, bigger instruments and playful UI, Devpost sync hook), amended 1.1, 6.1, 7.7, 13.2 to 13.4, 13.9, 14.2, 14.6, 14.9, amended Property 35, new Properties 36 to 47. Tasks 1 to 24 above are unchanged. In this iteration no sub-task is optional: every task is required. Tasks are grouped by file ownership: no two sub-tasks in the same wave of the dependency graph edit the same file.
+
+Conventions for this iteration:
+- Each property test lives in its own file `<module>.pNN.test.ts` next to its module, tagged `Feature: omuziki-studio, Property N: <title>`, `numRuns >= 100`.
+- Limits (frame cap, spark cap, rates, separations) are exported constants in the module the design names; tests import them and do not re-derive values.
+- Source packs are never committed: `assets-src/` is gitignored. Only `public/models/*` outputs are committed.
+- `i18n.json` keys used by new components are listed in 32.1; components in task 31 reference those keys by name.
+
+- [x] 25. Asset pipeline (owner of `package.json`, `.gitignore`, `scripts/*dancers*`, `data/dancers.json`, `public/models/*`, `vite.config.ts`, `scripts/check-budget.ts`, `.kiro/steering/tech.md`, `src/lib/stage/stage.test.ts`)
+  - [x] 25.1 Add dev dependencies, scripts, and gitignore entry
+    - `npm i -D @gltf-transform/core @gltf-transform/functions @gltf-transform/extensions meshoptimizer sharp` (pin the installed versions); add scripts `fetch:dancers` and `build:dancers` to `package.json`
+    - Add `assets-src/` to `.gitignore`; it MUST NOT list `public/models`
+    - _Requirements: 16.1, 16.12_
+  - [x] 25.2 Create `scripts/fetch-dancer-sources.ts` and fetch the Quaternius packs
+    - Download the Quaternius "Universal Base Characters" (Standard, glTF, Godot/UE variant) and "Universal Animation Library" (`UAL1.glb`) files from the GitHub mirrors the project owner named into `assets-src/dancers/`; `design.md` refers to those mirrors but does not list the URLs, so read them from the project owner and keep them in one `SOURCES` constant at the top of the script (do not guess URLs; if they are not available, stop and ask)
+    - Use Node's built-in `fetch`/`https` in the script (the `no-network` audit scans `src/lib` only); skip files that already exist; print each path and size; exit non-zero naming the URL on a failed download
+    - Also copy the packs' licence files into `assets-src/dancers/` for 25.4
+    - Run `npm run fetch:dancers` once
+    - _Requirements: 16.1, 16.8, 16.12_
+  - [x] 25.3 Create `scripts/build-dancers.ts`
+    - Implement the steps of the design's "Asset pipeline" section with `@gltf-transform`: `NodeIO` with `ALL_EXTENSIONS` and meshopt decoder and encoder; characters (drop animations, remove accessory nodes from `data/dancers.json`, null normal, metallic-roughness, occlusion, and emissive textures, replace base colour with the configured dark-skin file, `prune`, `textureCompress` to webp with longer side at most 512 px, `dedup`, `meshopt`); animations (keep only the clips in the plan, rename to `out`, drop meshes, skins, materials, textures, `prune({ keepLeaves: true })`, `resample`, `meshopt`)
+    - `--list` prints every clip name, node and mesh name, and texture file name of the sources and must work without `data/dancers.json`; `--jpeg` switches the texture target format
+    - Failure exits with a message naming: the role with no source clip (16.13), the first character joint missing from the kept clips' targets (16.6), the largest file and total above `3 * 1024 * 1024` bytes (16.5), and a missing `public/models/LICENSE-quaternius.txt`
+    - Import `validateDancerData` from `src/lib/stage/dancers.ts` (29.1) and exit non-zero with its `reason` when the table is invalid; print triangle count per character, clip names with durations, and sizes
+    - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.7, 16.13_
+  - [x] 25.4 Create `data/dancers.json`, run the script, and commit the outputs
+    - Run `npm run build:dancers -- --list`, fill `data/dancers.json` from the listing (`status: "TBC"`, 4 to 6 clips: one idle, one sway, 2 to 3 dance clips of different intensity, accessory lists for each character, `characterHeight`); clips are generic dance emotes and carry no cultural claim
+    - Run `npm run build:dancers`; write `public/models/dancer-male.glb`, `dancer-female.glb`, `dancers-anims.glb` (combined at most 3 MB)
+    - Create `public/models/LICENSE-quaternius.txt` from the source licence files plus an attribution header naming Quaternius and both packs
+    - Record triangle counts, clip names, and sizes for the docs task
+    - _Requirements: 16.2, 16.5, 16.8, 16.10_
+  - [x] 25.5 Precache models in `vite.config.ts`
+    - Add `glb` and `txt` to `workbox.globPatterns`; set `workbox.maximumFileSizeToCacheInBytes` to `3 * 1024 * 1024`; keep `manualChunks` unset so Stage code and three.js stay one lazy chunk
+    - _Requirements: 16.10, 6.1_
+  - [x] 25.6 Add the dancer-asset row to `scripts/check-budget.ts` and update `scripts/check-budget.p16.test.ts`
+    - Export `DANCER_ASSETS = 'dancer-assets'`; `measureDist` sums raw bytes of `dist/models/*.glb`; `readLimits` reads the new tech.md row (25.7); `checkBudget` itself stays unchanged
+    - Add cases to the existing Property 16 test: the dancer row fails exactly when the sum exceeds the limit and names `dancer-assets`
+    - _Requirements: 16.5, 17.12, 6.3_
+  - [x] 25.7 Add the new rows and frame-cap note to `.kiro/steering/tech.md`
+    - Rows: Dancer assets (3 `.glb` files total) at most 3 MB; Stage frame time with dancers, median at most 16.7 ms; 95th percentile at most 33.3 ms (measured by hand, recorded in `docs/performance.md`)
+    - Add the "Frame cap" note: 60 fps by default, 30 fps in battery saver, when the average over 60 frames exceeds 24 ms, or while groove energy is below 0.08; keep every existing row unchanged
+    - _Requirements: 17.11, 17.12_
+  - [x] 25.8 Rewrite the asset audit in `src/lib/stage/stage.test.ts`
+    - Model references allowed only for `dancer-male.glb`, `dancer-female.glb`, `dancers-anims.glb`, as URL strings in `dancers.ts`; allowed `three/addons` specifiers only `loaders/GLTFLoader.js`, `libs/meshopt_decoder.module.js`, `utils/SkeletonUtils.js`, and only in `dancers.ts`; `public/models` holds exactly the three `.glb` files and `LICENSE-quaternius.txt`; every other model, image, or loader reference under `src/lib/stage` is rejected
+    - Keep the other tests in the file unchanged
+    - _Requirements: 16.11, 14.2_
+
+- [x] 26. Settings model (owner of `src/lib/settings.ts` and its tests)
+  - [x] 26.1 Create `src/lib/settings.ts`
+    - `DancerMode`, `DancerWho`, `MotionPref`, `Settings`, `SETTINGS_KEY = 'omuziki.settings.v1'`, `DEFAULT_SETTINGS` (lead, both, singers true, system, en, saver false), `parseSettings` (try/catch, field-by-field validation, invalid or missing field takes its default, unknown fields dropped, never throws), `serialiseSettings`, `loadSettings`/`saveSettings` (wrap storage in try/catch; swallow errors), `effectiveReducedMotion(s, systemReduced)`
+    - No personal data in the record
+    - _Requirements: 15.2, 15.3, 15.4, 15.5, 17.7, 8.3_
+  - [x] 26.2 Write unit tests in `src/lib/settings.test.ts`
+    - Defaults; `null`, empty, and non-JSON input give defaults; one invalid field keeps the other valid fields; storage that throws on get or set does not throw; `effectiveReducedMotion` is true when the system flag or `motion === 'reduce'`, and `motion: 'system'` cannot switch off a true system flag
+    - _Requirements: 15.5, 17.7_
+  - [x] 26.3 Write property test in `src/lib/settings.p39.test.ts`
+    - **Property 39: Settings round-trip and fall back to defaults**
+    - **Validates: Requirements 15.3, 15.5**
+
+- [x] 27. Framing, platform, and instrument size (owner of `src/lib/stage/frame.ts`, `layout.ts`, `builders/*`, and their tests)
+  - [x] 27.1 Create `src/lib/stage/frame.ts`
+    - Pure, no three.js: `V3`, `Box`, `CAMERA_FOV_DEG = 40`, `CAMERA_PITCH_DEG = 28`, `FRAME_FILL = 0.92`, `NEAR_CLEARANCE = 0.1`, `CameraFrame`, `fitCameraToBox` (closed form over the 8 corners, `limitedBy`, non-positive or non-finite aspect treated as 1), `projectToNdc`, `frustumHalfWidthAt`, `platformFor(box, margin = 0.25, backExtent = 0)` (margin at most 0.3, `y` from `-0.12` to `0`), and `hitAreaPx(projectedPx, pitchPx, minPx = 44)`
+    - _Requirements: 17.1, 17.2, 17.3, 17.5_
+  - [x] 27.2 Amend `src/lib/stage/layout.ts`
+    - `BASE_FOOTPRINT = 1.2`, `SLOT_GAP = 0.15`, every slot `scale = 1`, `x_i = (i - (n - 1) / 2) * (BASE_FOOTPRINT + SLOT_GAP)`, `z` 0 for one and two instruments and `[0.25, 0, 0.25]` for three; replace the old table and its comment about 1.22
+    - _Requirements: 12.3, 12.6, 17.1_
+  - [x] 27.3 Scale instrument builders to fill their footprint
+    - In `src/lib/stage/builders/common.ts` and `builders/*.ts`, make every builder's `fit()` fill `BASE_FOOTPRINT` width (no per-builder shrink), keeping `userData.targetId` on every playable mesh and each Group non-empty
+    - _Requirements: 17.1, 14.2_
+  - [x] 27.4 Write property test in `src/lib/stage/frame.p41.test.ts`
+    - **Property 41: Camera frame keeps the whole box inside the frustum at the required fill**
+    - **Validates: Requirements 17.1**
+  - [x] 27.5 Write property test in `src/lib/stage/frame.p42.test.ts`
+    - **Property 42: Camera frame recomputation is a pure function of its inputs**
+    - **Validates: Requirements 17.2**
+  - [x] 27.6 Write property test in `src/lib/stage/frame.p46.test.ts`
+    - **Property 46: Touch hit area never shrinks below the minimum and never exceeds the neighbour pitch**
+    - **Validates: Requirements 17.5**
+  - [x] 27.7 Write unit tests in `src/lib/stage/frame.test.ts`
+    - `platformFor` margin is at most 0.3 on every side, grows towards the back by `backExtent`, and has `y` from `-0.12` to `0`; `fitCameraToBox` reports `limitedBy: 'width'` for a portrait aspect and `'height'` for a wide aspect; a dense 24-key pitch below 44 px gives a hit width equal to the pitch
+    - _Requirements: 17.1, 17.3, 17.5_
+  - [x] 27.8 Update `src/lib/stage/layout.p35.test.ts` for amended Property 35
+    - **Property 35: Layout slots never overlap (amended)**
+    - For `count` in `1..3`: exactly `count` slots, centre distance between neighbours at least half the sum of the footprint widths plus `SLOT_GAP`, every `scale` equal to 1
+    - **Validates: Requirements 12.3, 12.6, 17.3**
+
+- [x] 28. Playful effects (owner of `src/lib/stage/fx.ts` and its tests)
+  - [x] 28.1 Create `src/lib/stage/fx.ts`
+    - Constants `MAX_SPARKS = 48`, `SPARK_LIFE_MS = 600`, `RIPPLE_MS = 450`, `BEAT_BASE = 0.5`, `BEAT_MAX = 1.8`, `JITTER_MS = 2`; `spawnSparks` (deterministic LCG from `seed`, adds none under reduced motion, total capped, oldest dropped), `stepSparks`, `sparkAlpha`, `rippleFrame`, `beatPulse`, `beatLightIntensity`
+    - `frameCapFor(saver, slow, quiet)` returns 30 or 60, `isSlow(avgFrameMs)` is `avgFrameMs > 24`, `shouldRenderFrame(nowMs, lastMs, capFps)` as in the design
+    - _Requirements: 17.8, 17.9, 17.10, 17.11, 15.18_
+  - [x] 28.2 Write property test in `src/lib/stage/fx.p43.test.ts`
+    - **Property 43: Spark count never exceeds the cap and every spark expires**
+    - **Validates: Requirements 17.9**
+  - [x] 28.3 Write property test in `src/lib/stage/fx.p44.test.ts`
+    - **Property 44: Beat light intensity stays within bounds and is silenced by reduced motion or idle**
+    - **Validates: Requirements 17.10, 17.8**
+  - [x] 28.4 Write property test in `src/lib/stage/fx.p45.test.ts`
+    - **Property 45: Frame cap only ever returns 30 or 60, and never 60 when capped**
+    - **Validates: Requirements 17.11, 15.18**
+  - [x] 28.5 Write unit tests in `src/lib/stage/fx.test.ts`
+    - `rippleFrame` goes from scale 1 and alpha 1 to scale 2.2 and alpha 0 over `RIPPLE_MS`; `spawnSparks` with the same seed returns the same sparks; `shouldRenderFrame` returns true for a `null` last time and respects the jitter allowance; `isSlow` flips only above 24 ms
+    - _Requirements: 17.9, 17.11_
+
+- [x] 29. Realistic dancers (owner of `src/lib/stage/dancers.ts` and its tests)
+  - [x] 29.1 Create `src/lib/stage/dancers.ts` with the pure functions
+    - Constants from the design (`SWAY_ENERGY`, `HYSTERESIS`, `CROSSFADE_S`, `MIN_DWELL_MS`, `CLIP_BPM`, `RATE_MIN`, `RATE_MAX`, `DANCER_SEPARATION`, `DANCER_RADIUS`, `BACK_GAP`, `ROW_GAP`, `PREFERRED_SPACING`); `ClipRole`, `ClipInfo`, `pickClip`, `playbackRate`, `DancerSlot`, `dancerCount`, `placeDancers`, `validateDancerData` (4 to 6 clips, at least one idle and one step, 2 to 3 dance, unique `out` names, every intensity in `[0, 1]`); no `three` runtime import at module top level
+    - _Requirements: 15.6, 15.7, 15.8, 15.9, 15.10, 16.2, 14.9_
+  - [x] 29.2 Add the loader, rigs, and Spirit_Material to `src/lib/stage/dancers.ts`
+    - `loadDancerAssets(baseUrl)` using dynamic `import()` of `GLTFLoader`, `MeshoptDecoder`, `SkeletonUtils` and three `loadAsync` calls for the three `.glb` URLs (no `fetch(` in `src/lib`); `createDancers(assets, clipTable)` returning `DancersHandle` (`group`, `setSettings`, `update`, `isVisible`, `dispose`) with `SkeletonUtils.clone` per slot, height scaled to `characterHeight`, one `AnimationMixer` per rig, per-dancer phase offsets, 250 ms clip re-pick after `MIN_DWELL_MS`, `crossFadeTo(next, CROSSFADE_S, false)`, `mixer.timeScale = playbackRate(bpm)`, `dancerFrame` for alpha and brightness, hide when alpha is 0, reduced-motion pose frozen on the idle clip with brightness following energy; `makeSpiritMaterial` with shared `uRimColor`, `uRimPower = 2.5`, `uGlow` and the `onBeforeCompile` fresnel patch that is skipped when the include token is missing; no shadows on dancers
+    - _Requirements: 15.1, 15.7, 15.8, 15.9, 15.11, 15.12, 15.14, 15.16, 16.9_
+  - [x] 29.3 Write property test in `src/lib/stage/dancers.p36.test.ts`
+    - **Property 36: Clip choice tracks energy and quietness**
+    - **Validates: Requirements 15.8, 15.10**
+  - [x] 29.4 Write property test in `src/lib/stage/dancers.p37.test.ts`
+    - **Property 37: Extra dancers take a different clip when one is available**
+    - **Validates: Requirements 15.7**
+  - [x] 29.5 Write property test in `src/lib/stage/dancers.p38.test.ts`
+    - **Property 38: Playback rate stays within bounds and follows tempo**
+    - **Validates: Requirements 15.9**
+  - [x] 29.6 Write property test in `src/lib/stage/dancers.p40.test.ts`
+    - **Property 40: Dancer placement matches the requested count, stays separated, and stays behind the instruments**
+    - **Validates: Requirements 15.6, 15.7, 14.9**
+  - [x] 29.7 Write unit tests in `src/lib/stage/dancers.test.ts`
+    - Shipped `data/dancers.json` passes `validateDancerData` and has `status: "TBC"`; `validateDancerData` rejects each of: 3 or 7 clips, no idle, no step, 1 or 4 dance clips, duplicate `out`, intensity outside `[0, 1]`; `makeSpiritMaterial` is transparent with `depthWrite` true and survives a shader string lacking the include token; with a fake `GLTFLoader`, a rejected load surfaces as a rejected `loadDancerAssets` promise; `createDancers` with reduced motion never advances the mixer
+    - _Requirements: 15.12, 15.14, 15.16, 16.2_
+  - [x] 29.8 Create `src/lib/stage/garments.ts` and attach garments in `createDancers`
+    - Pure `garmentSpec(sex)` (no `three` import) returning the garment parts: lathe profiles for the kanzu robe body and the gomesi bodice and skirt, sleeve and shoulder puff sizes, sash band, and one plain colour per part, with `status: 'TBC'` and a `// TODO(cultural-review)` comment; three-side `buildGarment(sex, skeleton, material)` creating meshes parented to bones found by name pattern (hips, spine, chest for body and skirt; upper-arm bones for sleeves and puffs), sized slightly larger than the body per bone and hiding fully covered body meshes, Spirit_Material applied, about 2000 triangles per garment, no model files downloaded; call it from `createDancers` per rig in `src/lib/stage/dancers.ts`; a missing bone makes `createDancers` skip that dancer and fire `onDancerFail`
+    - _Requirements: 15.13_
+  - [x] 29.9 Write property test in `src/lib/stage/garments.p48.test.ts`
+    - **Property 48: Garment spec covers shoulders to ankles with plain colours**
+    - **Validates: Requirements 15.13**
+
+- [x] 30. Stage integration (owner of `src/lib/stage/scene.ts`, `src/lib/views/Stage3D.svelte`, `src/lib/stage/stage-scene.test.ts`)
+  - [x] 30.1 Camera framing and platform in `scene.ts`
+    - Delete `fovFor`; set the vertical field of view to `CAMERA_FOV_DEG`; after `setInstruments` and in `resize`, compute a `Box` from `Box3.setFromObject(root)` and apply `fitCameraToBox`; replace the 14 by 10 ground plane with a `BoxGeometry` platform from `platformFor` (dark material, `Fog`), with `backExtent = BACK_GAP + rows * ROW_GAP` while dancers are on and `0` otherwise; add invisible hit-proxy meshes sized with `hitAreaPx` for every playable mesh
+    - _Requirements: 17.1, 17.2, 17.3, 17.5_
+  - [x] 30.2 Hit effects in `scene.ts`
+    - One 48-vertex `Points` object for sparks and a pool of 6 ripple rings driven by `stepSparks`, `rippleFrame`; emit on each Target hit; one non-shadow `PointLight` Beat_Light at `beatLightIntensity(beatPulse(...))`; under reduced motion create no spark or ripple and hold the Beat_Light at `BEAT_BASE`
+    - _Requirements: 17.8, 17.9, 17.10_
+  - [x] 30.3 Dancers in `scene.ts`
+    - Add `setDancers`, `setGrooveSource`, and `onDancerFail` to the stage options and handle; load `loadDancerAssets` only after the Stage is active and the mode is not `off`; place dancers with `placeDancers` using the half-width from `frustumHalfWidthAt` at the first row; call `update` each rendered frame; on any load or decode failure call `onDancerFail` once and continue with instruments only; request no model file in Fallback_View, on the lowest tier, or while mode is `off`
+    - _Requirements: 15.1, 15.3, 15.6, 15.16, 16.9, 14.9_
+  - [x] 30.4 Render loop and frame cap in `scene.ts`
+    - Continuous loop only while `dancers.isVisible()`, an effect is active, or a Beat_Light pulse runs; otherwise render on demand; cap by `frameCapFor(batterySaver, slow, quiet)` with `shouldRenderFrame` and the 60-frame `isSlow` average (once slow, stay at 30); reduced motion renders one frame per hit plus one `setTimeout` at `FADE_START_MS + FADE_MS`; `renderer.shadowMap.autoUpdate = false` with `needsUpdate` only on instrument rebuild or Target animation; add `setBatterySaver`; pixel ratio stays capped at 1.5
+    - _Requirements: 15.14, 15.18, 17.11_
+  - [x] 30.5 Forward the new props in `src/lib/views/Stage3D.svelte`
+    - Accept `dancers`, `batterySaver`, `reducedMotion`, `grooveSource`, and `onDancerFail`; forward them to the stage handle; keep lazy `import()` and the existing fallback on `createStage` failure
+    - _Requirements: 15.3, 15.16, 17.11_
+  - [x] 30.6 Write tests in `src/lib/stage/stage-scene.test.ts`
+    - With mocked three.js renderer: the Camera_Frame is recomputed on resize and on `setInstruments`; the platform margin is at most 0.3; a hit under normal motion adds sparks and under reduced motion adds none; the Beat_Light stays at `BEAT_BASE` when idle; a rejected dancer load calls `onDancerFail` once and leaves instruments playable; no dancer request is made while mode is `off`
+    - _Requirements: 15.16, 16.9, 17.2, 17.3, 17.8, 17.9_
+
+- [x] 31. Interface components and Silhouette_Dancer (owner of `src/lib/icons.ts`, `src/lib/views/InstrumentPicker.svelte`, `SettingsDrawer.svelte`, `GhostDancer.svelte`, `src/lib/dancer.ts`, and their tests)
+  - [x] 31.1 Create `src/lib/icons.ts`
+    - Six simple SVG path strings (drum, xylophone, flute, adungu, akogo, enkwanzi) exported as a record keyed by instrument family; abstract shapes only
+    - _Requirements: 17.6_
+  - [x] 31.2 Create `src/lib/views/InstrumentPicker.svelte`
+    - Extract the picker from `App.svelte`: responsive grid of Instrument_Cards at least 72 by 72 CSS px, each with an inline icon, name with TBC mark, and English subtitle; keep `aria-pressed`, the disabled xylophone state with its reason, the `picker.limit` message, and the drum parameter note; no hover or press transition under reduced motion
+    - _Requirements: 17.4, 17.6, 17.8, 2.14, 12.1, 12.2_
+  - [x] 31.3 Create `src/lib/views/SettingsDrawer.svelte`
+    - One 44 px gear button opens a `role="dialog"` labelled panel; closes on Escape, a second tap of the button, and a tap outside; focus moves in on open and back to the button on close; controls: dancer mode (Off, Lead pair, Full group), dancer choice (Both, Male, Female), Background_Singers, motion (System, Reduce), language (EN, LG), Battery saver, each at least 44 px; the slide animation is disabled under reduced motion
+    - _Requirements: 17.4, 17.7, 17.8, 15.2, 15.3, 15.4_
+  - [x] 31.4 Add `silhouetteShapes` to `src/lib/dancer.ts`
+    - `silhouetteShapes(pose, w, h)` returns `{ x1, y1, x2, y2, width }[]` for torso (tapered), hip block, upper and lower arms and legs (width from 0.075 down to 0.05 of figure height), and a head as a zero-length shape with the head diameter; timing, groove, fade, and reduced-motion functions unchanged
+    - _Requirements: 15.15_
+  - [x] 31.5 Redraw `src/lib/views/GhostDancer.svelte` as the Silhouette_Dancer
+    - Stroke each shape with `lineCap = 'round'` and its width in one filled colour with a soft `shadowBlur` glow and a faint radial gradient; no face, clothing, or symbols; size and position unchanged; shown only through the condition in 32.3
+    - _Requirements: 15.15, 7.7_
+  - [x] 31.6 Write property test in `src/lib/dancer.p47.test.ts`
+    - **Property 47: Silhouette shapes cover every joint with a positive width**
+    - **Validates: Requirements 15.15**
+  - [x] 31.7 Write unit tests in `src/lib/views/views.test.ts`
+    - The picker renders exactly six cards, each at least 72 by 72 CSS px with icon, name, and subtitle, and none for a Future_Instrument; `SettingsDrawer` opens, moves focus in, closes on Escape, second tap, and outside tap, and returns focus; changing each control calls its handler with the matching `Settings` value; the drawer and cards have no transition under reduced motion
+    - _Requirements: 17.4, 17.6, 17.7, 17.8_
+
+- [x] 32. App wiring, About credits, and strings (owner of `data/i18n.json`, `data/about.json`, `src/lib/views/About.svelte`, `src/lib/about.ts`, `src/lib/about.test.ts`, `src/App.svelte`)
+  - [x] 32.1 Add strings to `data/i18n.json`
+    - `en` and `lg` (Luganda marked TBC) keys for the settings drawer title and each control and option label, the gear button label, the Instrument_Card labels, battery saver, and dancer fallback notice; keep `i18n.p17` passing (every key resolves to a non-empty string)
+    - _Requirements: 17.6, 17.7, 7.1_
+  - [x] 32.2 Credit Quaternius in About
+    - `data/about.json` gains a `credits` entry (`name: "Quaternius"`, both pack names, links, and a `licence` string copied from `public/models/LICENSE-quaternius.txt`); `About.svelte` renders the credit and links to `models/LICENSE-quaternius.txt`; the text calls the dancers generic animated figures that follow the player's rhythm, not a traditional dance; About lists the dancer garment shapes (kanzu shape for male, gomesi shape for female, with colours) as TBC pending cultural review; update `src/lib/about.ts` types if needed
+    - _Requirements: 15.17, 8.1, 8.2_
+  - [x] 32.3 Wire `src/App.svelte`
+    - Replace the loose `locale` and `singers` state with one `settings` rune loaded by `loadSettings` and saved by an `$effect`; mount `InstrumentPicker` and `SettingsDrawer`; remove the loose Singers and EN/LG buttons from the header (Play, Learn, About stay); pass `settings.dancers`, `settings.batterySaver`, `effectiveReducedMotion(settings, systemReduced)`, and a `grooveSource` callback to `Stage3D`; apply `settings.singers` to the engine; set `dancerFailed` from `onDancerFail`; mount `GhostDancer` when `(viewMode === 'fallback' || dancerFailed) && settings.dancers.mode !== 'off'`
+    - _Requirements: 15.2, 15.3, 15.4, 15.5, 15.16, 17.4, 17.7_
+  - [x] 32.4 Update `src/lib/about.test.ts`
+    - Add: the credits entry names Quaternius and both packs; `public/models/LICENSE-quaternius.txt` contains the `licence` string from `data/about.json`; the About text does not call the dance traditional
+    - _Requirements: 15.17, 16.8_
+
+- [x] 33. Devpost sync hook (owner of `.kiro/hooks/devpost-submission-sync.json` and its test)
+  - [x] 33.1 Create `.kiro/hooks/devpost-submission-sync.json`
+    - Follow the format of the existing hook files: `"version": "v1"` and a `hooks` array with `name`, `trigger`, `description`, and `action` of type `agent` with a shared `prompt`; three entries with triggers `PostFileSave`, `PostFileCreate`, `PostFileDelete`, each with `matcher` `(^|[\\/])(src|data|docs|\.kiro[\\/]specs)[\\/](?!.*devpost-submission\.md$)` (escaped for JSON)
+    - Prompt steps from the design: stop if the file is `docs/devpost-submission.md`; run `git diff --stat` once and stop if only tests, formatting, or comments changed; call the Devpost MCP `get_submission_requirements` for `kiroween` and, if it fails, change nothing and report the failure; update only `docs/devpost-submission.md` with one row per form field (id, required flag, answer); leave country, age of majority, eligible jurisdiction, submitter type, organisation, employer, personal opinions, bonus-prize choices, and registration history as **USER MUST FILL**; state only repository-verified facts and mark the rest TBC; edit no other file
+    - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 18.6_
+  - [x] 33.2 Write an example test in `scripts/devpost-hook.test.ts`
+    - File is valid JSON in the same shape as the other hook files; has exactly the three triggers; every entry has an `agent` action whose prompt names `get_submission_requirements`, `docs/devpost-submission.md`, and **USER MUST FILL**; the matcher accepts `src/lib/x.ts`, `data/tunings.json`, `docs/future-work.md`, `.kiro/specs/a/tasks.md` and rejects `docs/devpost-submission.md`
+    - _Requirements: 18.1, 18.3, 18.5, 18.6_
+
+- [x] 34. Build, budget, and test checkpoint
+  - [x] 34.1 Run `npm run test`, `npm run build`, `npm run check-budget`
+    - Fix any failure at its source; if the 3D chunk is over 250 KB gzip, apply the design's fallbacks in order (drop shadow code, reduce material variants) and never raise the limit; if dancer assets exceed 3 MB, re-run `build:dancers` with a lower texture size; record gzip sizes of shell, `STAGE` sum, dancer assets, and precache total for the docs task
+    - _Requirements: 6.3, 14.6, 16.5, 17.12_
+  - [x] 34.2 Run `node scripts/check-a11y.mjs` and `node scripts/validate-data.mjs`
+    - Fix any failure the new components or `data/dancers.json` cause; the `validate-data` script reports `data/dancers.json` as TBC
+    - _Requirements: 7.2, 17.4, 8.1_
+
+- [x] 35. Docs update
+  - [x] 35.1 Update `docs/performance.md`
+    - Add measured sizes from 34.1 (3D chunk, dancer assets, precache total) and the new rows: median and 95th-percentile frame time with dancers, battery-saver cap, dancer load time; leave device values as "not yet measured"; state the dense-instrument hit-area limit (hit width equals pitch when pitch is under 44 px)
+    - _Requirements: 15.18, 17.5, 17.11, 17.12_
+  - [x] 35.2 Update `docs/kiro-usage.md`
+    - Add this iteration: spec update, Properties 36 to 47, the Devpost sync hook (name it and what it does), bugs actually found; mark anything not done as "not used"
+    - _Requirements: 9.3, 18.1_
+  - [x] 35.3 Update `docs/devpost-submission.md`
+    - Mention realistic dancers with Quaternius CC0 credit, bigger instruments, settings drawer, hit effects; keep every personal or eligibility field as **USER MUST FILL**; all instrument data stays marked TBC
+    - _Requirements: 8.4, 9.5, 18.3_
+  - [x] 35.4 Update `docs/demo-script.md`
+    - Add shots: dancers reacting to play, the settings drawer, instruments filling the screen, hit sparks; no unverified claims
+    - _Requirements: 9.4_
+  - [x] 35.5 Update `docs/instrument-notes.md`
+    - Add the Quaternius credits (names, pack names, CC0 per the shipped licence text), state that dance clips are generic emotes and not traditional dances, record the one-time visual review of the dancers (no mask, cape, or emblem remains; garments cover shoulders to ankles), record the garment decision (code-built kanzu shape for male and gomesi shape for female dancers, shapes, colours, and names TBC pending cultural review), and keep `data/dancers.json` marked TBC
+    - _Requirements: 15.13, 15.17, 16.8_
+
+- [x] 36. Final checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
 ## Notes
 
+- Iteration 3 (tasks 25 to 36) has no optional tasks; all of them are required.
+- Iteration 2 (tasks 15 to 24) has no optional tasks; all of them are required.
 - Tasks marked with `*` are optional and can be skipped for a faster MVP.
 - Each task references specific requirements for traceability.
 - Property tests validate the 23 correctness properties in `design.md`; unit and audit tests cover static facts.
@@ -297,7 +710,29 @@ Conventions:
     { "id": 5, "tasks": ["9.2", "9.3", "9.4", "9.5", "9.6", "9.9"] },
     { "id": 6, "tasks": ["3.5", "9.7", "9.8"] },
     { "id": 7, "tasks": ["12.1", "12.2"] },
-    { "id": 8, "tasks": ["13.1", "13.2", "13.3", "13.4", "13.5", "13.6", "13.7"] }
+    { "id": 8, "tasks": ["13.1", "13.2", "13.3", "13.4", "13.5", "13.6", "13.7"] },
+    { "id": 9, "tasks": ["15.1", "16.1", "17.1", "18.1", "18.2", "19.1", "20.1", "20.2", "21.1"] },
+    { "id": 10, "tasks": ["15.2", "15.4", "15.6", "15.9", "16.4", "16.5", "17.3", "18.3", "18.6", "18.7", "18.8", "19.3", "19.4", "19.5", "20.3", "20.4", "20.7", "21.2"] },
+    { "id": 11, "tasks": ["15.3", "15.5", "15.7", "16.2", "20.5"] },
+    { "id": 12, "tasks": ["15.8", "16.3", "18.4"] },
+    { "id": 13, "tasks": ["16.6", "17.2"] },
+    { "id": 14, "tasks": ["17.4", "18.5"] },
+    { "id": 15, "tasks": ["18.9", "20.6"] },
+    { "id": 16, "tasks": ["19.2"] },
+    { "id": 17, "tasks": ["20.8", "21.3"] },
+    { "id": 18, "tasks": ["23.1", "23.2", "23.3", "23.4", "23.5"] },
+    { "id": 19, "tasks": ["25.1", "25.5", "25.6", "25.7", "26.1", "27.1", "27.2", "27.3", "28.1", "29.1", "31.1", "31.4", "32.1", "33.1"] },
+    { "id": 20, "tasks": ["25.2", "25.3", "26.2", "26.3", "27.4", "27.5", "27.6", "27.7", "27.8", "28.2", "28.3", "28.4", "28.5", "29.2", "29.3", "29.4", "29.5", "29.6", "30.1", "31.2", "31.3", "31.5", "31.6", "33.2"] },
+    { "id": 21, "tasks": ["25.4", "30.2", "31.7"] },
+    { "id": 22, "tasks": ["25.8", "29.7", "32.2"] },
+    { "id": 23, "tasks": ["29.8"] },
+    { "id": 24, "tasks": ["29.9", "30.3"] },
+    { "id": 25, "tasks": ["30.4", "32.4"] },
+    { "id": 26, "tasks": ["30.5", "30.6"] },
+    { "id": 27, "tasks": ["32.3"] },
+    { "id": 28, "tasks": ["34.1"] },
+    { "id": 29, "tasks": ["34.2"] },
+    { "id": 30, "tasks": ["35.1", "35.2", "35.3", "35.4", "35.5"] }
   ]
 }
 ```

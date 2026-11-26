@@ -5,15 +5,32 @@ import {
   type TuningEntry,
 } from './instruments';
 
+export interface AboutLink {
+  name: string;
+  url: string;
+}
+
+export interface AboutCredit {
+  name: string;
+  url: string;
+  packs: AboutLink[];
+  /** Licence name; must appear in the licence file. */
+  licence: string;
+  /** Licence file path relative to the app base. */
+  licenceFile: string;
+}
+
 export interface AboutData {
   /** Confirmed consultant name, or null until one is confirmed. */
   consultant: string | null;
+  credits?: AboutCredit[];
   tbcData: string[];
 }
 
 export interface AboutModel {
   /** Name only when a non-empty confirmed consultant is set. */
   consultant: string | null;
+  credits: AboutCredit[];
   tbcData: string[];
   /** Instruments showing the "tuning under review" badge. */
   tbcInstrumentIds: string[];
@@ -32,6 +49,10 @@ export function aboutModel(
     typeof data.consultant === 'string' ? data.consultant.trim() : '';
   return {
     consultant: name === '' ? null : name,
+    credits: (data.credits ?? []).map((c) => ({
+      ...c,
+      packs: c.packs.map((p) => ({ ...p })),
+    })),
     tbcData: [...(data.tbcData ?? [])],
     tbcInstrumentIds: tbcInstrumentIds(tuning),
     futureInstruments: [...FUTURE_INSTRUMENTS],

@@ -19,8 +19,16 @@ Resurrection. See "Why Resurrection" below.
 Traditional Ugandan instruments are hard to reach without an instrument or a teacher. A phone is a cheaper starting point. We wanted anyone to be able to play, learn and record these instruments, including with no network. Recording and export may also help young producers make and share music; this is a possibility we have not validated.
 
 ## What it does
-- Play six Core_Instruments with multi-touch: drums (engoma, engalabi), xylophone (amadinda, embaire), flute (endere), adungu, akogo and enkwanzi.
-- A CSS 3D Stage, with a 2D Fallback_View for low-tier devices and keyboard play.
+- Play six Core_Instruments with multi-touch: drums (engoma and engalabi, four drums in total), xylophone (amadinda, embaire), flute (endere), adungu, akogo and enkwanzi.
+- Drums are synthesised from six decaying tones per hit, plus a short stone-rattle layer on the three engoma drums. Hitting the centre or the edge of a drum changes the sound. All drum values are TBC sound-design choices.
+- Play with two hands on the keyboard (left and right key groups), and have up to 3 instruments active at once.
+- Realistic 3D dancers on the Stage. They are the Universal Base Characters and Universal Animation Library by Quaternius (CC0, credited on the About screen). They play generic dance emotes, not a traditional dance, and they follow the tempo and energy of your playing: calmer clips when you play softly or stop, livelier clips when the groove is strong, with playback speed matched to your tempo. You choose a lead pair or the full group, and male, female or both. A violet spirit glow outlines each dancer.
+- Dancers wear a kanzu shape (male) or a gomesi shape (female), built in code in plain colours. These shapes, colours and names are TBC pending cultural review.
+- Instruments are framed to fill the stage, on a platform, so they are large enough to hit on a phone.
+- A settings drawer (gear button) holds dancers (off, lead pair, full group), who dances (both, male, female), background singers, motion (system default or reduce), language (EN or LG, Luganda TBC) and battery saver.
+- Playful feedback on every hit: sparks, a ripple ring, and a beat light that pulses with the tempo. Reduced motion turns these effects off.
+- Optional wordless synthesised background singers answer the drum groove. You can turn them off. They are sound design, not a traditional song, and have no lyrics.
+- A three.js 3D Stage with all six instruments, plus a 2D Fallback_View for low-tier devices and keyboard play. On the Fallback_View, or if the dancer models fail to load, a canvas silhouette dancer takes the place of the 3D dancers.
 - Learn Mode with six starter lessons and timing feedback (perfect, good, miss).
 - Record a clip and share or download it. Nothing leaves the device.
 - Installable PWA that works offline.
@@ -30,19 +38,29 @@ Traditional Ugandan instruments are hard to reach without an instrument or a tea
 ## How we built it
 - Svelte 5 (runes), TypeScript strict, Vite, `vite-plugin-pwa`.
 - Sounds are synthesised with the Web Audio API. No audio files are downloaded.
-- Shared synth modules: pluck (adungu, akogo) and held pipe (endere, enkwanzi), plus drum and xylophone synths. Voice pool capped at 16 voices.
-- Measured: initial shell JS 30.5 KB gzip (budget 150 KB). 60 tests passing, including 23 property tests (Vitest + fast-check). A build-time budget check fails the build if a limit is exceeded.
+- Shared synth modules: pluck (adungu, akogo) and held pipe (endere, enkwanzi), plus drum, xylophone and singer synths. Voice pool capped at 16 voices, with a separate small allowance for the singers.
+- Modal drum synthesis: six decaying tones per hit using the mode ratios of an ideal circular membrane (1, 1.59, 2.14, 2.30, 2.65, 2.92), a centre versus edge mix, and a stone-rattle layer. This is an idealised model, not a measurement of any real drum, and every value is TBC (`data/drums.json`).
+- The 3D Stage uses three.js. All six instruments are modelled in code, with no model files. The app loads three CC0 `.glb` files for the dancers (male, female and shared animations; 691.4 KB raw in total, under the 3 MB budget). They are prepared from the Quaternius packs by `scripts/build-dancers.ts`. The kanzu and gomesi garment shapes are built in code (`stage/garments.ts`).
+- Dancer logic is pure and tested: clip choice by groove energy, playback rate from tempo, dancer placement, and camera framing that fits the instruments to the stage (`stage/dancers.ts`, `stage/frame.ts`). Sparks, ripples and the beat light are pure functions in `stage/fx.ts`.
+- The Stage renders on demand, caps its frame rate (30 fps in battery saver, on a slow device or when quiet) and refreshes shadows only when something changes.
+- Measured: initial shell JS 39.8 KB gzip and 3D chunk 218.9 KB gzip (budgets 150 KB and 250 KB). 207 tests in 69 files pass, including 48 property tests (Vitest + fast-check). A build-time budget check fails the build if a limit is exceeded.
 - Built spec-first with Kiro: requirements, design, tasks, steering, hooks, a custom agent and MCP. Full write-up: [`docs/kiro-usage.md`](kiro-usage.md).
 
 ## Challenges
 - Keeping input-to-sound latency low and the bundle small on a mid-range Android phone.
-- Making a 3D view light enough, with an equivalent 2D fallback.
+- Making a 3D view light enough, with an equivalent 2D fallback. We model every instrument in code instead of shipping model files, and render only on demand.
+- Making drums sound like drums with no samples. We used a modal model of six decaying tones. It is an idealised model, not a measurement, and the values are TBC.
+- Keeping the dancers and the singers respectful: generic dance emotes that make no claim to be a traditional dance, garment shapes in plain colours marked TBC, and wordless synthesised voices that make no claim to be traditional song.
+- Fitting realistic animated characters into the budget: three small CC0 model files (691.4 KB), loaded only when dancers are on, with a canvas silhouette as the fallback.
+- Making instruments large and playful on a small screen without hurting frame rate: camera framing that fits the instruments to the stage, and capped sparks.
 - Representing the instruments respectfully without inventing facts. Tunings, rhythms, names and Luganda strings are flagged TBC in data and in the UI.
 
 ## Accomplishments
 - Six instruments playable end to end with synthesised sound and no downloaded audio.
-- Shell JS of 30.5 KB gzip.
-- 23 property tests covering core logic such as the voice limit, hit classification and lesson parsing.
+- Shell JS of 39.8 KB gzip and a 3D chunk of 218.9 KB gzip, both under budget, with dancer assets of 691.4 KB.
+- Four drums, two-hand keyboard play and up to 3 instruments at once.
+- Animated 3D dancers that follow the groove, with a lead-pair or full-group choice and a settings drawer.
+- 48 property tests (207 tests in 69 files) covering core logic such as the voice limit, hit classification, lesson parsing, dancer clip choice and camera framing.
 - A TBC marker system visible in the app and in the data.
 
 ## What we learned
@@ -57,10 +75,10 @@ See [`docs/future-work.md`](future-work.md). Nothing there is built. In short: F
 The category asks to bring older technology back with today's tools. We bring traditional instruments into a digital form that runs on a phone and works offline. We make no claim that the instruments are "dead"; they are played today, and our aim is access and learning.
 
 ## What is TBC
-All instrument names and spellings, tunings, rhythms and lesson content, and all Luganda strings. They await review by a Ugandan musician or cultural institution. No consultant is named until one is confirmed. The About screen credits the tradition and lists the TBC data.
+All instrument names and spellings, tunings, rhythms and lesson content, all Luganda strings, and the dancer garments (a kanzu shape on male dancers and a gomesi shape on female dancers, built in code in plain colours; shapes, colours and names). The dancers are generic animated figures using generic dance emotes from the Quaternius animation library. They follow the player's rhythm and are not a traditional dance. All of this awaits review by a Ugandan musician or cultural institution. No consultant is named until one is confirmed. The About screen credits the tradition and lists the TBC data.
 
 ## Built with (tags)
-`svelte`, `typescript`, `vite`, `web-audio-api`, `pwa`, `css-3d`, `vitest`, `fast-check`, `kiro`
+`svelte`, `typescript`, `vite`, `three.js`, `web-audio-api`, `pwa`, `vitest`, `fast-check`, `kiro`
 
 ## Business model (described only, not built, none validated)
 Freemium for individuals, school licences, sample-pack licensing, revenue share with musicians whose playing is recorded.
@@ -77,7 +95,7 @@ Freemium for individuals, school licences, sample-pack licensing, revenue share 
 | Working demo URL (29620) | Yes | `<LIVE_APP_URL>` |
 | Testing instructions (29621) | No | Open the live URL on a phone. Tap an instrument in the picker, then tap the Stage to play. Open Learn Mode for lessons. Use Record to capture a clip. No login. Works offline after first load. |
 | How the project meets the Kiro requirement (29622) | Yes | Paste a short version of [`docs/kiro-usage.md`](kiro-usage.md), naming only what was actually used. |
-| Pre-existing code or work (29623) | No | Starter: Svelte + Vite scaffold and standard libraries only. **USER MUST CONFIRM** that no other pre-existing work was used. |
+| Pre-existing code or work (29623) | No | Starter: Svelte + Vite scaffold and standard libraries only. Pre-existing work, third-party assets rather than code: Quaternius CC0 models and animations (Universal Base Characters and Universal Animation Library), converted into three `.glb` files by our script `scripts/build-dancers.ts` (CC0 1.0, credited on the About screen; licence text in `public/models/LICENSE-quaternius.txt`). **USER MUST CONFIRM** that no other pre-existing work was used. |
 | Bonus Prizes (29624) | No | **USER MUST FILL** (options: Startup Project, Best Student, Best Kiro Crew App, Social Blitz, Blog Prize) |
 | Startup details (29625) | No | **USER MUST FILL** only if entering |
 | Student details (29626) | No | **USER MUST FILL** only if entering |
@@ -96,9 +114,9 @@ Freemium for individuals, school licences, sample-pack licensing, revenue share 
 | Criterion | Where we address it |
 |---|---|
 | Potential Impact | Offline play on a phone; primary users in `README.md`; impact stated as possibility only |
-| Technological Implementation | Kiro usage in `docs/kiro-usage.md`; specs, steering, hooks, PBT |
-| Design | Stage, Fallback_View, Learn Mode, respectful atmospheric styling |
-| Innovation/Idea | Synthesised traditional instruments in a 30.5 KB shell, offline |
+| Technological Implementation | Kiro usage in `docs/kiro-usage.md`; specs, steering, hooks, 48 property tests; code-built three.js models; modal drum synthesis |
+| Design | three.js Stage, Fallback_View, Learn Mode, animated dancers, settings drawer, hit sparks and beat light, respectful atmospheric styling |
+| Innovation/Idea | Synthesised traditional instruments (modal drums, wordless singers) with CC0 dancers that follow the groove, in a 39.8 KB shell plus a 218.9 KB 3D chunk, offline |
 | Presentation | Demo video under 3 minutes, `docs/demo-script.md` |
 
 ## Pre-submit checklist

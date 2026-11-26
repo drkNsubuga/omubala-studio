@@ -31,6 +31,14 @@ after profiling on real hardware.
 | 2D shell first paint on Reference_Device | ≤ 2000 ms | Requirement 1.1 |
 | Instrument switch (Stage re-render) | ≤ 300 ms | Requirement 1.4 |
 | Input-to-sound latency on Reference_Device | ≤ 50 ms | Requirement 3.2 |
+| Dancer assets (3 `.glb` files total, raw bytes) | ≤ 3 MB | Requirement 16.5, 17.12 |
+| Stage frame time with dancers, median | ≤ 16.7 ms | Requirement 17.11 |
+| Stage frame time with dancers, 95th percentile | ≤ 33.3 ms | Requirement 17.11 |
+
+Frame cap: the Stage renders at 60 fps by default and drops to 30 fps in
+battery saver, when the average frame time over 60 frames exceeds 24 ms, or
+while groove energy is below 0.08. Frame times are measured by hand and
+recorded in `docs/performance.md`.
 
 The build script (`scripts/check-budget.ts`) reads bundle sizes from the
 Vite build manifest after `vite build` and fails the build (non-zero exit)

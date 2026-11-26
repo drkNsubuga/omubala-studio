@@ -1,0 +1,26 @@
+{
+  "status": "TBC",
+  "characters": {
+    "male": {
+      "source": "assets-src/dancers/Superhero_Male_FullBody.gltf",
+      "baseColor": "assets-src/dancers/T_Superhero_Male_Dark.png"
+    },
+    "female": {
+      "source": "assets-src/dancers/Superhero_Female_FullBody.gltf",
+      "baseColor": "assets-src/dancers/T_Superhero_Female_Dark_BaseColor.png"
+    }
+  },
+  "animations": "assets-src/dancers/UAL1.glb",
+  "clips": [
+    { "out": "idle", "source": "Idle_Loop", "role": "idle", "intensity": 0.0 },
+    { "out": "step", "source": "Walk_Loop", "role": "step", "intensity": 0.3 },
+    { "out": "step-lively", "source": "Jog_Fwd_Loop", "role": "step", "intensity": 0.6 },
+    { "out": "dance-groove", "source": "Dance_Loop", "role": "dance", "intensity": 0.5 },
+    { "out": "dance-celebrate", "source": "Celebration", "role": "dance", "intensity": 0.9 }
+  ],
+  "accessories": {
+    "male": [],
+    "female": []
+  },
+  "characterHeight": 1.5
+}

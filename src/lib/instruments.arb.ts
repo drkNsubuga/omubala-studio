@@ -41,6 +41,7 @@ export const otherEntries: fc.Arbitrary<TuningEntry[]> = fc
     drumEntry('drum-low'),
     drumEntry('drum-mid'),
     drumEntry('drum-high'),
+    drumEntry('drum-engalabi'),
     pitchedEntry('flute'),
     pitchedEntry('adungu'),
     pitchedEntry('akogo'),

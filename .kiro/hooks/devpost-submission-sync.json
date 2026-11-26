@@ -1,0 +1,35 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Sync Devpost submission draft on save",
+      "trigger": "PostFileSave",
+      "description": "Keeps docs/devpost-submission.md in step with the live Devpost form when project files are saved.",
+      "matcher": "(^|[\\\\/])(src|data|docs|\\.kiro[\\\\/]specs)[\\\\/](?!.*devpost-submission\\.md$)",
+      "action": {
+        "type": "agent",
+        "prompt": "A project file changed. Follow these steps in order. 1) If the changed file is docs/devpost-submission.md, stop at once and say nothing. 2) Run `git diff --stat` once. If the change is only tests, formatting, or comments, stop without editing. 3) Call the Devpost MCP tool get_submission_requirements for hackathon \"kiroween\" (and get_judging_criteria if it helps the answers). If the call fails, change nothing and report the failure in chat. 4) Update docs/devpost-submission.md only, so every current form question has one row with its field id, label, required flag, and drafted answer. Add rows for new questions, remove rows for questions no longer on the form, and refresh project-dependent answers (description, built with, how Kiro was used, what was built, tests, budget numbers) from the repository. 5) Never fill personal, eligibility or opinion fields: country, age of majority, eligible jurisdiction, submitter type, organisation, employer, personal opinions, bonus-prize choices, registration history. Keep or add **USER MUST FILL** on each. 6) State only facts verified in the repository. Keep cultural data (names, tunings, rhythms, lessons, Luganda) marked TBC per the culture-and-ethics steering. 7) Never call register_for_hackathon, create_project, update_project or submit_project. Edit no file other than docs/devpost-submission.md."
+      }
+    },
+    {
+      "name": "Sync Devpost submission draft on file create",
+      "trigger": "PostFileCreate",
+      "description": "Keeps docs/devpost-submission.md in step with the live Devpost form when project files are created.",
+      "matcher": "(^|[\\\\/])(src|data|docs|\\.kiro[\\\\/]specs)[\\\\/](?!.*devpost-submission\\.md$)",
+      "action": {
+        "type": "agent",
+        "prompt": "A project file changed. Follow these steps in order. 1) If the changed file is docs/devpost-submission.md, stop at once and say nothing. 2) Run `git diff --stat` once. If the change is only tests, formatting, or comments, stop without editing. 3) Call the Devpost MCP tool get_submission_requirements for hackathon \"kiroween\" (and get_judging_criteria if it helps the answers). If the call fails, change nothing and report the failure in chat. 4) Update docs/devpost-submission.md only, so every current form question has one row with its field id, label, required flag, and drafted answer. Add rows for new questions, remove rows for questions no longer on the form, and refresh project-dependent answers (description, built with, how Kiro was used, what was built, tests, budget numbers) from the repository. 5) Never fill personal, eligibility or opinion fields: country, age of majority, eligible jurisdiction, submitter type, organisation, employer, personal opinions, bonus-prize choices, registration history. Keep or add **USER MUST FILL** on each. 6) State only facts verified in the repository. Keep cultural data (names, tunings, rhythms, lessons, Luganda) marked TBC per the culture-and-ethics steering. 7) Never call register_for_hackathon, create_project, update_project or submit_project. Edit no file other than docs/devpost-submission.md."
+      }
+    },
+    {
+      "name": "Sync Devpost submission draft on file delete",
+      "trigger": "PostFileDelete",
+      "description": "Keeps docs/devpost-submission.md in step with the live Devpost form when project files are deleted.",
+      "matcher": "(^|[\\\\/])(src|data|docs|\\.kiro[\\\\/]specs)[\\\\/](?!.*devpost-submission\\.md$)",
+      "action": {
+        "type": "agent",
+        "prompt": "A project file changed. Follow these steps in order. 1) If the changed file is docs/devpost-submission.md, stop at once and say nothing. 2) Run `git diff --stat` once. If the change is only tests, formatting, or comments, stop without editing. 3) Call the Devpost MCP tool get_submission_requirements for hackathon \"kiroween\" (and get_judging_criteria if it helps the answers). If the call fails, change nothing and report the failure in chat. 4) Update docs/devpost-submission.md only, so every current form question has one row with its field id, label, required flag, and drafted answer. Add rows for new questions, remove rows for questions no longer on the form, and refresh project-dependent answers (description, built with, how Kiro was used, what was built, tests, budget numbers) from the repository. 5) Never fill personal, eligibility or opinion fields: country, age of majority, eligible jurisdiction, submitter type, organisation, employer, personal opinions, bonus-prize choices, registration history. Keep or add **USER MUST FILL** on each. 6) State only facts verified in the repository. Keep cultural data (names, tunings, rhythms, lessons, Luganda) marked TBC per the culture-and-ethics steering. 7) Never call register_for_hackathon, create_project, update_project or submit_project. Edit no file other than docs/devpost-submission.md."
+      }
+    }
+  ]
+}

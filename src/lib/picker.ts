@@ -60,6 +60,24 @@ export function pickerEntries(
   });
 }
 
+/** Maximum instruments in the Active_Set (Requirement 12.1). */
+export const MAX_ACTIVE = 3;
+
+export interface ToggleResult {
+  set: PickerId[];
+  messageKey?: 'picker.limit';
+}
+
+/** Toggle an instrument in the Active_Set; size stays within 1..MAX_ACTIVE. */
+export function toggleActive(set: readonly PickerId[], id: PickerId): ToggleResult {
+  if (set.includes(id)) {
+    if (set.length <= 1) return { set: [...set] };
+    return { set: set.filter((x) => x !== id) };
+  }
+  if (set.length >= MAX_ACTIVE) return { set: [...set], messageKey: 'picker.limit' };
+  return { set: [...set, id] };
+}
+
 /** First enabled entry, used as the default and as a fallback if the selection is disabled. */
 export function firstEnabled(entries: readonly PickerEntry[]): PickerId {
   return (entries.find((e) => !e.disabled) ?? entries[0]).id;

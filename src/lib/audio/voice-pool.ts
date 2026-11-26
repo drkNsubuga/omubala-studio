@@ -6,6 +6,9 @@
 /** Max concurrent voices (steering/tech.md). */
 export const MAX_VOICES = 16;
 
+/** Separate small voice allowance for Background_Singers (Requirement 13.8). */
+export const SINGER_BUDGET = 2;
+
 /** Release fade applied to an evicted voice, in ms (steering/tech.md, ~15 ms). */
 export const EVICT_RELEASE_MS = 15;
 
@@ -19,6 +22,12 @@ export interface Voice {
 
 export class VoicePool {
   private active: Voice[] = [];
+  private readonly max: number;
+
+  /** `max` is the cap for this pool; defaults to MAX_VOICES. Values below 1 are raised to 1. */
+  constructor(max: number = MAX_VOICES) {
+    this.max = Math.max(1, Math.floor(max));
+  }
 
   /**
    * Create a voice via `factory` and track it. If this would exceed
@@ -28,7 +37,7 @@ export class VoicePool {
    * is expected to carry the same id.
    */
   trigger(targetId: string, factory: () => Voice): Voice {
-    while (this.active.length >= MAX_VOICES) {
+    while (this.active.length >= this.max) {
       this.evictOldest();
     }
     const voice = factory();

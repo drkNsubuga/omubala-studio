@@ -30,7 +30,7 @@ describe('shipped data/tunings.json', () => {
     const { targets } = loadTargets(tunings);
     const of = (id: string) => targets.filter((t) => t.instrumentId === id);
     const drums = new Set(targets.filter((t) => t.instrumentId.startsWith('drum-')).map((t) => t.instrumentId));
-    expect(drums.size).toBeGreaterThanOrEqual(3);
+    expect([...drums].sort()).toEqual(['drum-engalabi', 'drum-high', 'drum-low', 'drum-mid']);
     expect(of('flute').length).toBeGreaterThan(0);
     expect(of('flute').every((t) => t.zone === 'hole')).toBe(true);
     expect(of('adungu').length).toBeGreaterThan(0);

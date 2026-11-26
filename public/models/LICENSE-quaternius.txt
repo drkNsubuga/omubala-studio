@@ -1,0 +1,32 @@
+Attribution
+===========
+dancer-male.glb, dancer-female.glb: derived from the Universal Base Characters Kit (Standard, free version) by Quaternius (https://quaternius.com).
+dancers-anims.glb: animation clips derived from the Universal Animation Library (UAL1) by Quaternius.
+Both are released under CC0 1.0 Universal (public domain dedication).
+Modifications: textures resized and re-encoded, normal/roughness maps removed, geometry compressed (meshopt), animations selected and renamed.
+
+--- License_Standard.txt (Universal Base Characters Kit) ---
+This is the standard FREE version of the Universal Base Characters Kit, which only contains
+a portion of the models. You can buy the SOURCE version which has all the models with rigged .blends,
+and Unity(URP), Unreal Engine and Godot projects
+with custom shaders already set up.
+You can get the other version from the website https://quaternius.com
+-------------------------------------------------------
+License:
+CC0 1.0 Universal (CC0 1.0)
+Public Domain Dedication
+https://creativecommons.org/publicdomain/zero/1.0/
+------------------------------------------------------
+Models by @Quaternius
+Consider supporting me on Patreon!
+https://www.patreon.com/quaternius
+
+--- License_UAL.txt (Universal Animation Library) ---
+License:
+CC0 1.0 Universal (CC0 1.0)
+Public Domain Dedication
+https://creativecommons.org/publicdomain/zero/1.0/
+------------------------------------------------------
+Models by @Quaternius
+Consider supporting me on Patreon!
+https://www.patreon.com/quaternius

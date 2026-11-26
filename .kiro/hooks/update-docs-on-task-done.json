@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Update docs after a completed spec task",
+      "trigger": "PostTaskExec",
+      "description": "Fires once per completed spec task (not per save) and updates affected docs only if the change was significant.",
+      "action": {
+        "type": "agent",
+        "prompt": "A spec task just finished. Run `git diff --stat` once. If the change is not significant (only tests, formatting, comments, or small internal fixes), stop and say nothing. If it is significant (new or removed instrument, feature, lesson, data schema, build/budget/CI/deploy change, or user-visible behavior), update only the docs it affects: README.md, docs/instrument-notes.md, docs/performance.md, docs/future-work.md, docs/kiro-usage.md, docs/kiro-hooks-and-workflow.md, docs/devpost-submission.md. Do not touch blog-post, social-posts or demo-script unless they state something now false. Keep culture rules: unverified facts stay marked TBC. Make minimal edits and do not re-read docs unrelated to the diff."
+      }
+    }
+  ]
+}

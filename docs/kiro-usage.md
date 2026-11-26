@@ -12,7 +12,7 @@ Before the build there were draft concept documents and a Kiro pack folder (`omu
 |---|---|---|
 | Spec (fast-task workflow) | Yes | `.kiro/specs/omuziki-studio/` (requirements, design, tasks) |
 | Steering (always included) | Yes | `.kiro/steering/tech.md`, `product.md`, `structure.md`, `culture-and-ethics.md` |
-| Hooks | Yes, four | `.kiro/hooks/*.json` |
+| Hooks | Yes, six | `.kiro/hooks/*.json` |
 | Custom agent | Yes | `.kiro/agents/cultural-data-reviewer.json` |
 | MCP: Devpost | Yes | Used from the Kiro session (no project file) |
 | MCP: agentmemory | Yes | Used from the Kiro session (no project file) |
@@ -41,7 +41,7 @@ All four files use always-on inclusion. How they constrained the work:
 
 ## Hooks
 
-Four hooks were created during this build (all `PostFileSave`). This record does not claim how often they fired.
+Six hooks are in `.kiro/hooks/`. Four are `PostFileSave` hooks, one is a `PostTaskExec` hook, and one (`devpost-submission-sync.json`) fires on file save, create and delete. This record does not claim how often they fired, except where "Iteration 3" says so.
 
 | Hook file | Matches | Runs |
 |---|---|---|
@@ -49,6 +49,8 @@ Four hooks were created during this build (all `PostFileSave`). This record does
 | `validate-data-on-save.json` | `data/tunings.json`, `data/lessons/*.json` | `node scripts/validate-data.mjs` |
 | `a11y-on-svelte-save.json` | `*.svelte` | `node scripts/check-a11y.mjs` |
 | `budget-on-package-change.json` | `package.json` | `npm run build && npm run check-budget` |
+| `update-docs-on-task-done.json` | A completed spec task (`PostTaskExec`) | Agent prompt: check `git diff --stat` and update affected docs only if the change is significant |
+| `devpost-submission-sync.json` | File save, create and delete under `src`, `data`, `docs` and `.kiro/specs`, excluding the submission doc itself | Keeps the Devpost submission doc in step with the live form (see "Iteration 3") |
 
 ## Custom agent
 
@@ -79,7 +81,7 @@ The orchestrator dispatched tasks to parallel spec-task-execution sub-agents in 
 
 ## Property-based testing
 
-`design.md` defines 23 correctness properties. Each has a test file named `*.pNN.test.ts` (23 files under `src/lib` and `scripts`), written with fast-check at `numRuns: 100`. The final suite is 30 files and 60 tests, all passing.
+After iteration 1, `design.md` defined 23 correctness properties. Each has a test file named `*.pNN.test.ts` (23 files under `src/lib` and `scripts`), written with fast-check at `numRuns: 100`. The iteration 1 suite was 30 files and 60 tests, all passing. Iteration 2 raised this to 35 properties, 48 test files and 115 tests (see "Iteration 2"). Iteration 3 raised it to 48 properties, 69 test files and 207 tests (see "Iteration 3").
 
 Findings:
 
@@ -90,3 +92,126 @@ Findings:
 ## Spec vs vibe coding
 
 No side-by-side comparison was done, so no claim is made about which was faster or better here.
+
+## Iteration 2
+
+### Request
+
+The user asked for five changes:
+
+1. Better drum sounds, using any source.
+2. Two-hand keys.
+3. Several instruments playing at once.
+4. A ghost dancer with background singers that follow the groove.
+5. Realistic 3D instruments with the lightest possible rendering.
+
+### Research
+
+Kiro web search found no measured engoma recordings and no free 3D models of Ugandan instruments. The sources used were the Wikipedia pages on Ugandan instruments and on the engalabi, plus the ideal circular membrane mode ratios. Two decisions followed:
+
+- **Modal synthesis, no samples.** Drum sounds are synthesised from membrane modes.
+- **Procedural three.js models, no model files.** The 3D instruments are built in code.
+
+### Spec update
+
+The spec was updated through the fast-task workflow:
+
+- **Requirements:** 10 to 14 added. 2.1, 3.3, 7.3 and 7.7 amended.
+- **Design:** Properties 24 to 35 added. Properties 8 and 19 amended.
+- **Tasks:** 15 to 24 appended, with no optional tasks. In iteration 1, optional tasks in earlier waves had blocked the scheduler.
+- The orchestrator also moved two tasks to later waves to avoid file conflicts.
+
+### Execution
+
+- Parallel spec-task-execution sub-agents ran first, grouped by file ownership: drums; catalog and keymap; picker, groove and singers; dancer and stage builders; budget script.
+- A second wave covered the scene and engine.
+- One agent then did all the `App.svelte` wiring.
+- One dispatch was lost when the terminal broke. Commands returned exit -1 with no output. The agents wrote code without running tests. The user restarted the terminal, then the tests were run and passed.
+
+### Results
+
+| Measure | Value |
+|---|---|
+| Test files | 48 |
+| Tests | 115, all passing |
+| Properties in `design.md` | 35 |
+| `*.pNN.test.ts` files in the repo | 35 |
+| Shell JS (gzip) | 35.5 KB |
+| 3D chunk (gzip) | 134.6 KB |
+| Precache | 679.1 KB |
+
+- PBT in this iteration found no code bugs.
+- The three.js Stage has not been run in a browser yet.
+- Steering files and the custom agent are unchanged. The hooks folder now holds five hooks, including `update-docs-on-task-done.json`.
+
+## Iteration 3
+
+### Request
+
+The user reviewed a screenshot and reported that the instruments were too small and the dancer looked like a stick figure. They asked for:
+
+- Realistic male and female 3D dancers that actually dance.
+- A fun interface with options to turn dancers on or off.
+- A hook that keeps the Devpost submission doc in step with the form.
+
+### Research
+
+Research with Kiro web search and the `gh` CLI found Quaternius CC0 packs (Universal Base Characters and Universal Animation Library) mirrored on GitHub. The user chose them: a lead pair of dancers plus an optional group.
+
+### Asset build
+
+`scripts/build-dancers.ts` builds the dancer files with gltf-transform and meshopt.
+
+- The first run produced a 9.5 MB animation file, because the data of dropped clips stayed behind.
+- The fix removed the orphaned data. The three files came to about 708 KB.
+
+### Culture decision
+
+The free characters wear only underwear painted into the texture. That conflicts with the no-nudity rule in `culture-and-ethics.md`.
+
+- The user chose code-built garment shapes: kanzu (male) and gomesi (female).
+- The garments are recorded in the spec as TBC, pending cultural review.
+- Root-motion drift on the walk and jog clips was locked in code.
+
+### Spec update
+
+- **Requirements:** 15 to 18 added, and earlier criteria amended.
+- **Design:** Properties 36 to 48 added.
+- **Tasks:** 25 to 36, with no optional tasks.
+- The spec was amended mid-iteration for the garments.
+
+### Execution
+
+- Parallel spec-task-execution agents ran, grouped by file ownership.
+- Three agents timed out after an hour each. The asset build ran on a 21 MB source file. Their partial work was checked by running the tests. The remaining work was re-dispatched in smaller steps with command timeouts.
+- One agent failed on a network error and was retried.
+
+### Devpost sync hook
+
+The new hook `.kiro/hooks/devpost-submission-sync.json` fired during the build.
+
+- Triggers: file save, create and delete on `src`, `data`, `docs` and `.kiro/specs`, excluding the submission doc itself.
+- Agents fetched the live form (21 fields) through the Devpost MCP.
+- Once the MCP call failed ("mcp-remote: fetch failed"). The hook changed nothing, as designed.
+
+### Property-based testing
+
+- One generator issue: float ties in clip intensities. The test was fixed. It was not a code bug.
+- No code bugs were found by properties.
+- A spec conflict was found and resolved: Property 40 (strict inequality) against the design's row placement.
+
+### Results
+
+| Measure | Value |
+|---|---|
+| Test files | 69 |
+| Tests | 207, all passing |
+| Property test files | 48 |
+| Shell JS (gzip) | 39.8 KB |
+| 3D chunk (gzip) | 218.9 KB |
+| Dancer assets | 691.4 KB |
+| Precache | 1687.6 KB |
+
+- The Stage with dancers has not been run in a browser yet.
+- The hooks folder now holds six hooks.
+- Garment shapes, and the names kanzu and gomesi, are TBC pending cultural review.

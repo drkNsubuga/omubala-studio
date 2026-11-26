@@ -25,6 +25,18 @@ export function chooseViewMode(tier: Tier, webglAvailable: boolean): ViewMode {
   return tier === 'low' || !webglAvailable ? 'fallback' : 'stage3d';
 }
 
+/** Stage events that can end a 3D session (Requirement 14.9). */
+export type StageEvent = 'create-failed' | 'context-lost' | 'context-restored';
+
+/**
+ * Stage3D fallback decision. A failed creation or an unrecovered context loss
+ * switches to the Fallback_View for the rest of the session; a restore changes nothing.
+ */
+export function nextViewMode(current: ViewMode, event: StageEvent): ViewMode {
+  if (current === 'fallback') return 'fallback';
+  return event === 'context-restored' ? current : 'fallback';
+}
+
 /** Probes for a WebGL2 context. Returns false outside a browser or on any failure. */
 export function probeWebGL2(): boolean {
   try {

@@ -18,8 +18,10 @@
     presentation: PresentationConfig;
     onPlay: (id: string) => void;
     onRelease: (id: string) => void;
+    /** Lets App route physical keys through the lesson grader. */
+    bindPress?: (fn: ((id: string) => void) | null) => void;
   }
-  let { targets, errors, presentation, onPlay, onRelease }: Props = $props();
+  let { targets, errors, presentation, onPlay, onRelease, bindPress }: Props = $props();
 
   // Metronome beat and lead-in before the first event (lesson clock t = 0).
   const BEAT_MS = 500;
@@ -175,6 +177,11 @@
       phase = 'finished';
     }
   }
+
+  $effect(() => {
+    bindPress?.(press);
+    return () => bindPress?.(null);
+  });
 
   function release(id: string): void {
     onRelease(id);

@@ -1,10 +1,31 @@
 {
   "_comment": "TODO(cultural-review): set consultant only once a Ugandan musician or cultural institution has confirmed in writing. Never invent a name.",
   "consultant": null,
+  "credits": [
+    {
+      "name": "Quaternius",
+      "url": "https://quaternius.com",
+      "packs": [
+        {
+          "name": "Universal Base Characters",
+          "url": "https://quaternius.com"
+        },
+        {
+          "name": "Universal Animation Library",
+          "url": "https://quaternius.com"
+        }
+      ],
+      "licence": "CC0 1.0 Universal (public domain dedication)",
+      "licenceFile": "models/LICENSE-quaternius.txt"
+    }
+  ],
   "tbcData": [
     "Instrument names and spellings",
     "Tunings and scales",
     "Lesson rhythms and patterns",
-    "Luganda labels"
+    "Luganda labels",
+    "Drum sound values in data/drums.json (idealised membrane modes, not measured from real drums)",
+    "Background singer pitches and phrases (sound-design choices, not traditional songs)",
+    "Dancer garments: a kanzu shape on male dancers and a gomesi shape on female dancers, built in code in plain colours (shapes, colours and garment names pending cultural review)"
   ]
 }

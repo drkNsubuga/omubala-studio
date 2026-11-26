@@ -67,6 +67,26 @@
     "9.9 Write property test for reduced motion presentation": {
       "status": "passed",
       "lastRunTimestamp": 1795615433274
+    },
+    "27.4 Write property test in `src/lib/stage/frame.p41.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795628059538
+    },
+    "29.3 Write property test in `src/lib/stage/dancers.p36.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795628258103
+    },
+    "29.4 Write property test in `src/lib/stage/dancers.p37.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795628258573
+    },
+    "29.5 Write property test in `src/lib/stage/dancers.p38.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795628259372
+    },
+    "29.6 Write property test in `src/lib/stage/dancers.p40.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795628259786
     }
   },
   "executionHistory": {

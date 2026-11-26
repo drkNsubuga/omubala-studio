@@ -2,15 +2,21 @@
 
 Budgets come from `.kiro/steering/tech.md`. Reference_Device: mid-range Android phone (2021-2022, Snapdragon 6-series, 4 GB RAM), Chrome for Android, 60 Hz.
 
-Bundle numbers were measured with `npm run build && npm run check-budget` (Vite 8, vite-plugin-pwa 2.0.0). Device numbers have not been measured yet.
+Bundle numbers were measured with `npm run build && npm run check-budget` (Vite 8, vite-plugin-pwa 2.0.0). Device numbers have not been measured yet. The 3D Stage is three.js with procedural instrument models and dancers.
 
 | Metric | Budget | Measured | How measured | Status | Req |
 |---|---|---|---|---|---|
-| Initial 2D shell JS (gzip) | ≤ 150 KB | 30.5 KB (`index-*.js`, 85.3 KB raw) | `npm run check-budget` | Pass | 1.1 |
-| 3D Stage lazy chunk (gzip) | ≤ 250 KB | 1.0 KB (`Stage3D-*.js`) | `npm run check-budget` | Pass | 1.1 |
-| Total precached assets | ≤ 5 MB | 129.3 KB (18 entries) | `npm run check-budget`; Workbox build output | Pass | 6.1, 6.3 |
+| Initial 2D shell JS (gzip) | ≤ 150 KB | 39.8 KB | `npm run check-budget` | Pass | 1.1 |
+| 3D Stage lazy chunk (gzip) | ≤ 250 KB | 218.9 KB (summed: dancers, GLTFLoader, meshopt decoder, scene, SkeletonUtils, Stage3D, three.module) | `npm run check-budget` | Pass | 1.1, 17.12 |
+| Total precached assets | ≤ 5 MB | 1687.6 KB (28 entries) | `npm run check-budget`; Workbox build output | Pass | 6.1, 6.3 |
+| Dancer assets (3 `.glb`, raw bytes) | ≤ 3 MB | 691.4 KB | `npm run check-budget` | Pass | 16.5, 17.12 |
+| Stage frame time with dancers, median | ≤ 16.7 ms | not yet measured | See method 6 | Pending | 17.11 |
+| Stage frame time with dancers, 95th percentile | ≤ 33.3 ms | not yet measured | See method 6 | Pending | 17.11 |
+| Battery-saver 30 fps cap | Stage drops to 30 fps | not yet measured | See method 7 | Pending | 17.5 |
+| Dancer load time (Reference_Device) | no budget set | not yet measured | See method 8 | Pending | 17.12 |
 | 2D shell first paint on Reference_Device | ≤ 2000 ms | not yet measured | See method 1 | Pending | 1.1 |
 | Instrument switch (Stage re-render) | ≤ 300 ms | not yet measured | See method 2 | Pending | 1.4 |
+| Active_Set change time (all active instruments drawn) | ≤ 300 ms | not yet measured | See method 5 | Pending | 12.3 |
 | Input-to-sound latency on Reference_Device | ≤ 50 ms | not yet measured | See method 3 | Pending | 3.2 |
 | Offline use after first load | App loads and plays with network off | not yet measured | See method 4 | Pending | 6.1 |
 
@@ -41,9 +47,33 @@ Bundle numbers were measured with `npm run build && npm run check-budget` (Vite 
 3. Confirm the shell loads, an instrument plays, Learn Mode opens a lesson, and recording works.
 4. Pass if all four work with no network request failures that block use.
 
+### 5. Active_Set change (Req 12.3)
+1. With remote debugging attached, start a Performance recording.
+2. Tap an entry in the Instrument_Picker to add or remove it from the Active_Set, then stop recording once every active instrument is drawn.
+3. Measure from the tap to the next frame with all instruments drawn. Repeat for 1, 2 and 3 active instruments and report the worst value. Pass if ≤ 300 ms.
+
+### 6. Frame time with dancers (Req 17.11)
+1. With remote debugging attached, open the Stage with dancers visible and play continuously for 30 s.
+2. Record a Performance trace and export the frame durations (or sample `requestAnimationFrame` deltas over 1800 frames).
+3. Report the median and the 95th percentile. Pass if median ≤ 16.7 ms and p95 ≤ 33.3 ms.
+
+### 7. Battery-saver 30 fps cap (Req 17.5)
+1. Enable Android battery saver, reload the Stage, and sample `requestAnimationFrame` deltas for 10 s.
+2. Pass if the mean frame interval is about 33 ms (30 fps) and does not fall back to 60 fps.
+
+### 8. Dancer load time (Req 17.12)
+1. Clear site data, open the Stage, and record from the Stage request to the first frame with dancers drawn (`performance.mark` around the lazy import and `.glb` loads, or the Network panel timeline).
+2. Repeat 5 times and report the median. Repeat once with the service worker cache warm.
+
+## Known limits
+Dense instruments (many keys, strings or pipes) have a hit area limit. When the pitch between neighbouring targets is under 44 px, the hit width equals the pitch, so targets are narrower than the 44 px touch guideline (Req 15.18).
+
+## Not yet tested in a browser
+The dancers, garments and the three.js Stage have not been run in a browser yet. First step is a smoke test on a laptop and on a phone: check that the WebGL Stage renders, that the dancers animate, and that the fallback to the 2D view works. Do the timing methods above only after that passes.
+
 ## Reproducing the bundle numbers
 ```
 npm run build
 npm run check-budget
 ```
-`scripts/check-budget.ts` exits non-zero and names the bundle if a JS or precache limit is exceeded (Req 6.3). Note that it also lists `registerSW.js` (0.1 KB) under the Stage chunk check, which is harmless.
+`scripts/check-budget.ts` exits non-zero and names the bundle if a JS or precache limit is exceeded (Req 6.3). The 3D Stage figure is the sum of all lazy chunks. The script excludes the `registerSW`, `sw` and `workbox` helper files from that sum.

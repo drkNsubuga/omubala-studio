@@ -37,7 +37,9 @@ export default defineConfig({
       manifest,
       workbox: {
         // Precache the app shell and every lazy chunk (incl. the 3D Stage) so the app works offline.
-        globPatterns: ['**/*.{js,css,html,svg,png,json,webmanifest}'],
+        // glb/txt: Dancer_Assets and their licence. No manualChunks: Stage code and three.js stay one lazy chunk.
+        globPatterns: ['**/*.{js,css,html,svg,png,json,webmanifest,glb,txt}'],
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: `${base}index.html`,
         cleanupOutdatedCaches: true,
         clientsClaim: true,

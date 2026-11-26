@@ -3,6 +3,7 @@
     { "instrumentId": "drum-low", "name": "TBC", "status": "TBC" },
     { "instrumentId": "drum-mid", "name": "TBC", "status": "TBC" },
     { "instrumentId": "drum-high", "name": "TBC", "status": "TBC" },
+    { "instrumentId": "drum-engalabi", "name": "TBC", "status": "TBC" },
     {
       "instrumentId": "xylophone", "name": "TBC", "status": "TBC",
       "keys": [

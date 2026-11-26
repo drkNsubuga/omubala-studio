@@ -1,0 +1,37 @@
+// Pure Instrument_Card list (Requirements 17.4, 17.6).
+import { CARD_HUES, ICONS } from '../icons';
+import type { PickerEntry, PickerId } from '../picker';
+
+/** Smallest card edge in CSS px (Requirement 17.6). */
+export const MIN_CARD_PX = 72;
+
+export interface Card {
+  id: PickerId;
+  labelKey: string;
+  subtitleKey: string;
+  disabled: boolean;
+  reason?: string;
+  /** SVG path for the icon. */
+  icon: string;
+  /** Glow hue in degrees. */
+  hue: number;
+}
+
+/** One card per picker entry, in order. Future_Instruments never appear here. */
+export function buildCards(entries: readonly PickerEntry[]): Card[] {
+  return entries.map((e) => ({
+    id: e.id,
+    labelKey: e.labelKey,
+    subtitleKey: e.subtitleKey,
+    disabled: e.disabled,
+    ...(e.reason ? { reason: e.reason } : {}),
+    icon: ICONS[e.id],
+    hue: CARD_HUES[e.id],
+  }));
+}
+
+/** Translate with a fallback when a key is missing (t returns empty or the key itself). */
+export function labelOr(tr: (key: string) => string, key: string, fallback: string): string {
+  const v = tr(key);
+  return v && v !== key ? v : fallback;
+}

@@ -15,7 +15,8 @@ export interface Target {
   zone: ZoneKind;
   freqHz?: number; // pitched Targets only
   label: string; // accessible label (Requirement 7.2)
-  key: string; // keyboard key for Fallback_View (Requirement 7.3)
+  key?: string; // physical key code, set by applyKeys; absent = keyless (Requirements 7.3, 11.7)
+  hand?: 'left' | 'right'; // Hand_Zone of `key`, set together with it (Requirement 11.1)
 }
 
 export interface TuningEntry {
@@ -69,19 +70,8 @@ export function tbcInstrumentIds(tuning: TuningEntry[]): string[] {
   return tuning.filter((e) => e.status === 'TBC').map((e) => e.instrumentId);
 }
 
-const DRUM_IDS = ['drum-low', 'drum-mid', 'drum-high'] as const;
-
-const KEY_BASE = [
-  ...'1234567890',
-  ...'qwertyuiop',
-  ...'asdfghjkl',
-  ...'zxcvbnm',
-];
-const KEY_POOL: string[] = [
-  ...KEY_BASE,
-  ...KEY_BASE.map((k) => `Shift+${k}`),
-  ...KEY_BASE.map((k) => `Alt+${k}`),
-];
+// TODO(cultural-review): drum-engalabi is TBC like the other drums.
+const DRUM_IDS = ['drum-low', 'drum-mid', 'drum-high', 'drum-engalabi'] as const;
 
 function keyCountOf(entry: TuningEntry | undefined): number {
   return Array.isArray(entry?.keys) ? entry.keys.length : 0;
@@ -92,7 +82,7 @@ function pitched(
   instrumentId: string,
   zone: ZoneKind,
   noun: string,
-): Omit<Target, 'key'>[] {
+): Target[] {
   const keys = Array.isArray(entry?.keys) ? entry.keys : [];
   return keys.map((k, i) => ({
     id: `${instrumentId}-${i + 1}`,
@@ -114,7 +104,7 @@ export function loadTargets(tuning: TuningEntry[]): LoadTargetsResult {
   }
 
   const errors: TuningError[] = [];
-  const raw: Omit<Target, 'key'>[] = [];
+  const raw: Target[] = [];
 
   for (const drum of DRUM_IDS) {
     for (const zone of ['centre', 'edge'] as const) {
@@ -144,10 +134,5 @@ export function loadTargets(tuning: TuningEntry[]): LoadTargetsResult {
   raw.push(...pitched(byId.get('akogo'), 'akogo', 'tine', 'tine'));
   raw.push(...pitched(byId.get('enkwanzi'), 'enkwanzi', 'pipe', 'pipe'));
 
-  const targets: Target[] = raw.map((t, i) => ({
-    ...t,
-    key: KEY_POOL[i] ?? `Key${i + 1}`,
-  }));
-
-  return { targets, errors };
+  return { targets: raw, errors };
 }
