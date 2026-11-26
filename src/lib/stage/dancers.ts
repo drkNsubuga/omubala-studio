@@ -21,7 +21,8 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { dancerFrame } from '../dancer';
 import type { Groove } from '../groove';
 import { buildGarment, type GarmentPart } from './garments';
-import { stripeTexture, weaveTexture } from './textures';
+import { applySway, springStep, type Spring, type SwayData } from './cloth-sway';
+import { skinBumpTexture, stripeTexture, weaveTexture } from './textures';
 import { intensityScale, separateFrom, walkStart, walkStep, type WalkState } from './dance-walk';
 import { CLOTH_REST, DANCE_START, clothStep, dancePose, liftFlex, stepState, type ClothState, type DanceState } from './dance-motion';
 
@@ -336,14 +337,17 @@ export function patchSpiritFragment(fragmentShader: string): string {
  * fully covered (the texture and tint apply to every mesh), so there is no bare skin read.
  */
 export function makeSpiritMaterial(
-  source?: { map?: Texture | null } | null,
+  source?: { map?: Texture | null; normalMap?: Texture | null; roughnessMap?: Texture | null } | null,
   uniforms: SpiritUniforms = createSpiritUniforms(),
 ): MeshStandardMaterial {
   const { MeshStandardMaterial: Std, Color } = needRuntime().three;
   const mat = new Std({
     map: source?.map ?? null,
+    // Keep the source's fine skin detail (pores, folds) when the file has it, so skin is not a flat plastic colour.
+    normalMap: source?.normalMap ?? null,
+    roughnessMap: source?.roughnessMap ?? null,
     color: new Color(SPIRIT_TINT),
-    roughness: 0.9,
+    roughness: source?.roughnessMap ? 1 : 0.78,
     metalness: 0,
     transparent: true,
     opacity: 1,
@@ -367,6 +371,49 @@ export function makeSpiritMaterial(
 // ---------------------------------------------------------------------------
 // createDancers
 // ---------------------------------------------------------------------------
+
+const LEG_BONE = /^(thigh|calf|foot|ball)/i;
+/**
+ * Removes triangles whose three corners are all weighted mainly to a leg bone. Returns how many were removed.
+ * Does nothing when the attributes are missing, when no triangle matches, or when every triangle would go.
+ */
+export function removeLegTriangles(
+  geo: {
+    getAttribute(n: string): { getComponent(i: number, k: number): number } | undefined;
+    getIndex(): { count: number; getX(i: number): number } | null;
+    setIndex(a: number[]): unknown;
+  },
+  boneNames: readonly string[],
+): number {
+  const skinIndex = geo.getAttribute('skinIndex');
+  const skinWeight = geo.getAttribute('skinWeight');
+  const index = geo.getIndex();
+  if (!skinIndex || !skinWeight || !index) return 0;
+  const isLeg = boneNames.map((n) => LEG_BONE.test(n.replace(/[._]/g, '')));
+  const legVertex = (i: number): boolean => {
+    let best = 0;
+    let bestW = -1;
+    for (let k = 0; k < 4; k++) {
+      const w = skinWeight.getComponent(i, k);
+      if (w > bestW) {
+        bestW = w;
+        best = skinIndex.getComponent(i, k);
+      }
+    }
+    return isLeg[best] === true;
+  };
+  const kept: number[] = [];
+  for (let t = 0; t + 2 < index.count; t += 3) {
+    const a = index.getX(t);
+    const b = index.getX(t + 1);
+    const c = index.getX(t + 2);
+    if (!(legVertex(a) && legVertex(b) && legVertex(c))) kept.push(a, b, c);
+  }
+  const removed = (index.count - kept.length) / 3;
+  if (kept.length === 0 || removed === 0) return 0;
+  geo.setIndex(kept);
+  return removed;
+}
 
 export interface DancersHandle {
   group: Group;
@@ -410,7 +457,7 @@ interface Rig {
   baseY: number;
   dance: DanceState;
   walk: WalkState;
-  cloth: { mesh: ThreeMesh; p: ThreeVector3; q: ThreeQuaternion; swing: number; st: ClothState }[];
+  cloth: { mesh: ThreeMesh; p: ThreeVector3; q: ThreeQuaternion; swing: number; st: ClothState; sway: SwayData | null; heavy: boolean; soft: boolean; sx: Spring; sz: Spring }[];
   bones: DanceBones | null;
   holder: Group;
   mixer: AnimationMixer;
@@ -450,6 +497,11 @@ export function createDancers(
     let m = materials.get(orig.uuid);
     if (!m) {
       m = makeSpiritMaterial(orig as { map?: Texture | null }, uniforms);
+      const bump = skinBumpTexture(); // null without a DOM
+      if (bump) {
+        m.bumpMap = bump;
+        m.bumpScale = 0.35;
+      }
       materials.set(orig.uuid, m);
     }
     return m;
@@ -463,6 +515,12 @@ export function createDancers(
     if (!m) {
       const map = fabric === 'weave' ? weaveTexture() : fabric === 'stripe' ? stripeTexture() : null;
       m = makeSpiritMaterial({ map }, uniforms);
+      if (map) {
+        // Cloth is matt and slightly fibrous: the weave also acts as a bump map so it catches the light.
+        m.bumpMap = map;
+        m.bumpScale = fabric === 'stripe' ? 0.8 : 1.4;
+        m.roughness = 0.97;
+      }
       m.color.setHex(color);
       if (fabric === 'fibre' || fabric === 'fur') {
         // Strand and hair colours live in the vertex colours, so the base colour is white.
@@ -484,6 +542,15 @@ export function createDancers(
     rigs = [];
   };
 
+  // The outfits cover the legs to the floor, so the leg skin is never needed (once per source mesh, which clones share).
+  const hideLegs = (model: Object3D) => {
+    model.traverse((o) => {
+      const sm = o as InstanceType<typeof Mesh> & { skeleton?: { bones: { name: string }[] } };
+      if (!sm.isMesh || !sm.skeleton || !sm.geometry || sm.geometry.userData.legsCut) return;
+      removeLegTriangles(sm.geometry, sm.skeleton.bones.map((b) => b.name));
+      sm.geometry.userData.legsCut = true;
+    });
+  };
   const findBones = (model: Object3D): DanceBones | null => {
     const by = new Map<string, Bone>();
     model.traverse((o) => {
@@ -579,7 +646,22 @@ export function createDancers(
       c.mesh.quaternion.copy(local).multiply(c.q);
       c.mesh.position.copy(c.p).applyQuaternion(local);
       const f = c.st.flare;
-      c.mesh.scale.set(f, 1, f);
+      if (c.sway) {
+        // Strands and hair swing on their own springs: they lag the hips, overshoot, and ripple.
+        // The pelt is heavier, so it is slower and moves less.
+        // Skirts and wraps are softer and move less than loose strands.
+        const k = c.heavy ? 55 : c.soft ? 75 : 110;
+        const damp = c.heavy ? 6 : c.soft ? 7.5 : 8;
+        const reach = c.heavy ? 0.6 : c.soft ? 0.55 : 1;
+        c.sx = springStep(c.sx, -(2.0 * p.hipsTilt + 1.3 * p.hipsYaw) * reach, dtMs, k, damp);
+        c.sz = springStep(c.sz, (0.9 * p.accent + 4 * (p.footLift[0] + p.footLift[1])) * reach, dtMs, k, damp);
+        const geo = c.mesh.geometry;
+        const attr = geo.getAttribute('position');
+        applySway(attr.array as Float32Array, c.sway, { x: c.sx.x, z: c.sz.x, flare: f, t: r.dance.cycle * Math.PI * 2, ripple: 0.4 + 0.6 * r.dance.intensity });
+        attr.needsUpdate = true;
+        if (c.mesh.userData.recomputeNormals) geo.computeVertexNormals(); // folds light correctly as they move
+        c.mesh.scale.set(1, 1, 1);
+      } else c.mesh.scale.set(f, 1, f);
     }
     r.model.updateMatrixWorld(true);
   };
@@ -594,11 +676,23 @@ export function createDancers(
       mesh.castShadow = false;
       mesh.receiveShadow = false;
     });
+    hideLegs(model);
     // Dancer_Garment (Req 15.13). Throws on a missing bone so the dancer-fail path runs.
     const garment = buildGarment(slot.sex, model, garmentMaterialFor, rt.three);
     const cloth = garment
       .filter((g) => typeof g.userData.swing === 'number')
-      .map((g) => ({ mesh: g, p: g.position.clone(), q: g.quaternion.clone(), swing: g.userData.swing as number, st: { ...CLOTH_REST } }));
+      .map((g) => ({
+        mesh: g,
+        p: g.position.clone(),
+        q: g.quaternion.clone(),
+        swing: g.userData.swing as number,
+        st: { ...CLOTH_REST },
+        sway: (g.userData.sway as SwayData | undefined) ?? null,
+        heavy: g.name.endsWith('pelt'),
+        soft: /skirt|trim|body/.test(g.name),
+        sx: { x: 0, v: 0 },
+        sz: { x: 0, v: 0 },
+      }));
     const holder = new Grp();
     holder.add(model);
     const box = new Box3().setFromObject(model);
@@ -733,6 +827,11 @@ export function createDancers(
             c.mesh.quaternion.copy(c.q);
             c.mesh.position.copy(c.p);
             c.mesh.scale.set(1, 1, 1);
+            if (c.sway) {
+              const attr = c.mesh.geometry.getAttribute('position');
+              (attr.array as Float32Array).set(c.sway.base);
+              attr.needsUpdate = true;
+            }
           }
         }
         return; // pose stays frozen; no further mixer updates

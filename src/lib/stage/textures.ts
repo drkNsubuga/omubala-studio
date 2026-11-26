@@ -5,7 +5,7 @@ import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three';
 
 export const TEXTURE_SIZE = 128; // px, within the 128..256 budget
 
-export type TextureName = 'wood' | 'hide' | 'bamboo' | 'string' | 'cowhide' | 'reptile' | 'banana' | 'hardwood' | 'weave' | 'stripe';
+export type TextureName = 'wood' | 'hide' | 'bamboo' | 'string' | 'cowhide' | 'reptile' | 'banana' | 'hardwood' | 'weave' | 'stripe' | 'skin';
 
 const cache = new Map<TextureName, CanvasTexture | null>();
 
@@ -284,8 +284,37 @@ export function stripeTexture(): CanvasTexture | null {
     [4, 2],
   );
 }
+/** Fine skin grain (pores and tiny unevenness) as a bump map, so skin is not a flat, plastic surface. */
+export function skinBumpTexture(): CanvasTexture | null {
+  return paint(
+    'skin',
+    (ctx, n, rand) => {
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, n, n);
+      for (let i = 0; i < 900; i++) {
+        const g = 90 + Math.floor(rand() * 90);
+        ctx.fillStyle = `rgba(${g},${g},${g},${0.25 + rand() * 0.4})`;
+        ctx.fillRect(rand() * n, rand() * n, 1 + rand() * 1.5, 1 + rand() * 1.5);
+      }
+      for (let i = 0; i < 40; i++) {
+        ctx.strokeStyle = `rgba(100,100,100,${0.1 + rand() * 0.15})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        const x = rand() * n;
+        const y = rand() * n;
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + (rand() - 0.5) * 20, y + (rand() - 0.5) * 20);
+        ctx.stroke();
+      }
+    },
+    79,
+    [6, 6],
+  );
+}
 export function textureByName(name: TextureName): CanvasTexture | null {
   switch (name) {
+    case 'skin':
+      return skinBumpTexture();
     case 'weave':
       return weaveTexture();
     case 'stripe':

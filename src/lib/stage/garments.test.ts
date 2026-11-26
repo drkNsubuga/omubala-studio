@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { garmentSpec, radiusAt, buildGarment, type Sex } from './garments';
+import { foldedLathe, garmentSpec, radiusAt, buildGarment, type Sex } from './garments';
 
 // Bind-pose joints (male Quaternius rig, metres).
 const JOINTS: [string, string | null, [number, number, number]][] = [
@@ -55,7 +55,7 @@ describe('buildGarment', () => {
     for (const m of meshes) expect(m.parent && (m.parent as THREE.Bone).isBone).toBe(true);
     const total = meshes.reduce((n, m) => n + tri(m), 0);
     expect(total).toBeGreaterThan(1000);
-    expect(total).toBeLessThanOrEqual(4200);
+    expect(total).toBeLessThanOrEqual(6000); // pleated skirts use about 1,600 triangles each
   });
 
   it('throws when a required bone is missing and adds no mesh', () => {
@@ -120,5 +120,34 @@ describe('waist costume (raffia skirt and goat pelt)', () => {
     expect(radiusAt(prof, -1)).toBe(0.2);
     expect(radiusAt(prof, 2)).toBe(0.1);
     expect(radiusAt([], 0.3)).toBe(0);
+  });
+});
+
+describe('folds', () => {
+  it('a folded lathe has real pleats: the radius varies around the circle, more at the hem than at the waist', () => {
+    const prof = [{ r: 0.2, y: 0.04 }, { r: 0.1, y: 0.6 }];
+    const g = foldedLathe(prof, { n: 9, amp: 0.085, twist: 0.8 }, 1, 1, 1, THREE);
+    const pos = g.getAttribute('position');
+    const spread = (yTarget: number) => {
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (let i = 0; i < pos.count; i++) {
+        if (Math.abs(pos.getY(i) - yTarget) < 0.02) {
+          const r = Math.hypot(pos.getX(i), pos.getZ(i));
+          lo = Math.min(lo, r);
+          hi = Math.max(hi, r);
+        }
+      }
+      return (hi - lo) / ((hi + lo) / 2);
+    };
+    expect(spread(0.05)).toBeGreaterThan(0.08);
+    expect(spread(0.58)).toBeLessThan(spread(0.05));
+    expect(g.getIndex()!.count).toBeGreaterThan(1000);
+  });
+  it('skirt, trim and hem fold the same way, so the trim stays on the hem', () => {
+    for (const sex of ['male', 'female'] as const) {
+      const parts = garmentSpec(sex).parts;
+      expect(parts.find((p) => p.kind === 'trim')!.folds).toEqual(parts.find((p) => p.kind === 'skirt')!.folds);
+    }
   });
 });

@@ -36,6 +36,8 @@ export interface GarmentPart {
   fabric: Fabric;
   /** Cloth that swings with the hips: 0 = rigid, 1 = hangs freely. */
   swing?: number;
+  /** Lathe parts: fold count around, depth as a fraction of the radius at the hem, and spiral twist. Cloth also moves with the dance. */
+  folds?: { n: number; amp: number; twist: number };
   /** Fringe and pelt: top edge (fraction of height), hanging length and number of strands or tufts. */
   top?: number;
   hang?: number;
@@ -88,7 +90,7 @@ export function garmentSpec(sex: Sex): GarmentSpec {
       parts: [
         // Fitted tunic (shirt) to the hips.
         {
-          kind: 'body',
+          kind: 'body', folds: { n: 7, amp: 0.012, twist: 0.5 },
           bone: SPINE_02,
           depth: 0.85,
           color: TUNIC_COLOR,
@@ -105,7 +107,7 @@ export function garmentSpec(sex: Sex): GarmentSpec {
         },
         // Wrapped waist cloth (suuka / kikoyi shape), ankle to waist, swings with the hips.
         {
-          kind: 'skirt',
+          kind: 'skirt', folds: { n: 5, amp: 0.06, twist: 2.4 },
           bone: PELVIS,
           color: WRAP_COLOR,
           fabric: 'stripe',
@@ -122,7 +124,7 @@ export function garmentSpec(sex: Sex): GarmentSpec {
         },
         // Dark hem trim on the wrap.
         {
-          kind: 'trim',
+          kind: 'trim', folds: { n: 5, amp: 0.06, twist: 2.4 },
           bone: PELVIS,
           color: WRAP_BAND_COLOR,
           fabric: 'plain',
@@ -148,8 +150,8 @@ export function garmentSpec(sex: Sex): GarmentSpec {
           ],
         },
         // Raffia skirt over the wrap, a shaggy pelt over the rear hips, and the knotted woven sash end at the front.
-        { kind: 'fringe', bone: PELVIS, top: 0.6, hang: 0.22, count: 84, color: 0xffffff, fabric: 'fibre', swing: 0.8 },
-        { kind: 'pelt', bone: PELVIS, top: 0.6, hang: 0.27, count: 150, color: 0xffffff, fabric: 'fur', swing: 0.6 },
+        { kind: 'fringe', bone: PELVIS, top: 0.6, hang: 0.22, count: 84, color: 0xffffff, fabric: 'fibre', swing: 0.35 },
+        { kind: 'pelt', bone: PELVIS, top: 0.6, hang: 0.27, count: 150, color: 0xffffff, fabric: 'fur', swing: 0.25 },
         { kind: 'tail', bone: PELVIS, radius: 0.025, length: 0.2, lift: 0.04, color: WRAP_COLOR, fabric: 'stripe', swing: 1 },
         ...sleeves(TUNIC_COLOR, 0.044, 'weave'),
       ],
@@ -163,7 +165,7 @@ export function garmentSpec(sex: Sex): GarmentSpec {
     parts: [
       // Structured bodice.
       {
-        kind: 'body',
+        kind: 'body', folds: { n: 7, amp: 0.012, twist: 0.5 },
         bone: SPINE_02,
         depth: 0.85,
         color: GOMESI_COLOR,
@@ -180,7 +182,7 @@ export function garmentSpec(sex: Sex): GarmentSpec {
       },
       // Full floor-length skirt, swings with the hips.
       {
-        kind: 'skirt',
+        kind: 'skirt', folds: { n: 9, amp: 0.085, twist: 0.8 },
         bone: PELVIS,
         color: GOMESI_COLOR,
         fabric: 'weave',
@@ -198,7 +200,7 @@ export function garmentSpec(sex: Sex): GarmentSpec {
       },
       // Light hem trim.
       {
-        kind: 'trim',
+        kind: 'trim', folds: { n: 9, amp: 0.085, twist: 0.8 },
         bone: PELVIS,
         color: GOMESI_TRIM_COLOR,
         fabric: 'stripe',
@@ -224,8 +226,8 @@ export function garmentSpec(sex: Sex): GarmentSpec {
         ],
       },
       // Raffia skirt over the gomesi skirt, a shaggy pelt over the rear hips, and the tied sash ends at the front.
-      { kind: 'fringe', bone: PELVIS, top: 0.6, hang: 0.24, count: 96, color: 0xffffff, fabric: 'fibre', swing: 1 },
-      { kind: 'pelt', bone: PELVIS, top: 0.6, hang: 0.27, count: 150, color: 0xffffff, fabric: 'fur', swing: 0.6 },
+      { kind: 'fringe', bone: PELVIS, top: 0.6, hang: 0.24, count: 96, color: 0xffffff, fabric: 'fibre', swing: 0.35 },
+      { kind: 'pelt', bone: PELVIS, top: 0.6, hang: 0.27, count: 150, color: 0xffffff, fabric: 'fur', swing: 0.25 },
       { kind: 'tail', bone: PELVIS, radius: 0.03, length: 0.26, lift: 0.045, color: GOMESI_SASH_COLOR, fabric: 'stripe', swing: 1.3 },
       { kind: 'shoulderPuff', bone: arm('upperarm', 'l'), radius: 0.056, lift: 0.018, color: GOMESI_COLOR, fabric: 'weave' },
       { kind: 'shoulderPuff', bone: arm('upperarm', 'r'), radius: 0.056, lift: 0.018, color: GOMESI_COLOR, fabric: 'weave' },
@@ -249,6 +251,74 @@ function rngOf(seed: number): () => number {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
     return s / 4294967296;
   };
+}
+
+/** Waist height and hem height (fractions) the skirt-like parts hang between; the swing is measured along this. */
+export const SKIRT_TOP = 0.6;
+export const SKIRT_BOTTOM = 0.04;
+export const SKIRT_HANG = SKIRT_TOP - SKIRT_BOTTOM;
+
+/**
+ * A lathe with folds: the radius is modulated around the circle (two sine waves, spiralling with height), deeper toward the hem,
+ * so cloth hangs in soft pleats and not as a smooth cone. Indexed, so normals can be recomputed as it moves.
+ */
+export function foldedLathe(
+  profile: readonly { r: number; y: number }[],
+  folds: { n: number; amp: number; twist: number },
+  depth: number,
+  H: number,
+  hemWeight: number,
+  three: ThreeNs,
+) {
+  const { BufferGeometry, Float32BufferAttribute } = three;
+  const SEG = 36;
+  const RINGS = Math.max(14, profile.length * 2);
+  const y0 = profile[0].y;
+  const y1 = profile[profile.length - 1].y;
+  void y1;
+  const pos: number[] = [];
+  for (let k = 0; k <= RINGS; k++) {
+    const y = y0 + ((y1 - y0) * k) / RINGS;
+    const r = radiusAt(profile, y);
+    const down = Math.min(1, Math.max(0, (SKIRT_TOP - y) / SKIRT_HANG)); // 0 at the waist, 1 at the hem (same for skirt and trim)
+    const strength = 0.25 * (1 - hemWeight) + (0.15 + 0.85 * down) * hemWeight + 0.25 * down * (1 - hemWeight);
+    for (let j = 0; j < SEG; j++) {
+      const a = (j / SEG) * Math.PI * 2;
+      const wave = 0.7 * Math.sin(folds.n * a + folds.twist * down) + 0.3 * Math.sin(folds.n * 2.3 * a + 1.1 + folds.twist * 0.5 * down);
+      const rr = r * (1 + folds.amp * strength * wave) * H;
+      pos.push(Math.sin(a) * rr, y * H, Math.cos(a) * rr * depth);
+    }
+  }
+  const idx: number[] = [];
+  for (let k = 0; k < RINGS; k++) {
+    for (let j = 0; j < SEG; j++) {
+      const a = k * SEG + j;
+      const b = k * SEG + ((j + 1) % SEG);
+      const c = (k + 1) * SEG + j;
+      const d = (k + 1) * SEG + ((j + 1) % SEG);
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Swing data for a folded lathe: freedom grows from the waist down, so the hem moves most and the waist not at all. */
+export function swayOfLathe(pos: Float32Array, H: number, folds: { n: number; amp: number }) {
+  const n = pos.length / 3;
+  const w = new Float32Array(n);
+  const ph = new Float32Array(n);
+  const ang = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const y = pos[i * 3 + 1] / H;
+    w[i] = Math.min(1, Math.max(0, (SKIRT_TOP - y) / SKIRT_HANG)) * 0.7;
+    ang[i] = Math.atan2(pos[i * 3], pos[i * 3 + 2]);
+    ph[i] = (ang[i] / (Math.PI * 2) + 0.5) % 1;
+  }
+  return { w, ph, ang, foldN: folds.n, foldAmp: folds.amp * 0.5, normals: true };
 }
 
 export type GarmentMaterial = Material | ((color: number, part: GarmentPart) => Material);
@@ -291,14 +361,24 @@ export function buildGarment(
 
   const meshes: Mesh[] = [];
   const skirtProfile = spec.parts.find((q) => q.kind === 'skirt')?.profile ?? [];
-  const skirtR = (y: number) => radiusAt(skirtProfile, y);
+  const skirtFolds = spec.parts.find((q) => q.kind === 'skirt')?.folds;
+  // Skirt radius including the deepest fold, so strands and hair always sit outside the folds.
+  const skirtR = (y: number) => {
+    const down = Math.min(1, Math.max(0, (SKIRT_TOP - y) / SKIRT_HANG));
+    return radiusAt(skirtProfile, y) * (1 + (skirtFolds ? skirtFolds.amp * (0.15 + 0.85 * down) * 1.05 : 0));
+  };
   /** Builds a list of triangles with vertex colours from 	ri calls. */
   const makeTris = () => {
     const pos: number[] = [];
     const col: number[] = [];
+    const wts: number[] = [];
+    const phs: number[] = [];
     const c = new Color();
     return {
-      tri(a: number[], b: number[], d: number[], ca: number, cb: number, cd: number) {
+      /** wa, wb, wd say how freely each corner swings (0 fixed at the waist, 1 free tip); ph varies strands. */
+      tri(a: number[], b: number[], d: number[], ca: number, cb: number, cd: number, wa = 0, wb = 0, wd = 0, ph = 0) {
+        wts.push(wa, wb, wd);
+        phs.push(ph, ph, ph);
         for (const [p, hex] of [[a, ca], [b, cb], [d, cd]] as const) {
           pos.push(p[0] * H, p[1] * H, p[2] * H);
           c.setHex(hex);
@@ -310,6 +390,7 @@ export function buildGarment(
         g.setAttribute('position', new Float32BufferAttribute(pos, 3));
         g.setAttribute('color', new Float32BufferAttribute(col, 3));
         g.computeVertexNormals();
+        g.userData.sway = { w: Float32Array.from(wts), ph: Float32Array.from(phs) };
         return g;
       },
     };
@@ -346,9 +427,10 @@ export function buildGarment(
         const mid = red ? 0xc8322b : 0xe8b82a;
         const tip = red ? 0xd9473a : 0xf3d060;
         const tipSide = (rnd() - 0.5) * 0.012;
-        mk.tri(at(rR, yR, -w), at(rR, yR, w), at(rM, yM, -w * 0.8), root, root, mid);
-        mk.tri(at(rR, yR, w), at(rM, yM, w * 0.8), at(rM, yM, -w * 0.8), root, mid, mid);
-        mk.tri(at(rM, yM, -w * 0.8), at(rM, yM, w * 0.8), at(rT, yT, tipSide), mid, mid, tip);
+        const ph = rnd();
+        mk.tri(at(rR, yR, -w), at(rR, yR, w), at(rM, yM, -w * 0.8), root, root, mid, 0, 0, 0.55, ph);
+        mk.tri(at(rR, yR, w), at(rM, yM, w * 0.8), at(rM, yM, -w * 0.8), root, mid, mid, 0, 0.55, 0.55, ph);
+        mk.tri(at(rM, yM, -w * 0.8), at(rM, yM, w * 0.8), at(rT, yT, tipSide), mid, mid, tip, 0.55, 0.55, 1, ph);
       }
       geo = mk.geometry();
       desired.makeTranslation(bp.x, 0, bp.z);
@@ -374,8 +456,10 @@ export function buildGarment(
       };
       for (let i = 0; i < NT; i++) {
         for (let j = 0; j < NY; j++) {
-          mk.tri(pt(i, j), pt(i + 1, j), pt(i, j + 1), LEATHER, LEATHER, LEATHER);
-          mk.tri(pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1), LEATHER, LEATHER, LEATHER);
+          const w0 = (0.12 * j) / NY;
+          const w1 = (0.12 * (j + 1)) / NY;
+          mk.tri(pt(i, j), pt(i + 1, j), pt(i, j + 1), LEATHER, LEATHER, LEATHER, w0, w0, w1);
+          mk.tri(pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1), LEATHER, LEATHER, LEATHER, w0, w1, w1);
         }
       }
       const n = p.count ?? 140;
@@ -401,15 +485,23 @@ export function buildGarment(
         const rr: number[] = [Math.sin(a) * r0 + sx * w, y, Math.cos(a) * r0 + sz * w];
         const tip: number[] = [Math.sin(a + (rnd() - 0.5) * 0.08) * r1, y - len, Math.cos(a + (rnd() - 0.5) * 0.08) * r1];
         const tipCol = ((ccol & 0xfefefe) >> 1) | 0x101010; // slightly darker at the tip
-        mk.tri(l, rr, tip, ccol, ccol, tipCol);
+        mk.tri(l, rr, tip, ccol, ccol, tipCol, 0.35, 0.35, 1, rnd());
       }
       geo = mk.geometry();
       desired.makeTranslation(bp.x, 0, bp.z);
     } else 
     if (p.profile) {
-      const pts = p.profile.map((q) => new Vector2(q.r * H, q.y * H));
-      geo = new LatheGeometry(pts, 32);
-      geo.scale(1, 1, p.depth ?? 1);
+      if (p.folds) {
+        geo = foldedLathe(p.profile, p.folds, p.depth ?? 1, H, p.kind === 'body' ? 0 : 1, three);
+        if (p.swing) {
+          const pos = geo.getAttribute('position');
+          geo.userData.sway = swayOfLathe(pos.array as Float32Array, H, p.folds);
+        }
+      } else {
+        const pts = p.profile.map((q) => new Vector2(q.r * H, q.y * H));
+        geo = new LatheGeometry(pts, 32);
+        geo.scale(1, 1, p.depth ?? 1);
+      }
       desired.makeTranslation(bp.x, 0, bp.z);
     } else if (p.kind === 'tail') {
       // Flat strip hanging from the waist at the front (the character faces +z), pivot at its top.
@@ -441,6 +533,13 @@ export function buildGarment(
     mesh.name = `garment-${sex}-${p.kind}`;
     if (p.swing) mesh.userData.swing = p.swing;
     mesh.userData.H = H; // character height in model units (used by tests)
+    const sw = geo.userData.sway as { w: Float32Array; ph: Float32Array; ang?: Float32Array; foldN?: number; foldAmp?: number; normals?: boolean } | undefined;
+    if (sw) {
+      const attr = geo.getAttribute('position');
+      attr.setUsage(three.DynamicDrawUsage);
+      mesh.userData.sway = { base: Float32Array.from(attr.array as Float32Array), w: sw.w, ph: sw.ph, len: (p.hang ?? SKIRT_HANG) * H, H, ang: sw.ang, foldN: sw.foldN, foldAmp: sw.foldAmp };
+      if (sw.normals) mesh.userData.recomputeNormals = true;
+    }
     mesh.castShadow = false;
     mesh.receiveShadow = false;
     mesh.frustumCulled = false; // parented to animated bones
