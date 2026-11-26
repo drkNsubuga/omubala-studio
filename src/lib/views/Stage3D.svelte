@@ -105,6 +105,7 @@
           onRelease,
           transparent: true,
           onDancerFail: () => onDancerFail?.(),
+          onRefit: () => queueMicrotask(refreshLabels),
           onLayoutChange: (l) => {
             lastLayout = serialiseLayout(l);
             onLayoutChange?.(l);

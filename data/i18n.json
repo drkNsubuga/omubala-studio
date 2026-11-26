@@ -53,6 +53,8 @@
     "arrange.selected": "Selected instrument",
     "arrange.help": "Drag to move. Right-drag, twist with two fingers, or use the buttons to rotate. Drag the background to look around. Scroll to zoom.",
     "arrange.done": "Done",
+    "arrange.legend": "Layout",
+    "arrange.hint": "Move and turn instruments and dancers.",
     "arrange.banner": "Arrange mode: drag an instrument or dancer to move it",
     "arrange.pick": "Tap or click an instrument or dancer",
     "arrange.dancerMale": "Dancer (male)",

@@ -83,6 +83,8 @@ export interface StageOptions {
   transparent?: boolean;
   /** Called once when the dancers cannot be loaded or built; the instruments keep working. */
   onDancerFail?(): void;
+  /** Called after the camera frame changed (instruments or dancers moved or loaded), so overlays can follow. */
+  onRefit?(): void;
   /** Called after a committed move, rotation, orbit, zoom or reset (Requirement 22). */
   onLayoutChange?(layout: Layout): void;
 }
@@ -585,7 +587,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   }
 
   /** Tallest dancer plus a margin, so heads stay inside the frame. */
-  const DANCER_FRAME_HEIGHT = 1.8;
+  const DANCER_FRAME_HEIGHT = 1.6;
   let cameraFrame: CameraFrame | null = null;
 
   // ----- dancers -----
@@ -741,6 +743,11 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     renderer.shadowMap.needsUpdate = true;
     rebuildProxies();
     updateRing();
+  try {
+    opts.onRefit?.();
+  } catch {
+    /* overlay errors must not break the Stage */
+  }
   }
 
   function rebuildProxies(): void {

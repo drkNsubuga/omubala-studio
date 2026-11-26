@@ -124,15 +124,20 @@
       </fieldset>
 
       {#if arrange?.available}
-        <button
-          type="button"
-          class="arrange-row"
-          aria-pressed={arrange.on}
-          onclick={() => {
-            arrange.toggle();
-            void send('escape');
-          }}>{arrange.on ? L('arrange.done', 'Done arranging') : L('arrange.toggle', 'Arrange instruments and dancers')}</button
-        >
+        <fieldset>
+          <legend>{L('arrange.legend', 'Layout')}</legend>
+          <div class="seg">
+            <button
+              type="button"
+              aria-pressed={arrange.on}
+              onclick={() => {
+                arrange.toggle();
+                void send('escape');
+              }}>{arrange.on ? L('arrange.done', 'Done') : L('arrange.toggle', 'Arrange')}</button
+            >
+          </div>
+          <p class="hint">{L('arrange.hint', 'Move and turn instruments and dancers.')}</p>
+        </fieldset>
       {/if}
       <label class="row">
         <input
@@ -184,20 +189,6 @@
 <style>
   .drawer {
     position: relative;
-  }
-  .arrange-row {
-    min-height: 44px;
-    width: 100%;
-    padding: 0 0.7rem;
-    font: inherit;
-    color: var(--fg);
-    background: var(--bg-elev);
-    border: 1px solid var(--accent);
-    border-radius: 8px;
-    cursor: pointer;
-  }
-  .arrange-row[aria-pressed='true'] {
-    border-color: var(--accent-hit);
   }
   .gear {
     width: 44px;
@@ -255,6 +246,11 @@
     padding: 0;
     margin-bottom: 0.3rem;
     font-size: 0.8rem;
+    color: var(--fg-dim);
+  }
+  .hint {
+    margin: 0.3rem 0 0;
+    font-size: 0.75rem;
     color: var(--fg-dim);
   }
   .seg {
