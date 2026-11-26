@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 const XYLOPHONE_MIN_KEYS = 8;
 const XYLOPHONE_MAX_KEYS = 49;
-const PITCHED = ['xylophone', 'adungu', 'akogo', 'enkwanzi', 'ensaasi'];
+const PITCHED = ['xylophone', 'adungu', 'akogo', 'enkwanzi', 'ensaasi', 'endingidi'];
 const problems = [];
 const tbc = [];
 

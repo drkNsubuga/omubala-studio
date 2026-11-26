@@ -74,6 +74,18 @@
         { "freqHz": 3000, "name": "TBC" },
         { "freqHz": 4000, "name": "TBC" }
       ]
+    },
+    {
+      "instrumentId": "endingidi", "name": "TBC", "status": "TBC",
+      "note": "One bowed string; each key is a finger position along the neck. Pitches are placeholders (TBC).",
+      "keys": [
+        { "freqHz": 220.0, "name": "TBC" },
+        { "freqHz": 246.94, "name": "TBC" },
+        { "freqHz": 277.18, "name": "TBC" },
+        { "freqHz": 293.66, "name": "TBC" },
+        { "freqHz": 329.63, "name": "TBC" },
+        { "freqHz": 369.99, "name": "TBC" }
+      ]
     }
   ]
 }

@@ -15,7 +15,7 @@ describe('shipped lessons (Req 4.1, 4.2)', () => {
         return r.ok ? r.lesson.instrumentId : '';
       })
       .sort();
-    expect([...new Set(ids)]).toEqual(['adungu', 'akogo', 'drum', 'ensaasi', 'enkwanzi', 'flute', 'xylophone'].sort());
+    expect([...new Set(ids)]).toEqual(['adungu', 'akogo', 'drum', 'endingidi', 'ensaasi', 'enkwanzi', 'flute', 'xylophone'].sort());
   });
 
   it('all parse, are TBC, and reference existing targets', () => {

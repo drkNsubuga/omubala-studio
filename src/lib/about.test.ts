@@ -16,11 +16,11 @@ describe('aboutModel', () => {
     expect(aboutModel(about, tunings).consultant).toBeNull();
   });
 
-  it('lists all six Future_Instruments as text', () => {
+  it('lists all five Future_Instruments as text', () => {
     const m = aboutModel(about, tunings);
-    expect(m.futureInstruments).toHaveLength(6);
+    expect(m.futureInstruments).toHaveLength(5);
     expect(m.futureInstruments).toEqual([...FUTURE_INSTRUMENTS]);
-    for (const n of ['endongo', 'endingidi', 'ennanga', 'sekitulege', 'endege', 'agwara/amakondeere'])
+    for (const n of ['endongo', 'ennanga', 'sekitulege', 'endege', 'agwara/amakondeere'])
       expect(m.futureInstruments).toContain(n);
   });
 });

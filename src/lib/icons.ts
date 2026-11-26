@@ -27,6 +27,9 @@ export const ICONS: Readonly<Record<PickerId, string>> = Object.freeze({
   // Ensaasi: a round gourd on a short handle.
   ensaasi:
     'M12 7c-3.9 0-7 3-7 6.5S8.100 20 12 20s7-3 7-6.500S15.900 7 12 7zm-1-5h2v4h-2zm-.5 7.500h3v1.500h-3z',
+  // Endingidi: a small tube body with a long neck and one string.
+  endingidi:
+    'M14.5 2h1.5v13.200a3.500 3.500 0 1 1-1.500 0zM6 12h5a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z',
 });
 
 /** Hue (degrees) per instrument for the glow on its card. Decorative only. */
@@ -38,4 +41,5 @@ export const CARD_HUES: Readonly<Record<PickerId, number>> = Object.freeze({
   akogo: 335,
   enkwanzi: 55,
   ensaasi: 175,
+  endingidi: 15,
 });

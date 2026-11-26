@@ -1,0 +1,23 @@
+{
+  "id": "endingidi-basics",
+  "instrumentId": "endingidi",
+  "status": "TBC",
+  "events": [
+    {
+      "atMs": 0,
+      "targetId": "endingidi-1"
+    },
+    {
+      "atMs": 600,
+      "targetId": "endingidi-3"
+    },
+    {
+      "atMs": 1200,
+      "targetId": "endingidi-5"
+    },
+    {
+      "atMs": 1800,
+      "targetId": "endingidi-2"
+    }
+  ]
+}

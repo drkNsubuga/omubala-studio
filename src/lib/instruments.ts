@@ -8,7 +8,8 @@ export type ZoneKind =
   | 'string'
   | 'tine'
   | 'pipe'
-  | 'shaker';
+  | 'shaker'
+  | 'finger';
 
 export interface Target {
   id: string; // e.g. "drum-low-centre"
@@ -51,12 +52,12 @@ export const INSTRUMENT_DISPLAY_NAMES = {
   akogo: ['akogo'],
   enkwanzi: ['enkwanzi'],
   ensaasi: ['ensaasi'],
+  endingidi: ['endingidi'],
 } as const;
 
 // About screen list only; no Targets or Stage (Requirement 8.5).
 export const FUTURE_INSTRUMENTS: readonly string[] = [
   'endongo',
-  'endingidi',
   'ennanga',
   'sekitulege',
   'endege',
@@ -137,6 +138,8 @@ export function loadTargets(tuning: TuningEntry[]): LoadTargetsResult {
   raw.push(...pitched(byId.get('enkwanzi'), 'enkwanzi', 'pipe', 'pipe'));
   // Shakers carry a noise-band centre in freqHz, not a pitch.
   raw.push(...pitched(byId.get('ensaasi'), 'ensaasi', 'shaker', 'shaker'));
+  // One bowed string; each Target is a finger position along the neck.
+  raw.push(...pitched(byId.get('endingidi'), 'endingidi', 'finger', 'position'));
 
   return { targets: raw, errors };
 }

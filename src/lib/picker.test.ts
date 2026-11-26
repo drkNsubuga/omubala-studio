@@ -12,10 +12,10 @@ import {
 describe('picker', () => {
   const ok = loadTargets(tunings);
 
-  it('offers exactly the seven Core_Instruments and no Future_Instruments', () => {
+  it('offers exactly the eight Core_Instruments and no Future_Instruments', () => {
     const entries = pickerEntries(ok.targets, ok.errors);
     expect(entries.map((e) => e.id)).toEqual([...PICKER_IDS]);
-    expect(entries).toHaveLength(7);
+    expect(entries).toHaveLength(8);
     for (const f of FUTURE_INSTRUMENTS) {
       expect(entries.some((e) => e.id === (f as string))).toBe(false);
     }
@@ -45,7 +45,7 @@ describe('picker', () => {
     expect(toggleActive(['drums'], 'flute').set).toEqual(['drums', 'flute']);
   });
 
-  it('disables the xylophone with the error reason and keeps the other six enabled', () => {
+  it('disables the xylophone with the error reason and keeps the other seven enabled', () => {
     const bad: TuningEntry[] = tunings.map((e) =>
       e.instrumentId === 'xylophone' ? { ...e, keys: e.keys?.slice(0, 3) } : e,
     );
@@ -54,7 +54,7 @@ describe('picker', () => {
     const xylo = entries.find((e) => e.id === 'xylophone')!;
     expect(xylo.disabled).toBe(true);
     expect(xylo.reason).toBe(r.errors[0].reason);
-    expect(entries.filter((e) => !e.disabled)).toHaveLength(6);
+    expect(entries.filter((e) => !e.disabled)).toHaveLength(7);
     expect(targetsForPicker(r.targets, 'xylophone')).toEqual([]);
     expect(firstEnabled(entries)).toBe('drums');
   });

@@ -53,3 +53,6 @@ The tempo range (60 to 180 BPM), the bar choices (1, 2, 4), the click sound and 
 - **Ensaasi (shaker).** Three gourd shakers on handles. The sound is short band-passed noise bursts. The three band centres (2200, 3000, 4000 Hz) are synthesis choices, not tunings. Shape, number and sound are TBC.
 - **Lessons.** Each instrument now has a short basics lesson and a longer practice pattern: `drum-groove` (steady pulse, answer, phrase), `xylophone-interlock` and `enkwanzi-hocket` (two parts on alternating pulses, from the interlocking-playing idea in `notes.md`), `flute-phrase`, `adungu-ostinato`, `akogo-ostinato` and `ensaasi-pulse`.
 - **What this does not claim.** These patterns are practice exercises. They are not transcriptions of any tradition, and nobody has confirmed they match traditional rhythms or repertoire. A Ugandan musician or cultural institution must replace or confirm them before the app calls them traditional. Every file keeps `"status": "TBC"`.
+
+## Endingidi (TBC)
+One bowed string over a tube body. Each of the six playable positions on the neck is a finger position, and the note sounds while you hold it (a sawtooth wave through a low-pass filter with light vibrato). Pitches, body size and neck length are placeholders until a player or institution confirms them. It was moved from the future list to a playable instrument.

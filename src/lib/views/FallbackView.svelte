@@ -15,7 +15,7 @@
   let { targets, presentation, onPlay, onRelease, lit = {} }: Props = $props();
 
   // Held Targets (flute holes, enkwanzi pipes) sound until released (Req 1.5).
-  const isHeld = (t: Target) => t.zone === 'hole' || t.zone === 'pipe';
+  const isHeld = (t: Target) => t.zone === 'hole' || t.zone === 'pipe' || t.zone === 'finger';
 
   const groups = $derived.by(() => {
     const m = new Map<string, Target[]>();

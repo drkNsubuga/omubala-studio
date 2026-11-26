@@ -10,6 +10,7 @@ import { analyzeGroove, scheduleResponse, GROOVE_WINDOW_MS, type Groove, type Hi
 import { createHeldPipeVoice, ENKWANZI_PRESET, FLUTE_PRESET } from './synth/held-pipe';
 import { ADUNGU_PRESET, AKOGO_PRESET, createPluckVoice } from './synth/pluck';
 import { createSingerPool, createSingerVoice } from './synth/singers';
+import { createBowedVoice } from './synth/bowed';
 import { createShakerVoice } from './synth/shaker';
 import { createXylophoneVoice } from './synth/xylophone';
 import { VoicePool, type Voice } from './voice-pool';
@@ -68,6 +69,7 @@ export function createEngine(targets?: readonly Target[]): Engine {
   );
   const pool = new VoicePool();
   const held = new Map<string, Voice>();
+  let bowed: { hz: number; t: number } | null = null;
   const singerPool = createSingerPool();
   let singersOn = SINGERS_DEFAULT;
   let hitLog: Hit[] = [];
@@ -130,6 +132,15 @@ export function createEngine(targets?: readonly Target[]): Engine {
         return f === undefined ? null : createHeldPipeVoice(ctx, masterGain, t.id, f, FLUTE_PRESET, when);
       case 'enkwanzi':
         return f === undefined ? null : createHeldPipeVoice(ctx, masterGain, t.id, f, ENKWANZI_PRESET, when);
+      case 'endingidi':
+        if (f === undefined) return null;
+        {
+          // Slide in from the last bowed note when it was played within 1.5 s.
+          const at = when ?? ctx.currentTime;
+          const from = bowed && at - bowed.t < 1.5 ? bowed.hz : undefined;
+          bowed = { hz: f, t: at };
+          return createBowedVoice(ctx, masterGain, t.id, f, when, from);
+        }
       case 'ensaasi':
         return f === undefined ? null : createShakerVoice(ctx, masterGain, t.id, f, when);
       default:
@@ -171,7 +182,7 @@ export function createEngine(targets?: readonly Target[]): Engine {
         }, wait);
         deferred.add(h);
       } else recordHit(t);
-      if (t.instrumentId === 'flute' || t.instrumentId === 'enkwanzi') {
+      if (t.instrumentId === 'flute' || t.instrumentId === 'enkwanzi' || t.instrumentId === 'endingidi') {
         held.set(id, voice);
       }
       return voice;

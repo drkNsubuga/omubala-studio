@@ -9,10 +9,9 @@ Nothing here is built. No playable Stage exists for any Future_Instrument. All d
 | Instrument | Note (TBC) |
 |---|---|
 | endongo (entongoli) | Bowl lyre used in accompaniment and storytelling. |
-| endingidi | Bowed one-string tube fiddle, often used to echo or accompany the voice. |
 | ennanga (nanga) | Harp or zither-like instrument associated with Buganda. |
 | sekitulege | Stringed musical bow. |
-| ensaasi / endege | Gourd or shell shakers and ankle bells adding rhythmic texture to dances and ensembles. |
+| endege (ankle bells) | Ankle bells adding rhythmic texture to dances. The gourd shaker ensaasi is now playable. |
 | agwara / amakondeere | Horns and trumpets, including side-blown and ensemble horns where players interlock single notes to form melodies. |
 
 ## Stretch ideas

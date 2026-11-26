@@ -22,6 +22,7 @@ function makeNode(kind: string): FakeNode {
     stops: [],
     gain: param(),
     frequency: param(),
+    detune: param(),
     Q: param(),
     type: '',
     connect(dest: unknown) {
@@ -118,6 +119,16 @@ describe('engine scheduling', () => {
     const v = e.playTarget(sh.id);
     expect(v).not.toBeNull();
     expect(nodes.some((n) => n.kind === 'bufsrc' && n.starts.length > 0)).toBe(true);
+  });
+  it('an endingidi finger position makes a held voice that stops on release', async () => {
+    const e = await make();
+    const fp = targets.find((t) => t.instrumentId === 'endingidi')!;
+    expect(fp.zone).toBe('finger');
+    expect(e.playTarget(fp.id)).not.toBeNull();
+    expect(nodes.some((n) => n.kind === 'osc' && n.starts.length > 0)).toBe(true);
+    const before = nodes.flatMap((n) => n.stops).length;
+    e.releaseTarget(fp.id);
+    expect(nodes.flatMap((n) => n.stops).length).toBeGreaterThan(before);
   });
   it('a call without when behaves as before', async () => {
     const e = await make();

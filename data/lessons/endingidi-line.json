@@ -1,0 +1,66 @@
+{
+  "id": "endingidi-line",
+  "instrumentId": "endingidi",
+  "status": "TBC",
+  "title": "A slow line up and down the neck",
+  "bpm": 70,
+  "note": "One held finger position at a time, moving up the neck and back. Practice line (TBC).",
+  "events": [
+    {
+      "atMs": 0,
+      "targetId": "endingidi-1"
+    },
+    {
+      "atMs": 857,
+      "targetId": "endingidi-2"
+    },
+    {
+      "atMs": 1714,
+      "targetId": "endingidi-3"
+    },
+    {
+      "atMs": 2571,
+      "targetId": "endingidi-4"
+    },
+    {
+      "atMs": 3429,
+      "targetId": "endingidi-5"
+    },
+    {
+      "atMs": 4286,
+      "targetId": "endingidi-4"
+    },
+    {
+      "atMs": 5143,
+      "targetId": "endingidi-3"
+    },
+    {
+      "atMs": 6000,
+      "targetId": "endingidi-2"
+    },
+    {
+      "atMs": 6857,
+      "targetId": "endingidi-1"
+    },
+    {
+      "atMs": 8571,
+      "targetId": "endingidi-3"
+    },
+    {
+      "atMs": 10286,
+      "targetId": "endingidi-5"
+    },
+    {
+      "atMs": 11143,
+      "targetId": "endingidi-6"
+    },
+    {
+      "atMs": 12000,
+      "targetId": "endingidi-5"
+    },
+    {
+      "atMs": 12857,
+      "targetId": "endingidi-3"
+    }
+  ]
+}

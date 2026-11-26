@@ -25,9 +25,9 @@ const base: Settings = {
 
 describe('Instrument cards', () => {
   const cards = buildCards(pickerEntries([], []));
-  it('has exactly seven cards, one per Core_Instrument, with icon and label keys', () => {
+  it('has exactly eight cards, one per Core_Instrument, with icon and label keys', () => {
     expect(cards.map((c) => c.id)).toEqual([...PICKER_IDS]);
-    expect(cards).toHaveLength(7);
+    expect(cards).toHaveLength(8);
     for (const c of cards) {
       expect(c.icon).toBe(ICONS[c.id]);
       expect(c.icon.length).toBeGreaterThan(10);
@@ -37,7 +37,7 @@ describe('Instrument cards', () => {
   });
   it('has no card for a Future_Instrument', () => {
     const ids = cards.map((c) => c.id as string);
-    for (const f of ['endongo', 'endingidi', 'ennanga', 'sekitulege', 'endege', 'agwara']) {
+    for (const f of ['endongo', 'ennanga', 'sekitulege', 'endege', 'agwara']) {
       expect(ids).not.toContain(f);
     }
   });
@@ -119,7 +119,7 @@ describe('Chip picker (compact)', () => {
     expect(chipBlock).toContain('{#each cards as c');
     expect(chipBlock).toContain('TBC');
     expect(chipBlock).not.toContain('subtitleKey');
-    expect(buildCards(pickerEntries([], []))).toHaveLength(7);
+    expect(buildCards(pickerEntries([], []))).toHaveLength(8);
   });
   it('hides the note line while it is empty', () => {
     expect(noteText(buildCards(pickerEntries([], [])).map((c) => ({ ...c, disabled: false, reason: undefined })), '', '')).toBe('');

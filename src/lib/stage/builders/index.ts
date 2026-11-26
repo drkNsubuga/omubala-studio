@@ -3,12 +3,13 @@ import type { Target } from '../../instruments';
 import { buildAdungu } from './adungu';
 import { buildAkogo } from './akogo';
 import { buildDrums } from './drum';
+import { buildEndingidi } from './endingidi';
 import { buildEnkwanzi } from './enkwanzi';
 import { buildEnsaasi } from './ensaasi';
 import { buildFlute } from './flute';
 import { buildXylophone } from './xylophone';
 
-export { buildAdungu, buildAkogo, buildDrums, buildEnkwanzi, buildEnsaasi, buildFlute, buildXylophone };
+export { buildAdungu, buildAkogo, buildDrums, buildEndingidi, buildEnkwanzi, buildEnsaasi, buildFlute, buildXylophone };
 
 /**
  * Builds the Group for one picker entry. `pickerId` is `drums`, `xylophone`, `flute`,
@@ -28,6 +29,8 @@ export function buildInstrument(pickerId: string, targets: readonly Target[]): G
       return buildAkogo(targets);
     case 'enkwanzi':
       return buildEnkwanzi(targets);
+    case 'endingidi':
+      return buildEndingidi(targets);
     case 'ensaasi':
       return buildEnsaasi(targets);
     default:

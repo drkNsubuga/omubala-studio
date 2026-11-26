@@ -33,7 +33,14 @@
 
   // Metronome beat and lead-in before the first event (lesson clock t = 0).
   const DEFAULT_BEAT_MS = 500;
-  const LEAD_IN_MS = 2000;
+  const LEAD_IN_MS = 3000;
+  // Practice speed: 1 is the lesson's own tempo. Slow is the default so a learner can follow.
+  const SPEEDS = [
+    { value: 0.4, label: 'Very slow' },
+    { value: 0.6, label: 'Slow' },
+    { value: 1, label: 'Normal' },
+  ];
+  let speed = $state(0.4);
   const PULSE_MS = 120;
 
   // ---- Lesson loading (Req 4.1, 4.6) ----
@@ -79,6 +86,7 @@
   // ---- Session state ----
   let activeId = $state<string | null>(null);
   let phase = $state<'idle' | 'running' | 'finished'>('idle');
+  let playSpeed = $state(1); // speed of the running lesson
   let nowT = $state(0); // lesson clock in ms (negative during lead-in)
   let gradeCount = $state(0);
   let lastFeedback = $state('');
@@ -101,7 +109,7 @@
     }
     return null;
   });
-  const BEAT_MS = $derived(active?.bpm ? 60000 / active.bpm : DEFAULT_BEAT_MS);
+  const BEAT_MS = $derived(active?.bpm ? 60000 / (active.bpm * playSpeed) : DEFAULT_BEAT_MS / playSpeed);
   const beatPulse = $derived(
     phase === 'running' && ((nowT % BEAT_MS) + BEAT_MS) % BEAT_MS < PULSE_MS,
   );
@@ -137,8 +145,10 @@
   function start(lesson: Lesson): void {
     stopLoop();
     activeId = lesson.id;
-    scheduler = createScheduler(lesson);
-    sortedEvents = [...lesson.events].sort((a, b) => a.atMs - b.atMs);
+    playSpeed = speed;
+    const slowed = { ...lesson, events: lesson.events.map((e) => ({ ...e, atMs: Math.round(e.atMs / playSpeed) })) };
+    scheduler = createScheduler(slowed);
+    sortedEvents = [...slowed.events].sort((a, b) => a.atMs - b.atMs);
     usedEvents = new Set();
     summary = null;
     gradeCount = 0;
@@ -228,6 +238,12 @@
   {/if}
 
   {#if !active}
+    <div class="speed" role="group" aria-label="Practice speed">
+      <span class="dim">Practice speed</span>
+      {#each SPEEDS as s (s.value)}
+        <button type="button" class="btn" aria-pressed={speed === s.value} onclick={() => (speed = s.value)}>{s.label}</button>
+      {/each}
+    </div>
     <ul class="lessons">
       {#each entries as { lesson, reason } (lesson.id)}
         <li class="lesson-card">
@@ -303,6 +319,8 @@
 <style>
   .learn { padding: 1rem; display: grid; gap: 0.75rem; }
   .errors { color: #ff9b9b; margin: 0; padding-left: 1.2rem; }
+  .speed { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+  .speed .btn[aria-pressed='true'] { border-color: var(--accent-hit); background: rgba(255, 200, 87, 0.15); }
   .lessons { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
   .lesson-card {
     display: flex; justify-content: space-between; align-items: center; gap: 1rem;
