@@ -28,8 +28,13 @@ export interface Engine {
   onStateChange(cb: (s: AudioCtxState) => void): () => void;
   /** Call on the first user gesture. */
   resume(): Promise<void>;
-  playTarget(id: string, pos?: HitPosition): Voice | null;
-  releaseTarget(id: string): void;
+  /** `when` is in AudioContext seconds; later than now schedules the sound. */
+  playTarget(id: string, pos?: HitPosition, when?: number): Voice | null;
+  releaseTarget(id: string, when?: number): void;
+  /** 20 ms click blip on a separate output that the Recorder does not capture. */
+  playClick(accent: boolean, when?: number): void;
+  /** Clears deferred hit-log timers of scheduled hits. */
+  cancelScheduled(): void;
   /** Groove of the last 4 s of played Targets (for the Ghost_Dancer). */
   getGroove(nowMs: number): Groove;
   /** Ms since the last played Target, or Infinity when none is in the log. */
@@ -71,6 +76,10 @@ export function createEngine(targets?: readonly Target[]): Engine {
     responseTimer = undefined;
   };
   const nowMs = () => performance.now();
+  const clickGain = ctx.createGain();
+  clickGain.gain.value = 0.5;
+  clickGain.connect(ctx.destination);
+  const deferred = new Set<ReturnType<typeof setTimeout>>();
 
   function recordHit(t: Target) {
     const now = nowMs();
@@ -101,25 +110,25 @@ export function createEngine(targets?: readonly Target[]): Engine {
     setState(ctx.state === 'running' ? 'running' : nextAudioState(state, 'suspend'));
   });
 
-  function makeVoice(t: Target): Voice | null {
+  function makeVoice(t: Target, when?: number): Voice | null {
     const f = t.freqHz;
     if (t.instrumentId.startsWith('drum-')) {
       // Unknown or rejected drum: play nothing.
       const dp = drumParams.get(t.instrumentId);
       if (!dp) return null;
-      return createDrumVoice(ctx, masterGain, t.id, dp, t.zone === 'edge' ? 'edge' : 'centre');
+      return createDrumVoice(ctx, masterGain, t.id, dp, t.zone === 'edge' ? 'edge' : 'centre', 1, when);
     }
     switch (t.instrumentId) {
       case 'xylophone':
-        return f === undefined ? null : createXylophoneVoice(ctx, masterGain, t.id, f);
+        return f === undefined ? null : createXylophoneVoice(ctx, masterGain, t.id, f, when);
       case 'adungu':
-        return f === undefined ? null : createPluckVoice(ctx, masterGain, t.id, f, ADUNGU_PRESET);
+        return f === undefined ? null : createPluckVoice(ctx, masterGain, t.id, f, ADUNGU_PRESET, when);
       case 'akogo':
-        return f === undefined ? null : createPluckVoice(ctx, masterGain, t.id, f, AKOGO_PRESET);
+        return f === undefined ? null : createPluckVoice(ctx, masterGain, t.id, f, AKOGO_PRESET, when);
       case 'flute':
-        return f === undefined ? null : createHeldPipeVoice(ctx, masterGain, t.id, f, FLUTE_PRESET);
+        return f === undefined ? null : createHeldPipeVoice(ctx, masterGain, t.id, f, FLUTE_PRESET, when);
       case 'enkwanzi':
-        return f === undefined ? null : createHeldPipeVoice(ctx, masterGain, t.id, f, ENKWANZI_PRESET);
+        return f === undefined ? null : createHeldPipeVoice(ctx, masterGain, t.id, f, ENKWANZI_PRESET, when);
       default:
         return null;
     }
@@ -139,7 +148,7 @@ export function createEngine(targets?: readonly Target[]): Engine {
       if (ctx.state !== 'running') await ctx.resume();
       setState(nextAudioState(state, 'gesture'));
     },
-    playTarget(id, _pos) {
+    playTarget(id, _pos, when) {
       const t = byId.get(id);
       if (!t) return null;
       const isDrum = t.instrumentId.startsWith('drum-');
@@ -150,21 +159,43 @@ export function createEngine(targets?: readonly Target[]): Engine {
         pool.release(prev);
         held.delete(id);
       }
-      const voice = pool.trigger(id, () => makeVoice(t) as Voice);
-      recordHit(t);
+      const voice = pool.trigger(id, () => makeVoice(t, when) as Voice);
+      const wait = when === undefined ? 0 : (when - ctx.currentTime) * 1000;
+      if (wait > 1) {
+        const h = setTimeout(() => {
+          deferred.delete(h);
+          recordHit(t);
+        }, wait);
+        deferred.add(h);
+      } else recordHit(t);
       if (t.instrumentId === 'flute' || t.instrumentId === 'enkwanzi') {
         held.set(id, voice);
       }
       return voice;
     },
-    releaseTarget(id) {
+    releaseTarget(id, when) {
       const v = held.get(id);
       if (!v) return;
       held.delete(id);
-      pool.release(v);
+      pool.release(v, undefined, when);
+    },
+    playClick(accent, when) {
+      const t = when ?? ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.frequency.value = accent ? 1500 : 1000;
+      g.gain.setValueAtTime(0.6, t);
+      g.gain.linearRampToValueAtTime(0, t + 0.02);
+      osc.connect(g).connect(clickGain);
+      osc.start(t);
+      osc.stop(t + 0.03);
+    },
+    cancelScheduled() {
+      deferred.forEach((h) => clearTimeout(h));
+      deferred.clear();
     },
     getGroove: (n) => analyzeGroove(hitLog, n),
-    msSinceLastHit: (n) => (hitLog.length ? n - hitLog[hitLog.length - 1].t : Infinity),
+    msSinceLastHit: (n) => (hitLog.length ? Math.max(0, n - hitLog[hitLog.length - 1].t) : Infinity),
     setSingers(on) {
       singersOn = on;
       if (!on) cancelResponse();

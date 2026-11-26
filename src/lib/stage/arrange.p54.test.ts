@@ -35,7 +35,9 @@ describe('Property 54', () => {
       { numRuns: 100 },
     );
     fc.assert(
-      fc.property(inRange, (v) => expect(orbitClamp(v)).toEqual(v)),
+      fc.property(inRange, (v) => {
+        expect(orbitClamp(v)).toEqual(v);
+      }),
       { numRuns: 100 },
     );
   });

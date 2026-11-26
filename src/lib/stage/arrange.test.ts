@@ -51,10 +51,10 @@ describe('gestureDelta', () => {
 
 describe('resolvePlacements', () => {
   it('uses a saved entry and the default slot otherwise', () => {
-    const layout: Layout = { ...DEFAULT_LAYOUT, items: { drums: { x: 1.5, z: 0.5, rotY: 30 } } };
+    const layout: Layout = { ...DEFAULT_LAYOUT, items: { drums: { x: -1.6, z: 0.5, rotY: 30 } } };
     const out = resolvePlacements(['drums', 'flute'], layout, 1.6);
     const slots = layoutSlots(2, 1.6);
-    expect(out[0]).toEqual({ x: 1.5, z: 0.5, rotY: 30 });
+    expect(out[0]).toEqual({ x: -1.6, z: 0.5, rotY: 30 });
     expect(out[1].x).toBeCloseTo(slots[1].x, 9);
     expect(out[1].z).toBeCloseTo(slots[1].z, 9);
     expect(defaultPlacements(['drums', 'flute'], 1.6)[1]).toEqual({ x: slots[1].x, z: slots[1].z, rotY: 0 });

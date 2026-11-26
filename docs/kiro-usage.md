@@ -215,3 +215,11 @@ The new hook `.kiro/hooks/devpost-submission-sync.json` fired during the build.
 - The Stage with dancers has not been run in a browser yet.
 - The hooks folder now holds six hooks.
 - Garment shapes, and the names kanzu and gomesi, are TBC pending cultural review.
+
+## Iteration 4 and 5 (arrange, takes, loops)
+- **Spec.** Requirements 22 to 25, design sections for Arrange mode and for Takes, transport and loop composer, tasks 37 to 55. Properties 49 to 76 cover layout, arrange, adungu strings, takes, transport, looper, scheduler, replay sink and the Loop_Set store.
+- **Decisions the design records.** Replay re-synthesises recorded note events instead of playing the audio blob (so the instruments light up). Share and Download use the captured blob. Click track goes through its own gain node outside the master output, so exports have no click. Tempo and bars lock once layers exist. Space toggles Play and Pause. A Take auto-activates up to three of its instruments and restores the earlier set afterwards.
+- **Bugs found while building.** `settle` in `arrange.ts` failed property 50 on edge cases (a push epsilon of 1e-9 was too small, a denormal angle was changed by normalising). A property test returned an expectation object instead of a boolean. A new layer missed the first 100 ms of the next loop pass because the scheduler had already looked ahead; the session now fires the new layer's events in that span directly.
+- **Parallel sub-agents.** Several parallel dispatches returned empty without writing files, so later tasks were done in one session, one task at a time.
+- **Status.** 105 test files, 308 tests passing. Arrange mode, Takes and loops have not been tried in a browser or on a phone yet.
+- **Not used.** No new MCP server or power was added in this iteration.

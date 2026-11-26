@@ -250,7 +250,7 @@ Conventions:
     - `netlify.toml` with build command, publish dir `dist`, and SPA fallback
     - _Requirements: 6.1_
 
-- [ ] 13. Docs deliverables
+- [x] 13. Docs deliverables
   - [x] 13.1 Devpost submission text in `docs/devpost-submission.md`
     - Replaces `docs/devpost-submission-draft.md`. Include project summary, Resurrection category, what it does, how it was built, challenges, what is TBC, repo and live URL placeholders. Use Devpost MCP `get_submission_requirements` to match required fields.
     - _Requirements: 8.4, 9.5_
@@ -698,63 +698,63 @@ Conventions for this iteration:
 - The Devpost sync hook keeps `docs/devpost-submission.md` current; no task edits that file.
 - Every new control needs an accessible label from `data/i18n.json` and a 44 px touch area.
 
-- [ ] 37. Layout and arrange logic (owner of `src/lib/stage/layout.ts`, `src/lib/stage/arrange.ts`, `src/lib/ui/viewport.ts`, and their tests)
-  - [ ] 37.1 Amend `src/lib/stage/layout.ts`
+- [x] 37. Layout and arrange logic (owner of `src/lib/stage/layout.ts`, `src/lib/stage/arrange.ts`, `src/lib/ui/viewport.ts`, and their tests)
+  - [x] 37.1 Amend `src/lib/stage/layout.ts`
     - Add `BASE_DEPTH = 0.5`, `ROW_PITCH_Z = 0.6`, `STAGGER_X = 0.15`, `DEFAULT_ASPECT = 1.6`, `SIZE_FLOOR` (portrait 1, 0.6, 0.5; landscape 1, 0.45, 0.27); `Slot` gains `rotY` (0) and `footprintDepth`; `layoutSlots(count, aspect = DEFAULT_ASPECT)` returns the Iteration 3 row for `aspect >= 1` and a front-to-back column with alternating `STAGGER_X` for `aspect < 1`; non-finite or non-positive aspect uses `DEFAULT_ASPECT`
     - Keep existing callers compiling (`layoutSlots(count)` still works)
     - _Requirements: 12.3, 12.6, 20.1, 20.3_
-  - [ ] 37.2 Create `src/lib/stage/arrange.ts`
+  - [x] 37.2 Create `src/lib/stage/arrange.ts`
     - Types `Placement`, `CameraView`, `Layout`; constants `ARENA`, `MIN_GAP`, `ROTATE_STEP`, `MOVE_STEP`, `YAW_MAX`, `PITCH_MIN`, `PITCH_MAX`, `ZOOM_MIN`, `ZOOM_MAX`, `DEFAULT_VIEW`, `DEFAULT_LAYOUT`
     - Functions `footprintHalf`, `normaliseDeg`, `clampToPlatform`, `separate`, `settle`, `applyTwist`, `snapRotation`, `orbitClamp`, `orbitPosition`, `gestureDelta`, `defaultPlacements`, `resolvePlacements`, `parseLayout`, `serialiseLayout`, `arrangeKeyAction`, `nextSelection` exactly as in the design; no three.js import; `parseLayout` and `settle` never throw
     - _Requirements: 20.4, 22.4, 22.5, 22.6, 22.9, 22.12, 22.13, 22.14, 22.15_
-  - [ ] 37.3 Create `src/lib/ui/viewport.ts` and `src/lib/ui/viewport.test.ts`
+  - [x] 37.3 Create `src/lib/ui/viewport.ts` and `src/lib/ui/viewport.test.ts`
     - `COMPACT_MAX_WIDTH = 700`, `isCompact(widthPx)` (NaN and negative give false), `watchCompact(onChange)` over `matchMedia('(max-width: 699.98px)')` reporting the initial value, subscribing to `change`, returning an unsubscribe, and reporting `false` once when `matchMedia` is missing
     - Unit tests: `isCompact` at 699, 700, 699.9, `NaN`; `watchCompact` initial value and a mocked `change` event
     - _Requirements: 19.1, 19.8_
-  - [ ] 37.4 Update `src/lib/stage/layout.p35.test.ts` for the twice-amended Property 35
+  - [x] 37.4 Update `src/lib/stage/layout.p35.test.ts` for the twice-amended Property 35
     - **Property 35: Layout slots never overlap (amended twice)**
     - Generate `count` 1..3 and aspect from 0.2 to 4 or omitted; assert count, scale 1, and the x or z separation rule; assert the `z` pitch `ROW_PITCH_Z` for aspect below 1
     - **Validates: Requirements 12.3, 12.6, 17.3, 20.1, 20.3**
-  - [ ] 37.5 Write property test in `src/lib/stage/layout.p57.test.ts`
+  - [x] 37.5 Write property test in `src/lib/stage/layout.p57.test.ts`
     - **Property 57: Instruments keep at least the Size_Floor of their alone width**
     - Use the model boxes of the design with `fitCameraToBox` and `projectToNdc` from `frame.ts`; also assert `SIZE_FLOOR` values are not below the design table
     - **Validates: Requirements 20.2**
-  - [ ] 37.6 Write property test in `src/lib/stage/arrange.p49.test.ts`
+  - [x] 37.6 Write property test in `src/lib/stage/arrange.p49.test.ts`
     - **Property 49: clampToPlatform keeps the footprint inside the Arrange_Area**
     - **Validates: Requirements 22.4, 22.14**
-  - [ ] 37.7 Write property test in `src/lib/stage/arrange.p50.test.ts`
+  - [x] 37.7 Write property test in `src/lib/stage/arrange.p50.test.ts`
     - **Property 50: settle keeps instruments apart and inside the area**
     - **Validates: Requirements 22.4, 22.12**
-  - [ ] 37.8 Write property test in `src/lib/stage/arrange.p51.test.ts`
+  - [x] 37.8 Write property test in `src/lib/stage/arrange.p51.test.ts`
     - **Property 51: separate is idempotent and leaves separated input alone**
     - **Validates: Requirements 22.4**
-  - [ ] 37.9 Write property test in `src/lib/stage/arrange.p52.test.ts`
+  - [x] 37.9 Write property test in `src/lib/stage/arrange.p52.test.ts`
     - **Property 52: snapRotation returns multiples of the step**
     - **Validates: Requirements 22.6, 22.7**
-  - [ ] 37.10 Write property test in `src/lib/stage/arrange.p53.test.ts`
+  - [x] 37.10 Write property test in `src/lib/stage/arrange.p53.test.ts`
     - **Property 53: applyTwist adds the angle modulo a full turn**
     - **Validates: Requirements 22.6**
-  - [ ] 37.11 Write property test in `src/lib/stage/arrange.p54.test.ts`
+  - [x] 37.11 Write property test in `src/lib/stage/arrange.p54.test.ts`
     - **Property 54: orbitClamp bounds the view and orbitPosition respects the zoom**
     - **Validates: Requirements 22.5, 17.1**
-  - [ ] 37.12 Write property test in `src/lib/stage/arrange.p55.test.ts`
+  - [x] 37.12 Write property test in `src/lib/stage/arrange.p55.test.ts`
     - **Property 55: Layout round trip**
     - **Validates: Requirements 22.13, 22.15**
-  - [ ] 37.13 Write property test in `src/lib/stage/arrange.p56.test.ts`
+  - [x] 37.13 Write property test in `src/lib/stage/arrange.p56.test.ts`
     - **Property 56: parseLayout falls back to defaults per field and never throws**
     - **Validates: Requirements 22.14**
-  - [ ] 37.14 Write unit tests in `src/lib/stage/arrange.test.ts`
+  - [x] 37.14 Write unit tests in `src/lib/stage/arrange.test.ts`
     - `arrangeKeyAction` maps arrows, `BracketLeft`/`BracketRight`, Tab, Shift+Tab, Escape, and returns `null` otherwise; `nextSelection` returns `'leave'` after the last and before the first; `gestureDelta` gives 90 degrees for a quarter turn and scale 2 for doubled distance and scale 1 for zero distance; `resolvePlacements` uses a saved entry and a default slot otherwise
     - _Requirements: 22.6, 22.9, 22.15_
 
-- [ ] 38. Settings layout field (owner of `src/lib/settings.ts` and its tests)
-  - [ ] 38.1 Add `layout` to `src/lib/settings.ts`
+- [x] 38. Settings layout field (owner of `src/lib/settings.ts` and its tests)
+  - [x] 38.1 Add `layout` to `src/lib/settings.ts`
     - `Settings.layout: Layout`, `DEFAULT_SETTINGS.layout = DEFAULT_LAYOUT`, `parseSettings` calls `parseLayout(obj.layout)`; key stays `omuziki.settings.v1`; nothing else changes
     - _Requirements: 22.13, 22.14_
-  - [ ] 38.2 Update `src/lib/settings.test.ts`
+  - [x] 38.2 Update `src/lib/settings.test.ts`
     - A record without `layout` keeps every other valid field and gets the default layout; a saved layout survives `saveSettings` then `loadSettings` with a fake storage; an out-of-range stored position is clamped
     - _Requirements: 22.13, 22.14_
-  - [ ] 38.3 Update `src/lib/settings.p39.test.ts` for amended Property 39
+  - [x] 38.3 Update `src/lib/settings.p39.test.ts` for amended Property 39
     - **Property 39: Settings round-trip and fall back to defaults (amended)**
     - Add a `Layout` generator (in-range values) to the `Settings` generator
     - **Validates: Requirements 15.3, 15.5, 22.13, 22.14**
@@ -777,72 +777,245 @@ Conventions for this iteration:
     - Fix any assertion that assumed box strings; add: the adungu builder returns one playable mesh per string Target with a `TubeGeometry` neck and no `BoxGeometry` string, each string has `userData.vibrate`, and the string radius times the group's inner scale lies in `[0.004, 0.006]`
     - _Requirements: 21.1, 21.3, 21.4_
 
-- [ ] 40. Stage scene (owner of `src/lib/stage/scene.ts` and `src/lib/stage/stage-scene.test.ts`)
-  - [ ] 40.1 Placements, orbit camera, and layout API in `scene.ts`
+- [x] 40. Stage scene (owner of `src/lib/stage/scene.ts` and `src/lib/stage/stage-scene.test.ts`)
+  - [x] 40.1 Placements, orbit camera, and layout API in `scene.ts`
     - `setInstruments` tags each group `userData.pickerId`, uses `resolvePlacements(ids, layout, aspect)` for position and `rotY`, and `resize` recomputes only the unsaved placements; `refit()` frames the arranged box then positions the camera with `orbitPosition` and the current view; add `StageOptions.onLayoutChange`, `setLayout`, `resetLayout`, `selected`; `setLayout` does not call `onLayoutChange`; `resetLayout` restores `DEFAULT_LAYOUT` and calls it; dancers re-placed on commit
     - _Requirements: 17.1, 17.2, 20.4, 20.5, 22.8, 22.11, 22.15, 22.18, 14.9_
-  - [ ] 40.2 Arrange input in `scene.ts`
+  - [x] 40.2 Arrange input in `scene.ts`
     - `setArrangeMode(on)` (skips the PointerRouter, releases held Targets, shows a selection ring); one-pointer drag on an instrument moves it through `settle` (apply only when not `null`) with the grab offset on the floor plane; drag on empty space orbits (`orbitClamp`); two pointers feed `gestureDelta` to `applyTwist` for the selected instrument and to the zoom; wheel zooms; pointer up commits (snap rotation after a twist, `refit()`, `onLayoutChange`); orbit and zoom end call `onLayoutChange` without a refit; `rotateSelected`, `moveSelected`, `selectNext`; no easing under reduced motion
     - _Requirements: 14.4, 14.5, 22.2, 22.3, 22.4, 22.5, 22.6, 22.9, 22.10, 22.11, 22.12, 22.16_
-  - [ ] 40.3 String vibration in `scene.ts`
+  - [x] 40.3 String vibration in `scene.ts`
     - On a string Target hit with no reduced motion, start a vibration (`userData.vibrate` per frame until `STRING_VIB_MS`, then a final rest call); keep the render loop running while any vibration is active; drop a vibration whose callback throws
     - _Requirements: 21.5, 21.6_
-  - [ ] 40.4 Update `src/lib/stage/stage-scene.test.ts`
+  - [x] 40.4 Update `src/lib/stage/stage-scene.test.ts`
     - With the mocked renderer: a pointer on an instrument while arranging plays nothing and moves it, a drag on empty space changes only the camera view, entering Arrange releases a held Target, a committed move calls `onLayoutChange` once and refits, `resetLayout` restores defaults, a move that `settle` rejects keeps the old placement, a string hit starts a vibration and under reduced motion does not, `setLayout` does not call `onLayoutChange`
     - _Requirements: 21.5, 21.6, 22.2, 22.4, 22.5, 22.8, 22.11, 22.12_
 
-- [ ] 41. Interface (owner of `data/i18n.json`, `src/lib/views/InstrumentPicker.svelte`, `RecordBar.svelte`, `Stage3D.svelte`, `src/lib/views/views.test.ts`, `src/App.svelte`, `src/app.css`)
+- [x] 41. Interface (owner of `data/i18n.json`, `src/lib/views/InstrumentPicker.svelte`, `RecordBar.svelte`, `Stage3D.svelte`, `src/lib/views/views.test.ts`, `src/App.svelte`, `src/app.css`)
   - [x] 41.1 Add strings to `data/i18n.json`
     - `en` and `lg` (Luganda marked TBC) keys for: Arrange toggle, Reset layout, rotate left, rotate right, Selected instrument announcement, Arrange help, and the chip strip label; keep `i18n.p17` passing
     - _Requirements: 22.1, 22.7, 22.8, 22.10, 19.3_
-  - [ ] 41.2 Chips in `src/lib/views/InstrumentPicker.svelte`
+  - [x] 41.2 Chips in `src/lib/views/InstrumentPicker.svelte`
     - New `compact` prop: when true render the horizontal chip strip (icon, short name, TBC abbr, no subtitle, 44 px minimum, scroll-snap) and one `role="status"` note line below that takes no height while empty; the wide card grid is unchanged
     - _Requirements: 19.3, 19.6, 19.7, 17.6, 17.8_
-  - [ ] 41.3 Compact record bar in `src/lib/views/RecordBar.svelte`
+  - [x] 41.3 Compact record bar in `src/lib/views/RecordBar.svelte`
     - Four buttons in one non-wrapping row from 320 px, safe-area bottom padding, one-line ellipsised status with the full text in the live region
     - _Requirements: 19.5_
-  - [ ] 41.4 Arrange toolbar in `src/lib/views/Stage3D.svelte`
+  - [x] 41.4 Arrange toolbar in `src/lib/views/Stage3D.svelte`
     - Props `arranging` (`$bindable`), `layout`, `onLayoutChange`; Arrange toggle, rotate left and right, Reset layout (44 px, labelled, overlay at the bottom of the Stage, no layout height), polite live region for the selected instrument; Stage region `role="group"` with `tabindex="0"` and a `keydown` handler using `arrangeKeyAction` and `selectNext`; forward to `setArrangeMode`, `setLayout`, `rotateSelected`, `moveSelected`, `resetLayout`; hidden Target buttons and Key_Labels ignore play while arranging
     - _Requirements: 22.1, 22.2, 22.7, 22.8, 22.9, 22.10, 22.16_
-  - [ ] 41.5 Update `src/lib/views/views.test.ts`
+  - [x] 41.5 Update `src/lib/views/views.test.ts`
     - Chip picker renders six chips of at least 44 by 44 px with TBC marks and no English subtitle; the wide picker keeps the 72 px cards; the picker note line is hidden while empty; the Arrange toggle has `aria-pressed` and a label, the rotate and Reset buttons appear only while arranging and are at least 44 px, Escape turns Arrange off, Tab after the last instrument does not call `preventDefault`
     - _Requirements: 19.3, 19.7, 22.1, 22.7, 22.8, 22.9_
-  - [ ] 41.6 Compact layout in `src/App.svelte` and `src/app.css`
+  - [x] 41.6 Compact layout in `src/App.svelte` and `src/app.css`
     - `compact` rune from `watchCompact`; class `compact` on `.app`; in Play mode and compact: `height: 100dvh; overflow: hidden`, column of header row, picker strip, Stage (`flex: 1 1 0; min-height: 0`), sticky record bar with safe-area padding; remove the Stage `min-height` rules for the compact case only; header row holds the title (shrinks, hidden below 360 px), Play, Learn, About, and the settings gear without wrapping; Learn and About keep page scroll; pass `compact` to the picker
     - _Requirements: 19.1, 19.2, 19.4, 19.5, 19.8, 19.9_
-  - [ ] 41.7 Arrange wiring in `src/App.svelte`
+  - [x] 41.7 Arrange wiring in `src/App.svelte`
     - `arranging` rune bound to `Stage3D`; pass `settings.layout` and an `onLayoutChange` that writes `settings.layout`; the key router's `resolve` returns `undefined` and `learnPress` is not used while arranging; `router.releaseAll()` when arranging turns on; `arranging = false` when `mode !== 'play'` or the view falls back to 2D; keep Arrange on across an Active_Set change
     - _Requirements: 22.2, 22.3, 22.11, 22.17, 11.4, 7.3_
 
-- [ ] 42. Checkpoint - Ensure all tests pass
+- [x] 42. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 43. Build, budget, and checks
-  - [ ] 43.1 Run `npm run test`, `npm run build`, `npm run check-budget`
+- [x] 43. Build, budget, and checks
+  - [x] 43.1 Run `npm run test`, `npm run build`, `npm run check-budget`
     - Fix any failure at its source; if the 3D chunk is over 250 KB gzip apply the design fallbacks and never raise the limit; record gzip sizes for the docs task
     - _Requirements: 6.3, 14.6_
-  - [ ] 43.2 Run `node scripts/check-a11y.mjs` and `node scripts/validate-data.mjs`
+  - [x] 43.2 Run `node scripts/check-a11y.mjs` and `node scripts/validate-data.mjs`
     - Fix any failure from the new controls (labels, 44 px, reduced motion)
     - _Requirements: 7.2, 17.4, 22.7_
 
-- [ ] 44. Docs update
-  - [ ] 44.1 Update `docs/performance.md`
+- [x] 44. Docs update
+  - [x] 44.1 Update `docs/performance.md`
     - Add the sizes from 43.1, the no-scroll check at 465 x 850, 360 x 640, 320 x 568, the Size_Floor measured table, and the frame time rows for a string vibration and a drag; leave device values as "not yet measured"
     - _Requirements: 19.1, 20.2_
-  - [ ] 44.2 Update `docs/kiro-usage.md`
+  - [x] 44.2 Update `docs/kiro-usage.md`
     - Add this iteration: spec update, Properties 49 to 59, the finding that the 70% size claim was not reachable and was replaced by the Size_Floor table, bugs actually found; mark anything not done as "not used"
     - _Requirements: 9.3_
-  - [ ] 44.3 Update `docs/demo-script.md`
+  - [x] 44.3 Update `docs/demo-script.md`
     - Add shots: one-screen phone layout with the record bar, three instruments keeping their size, adungu string vibration, Arrange mode (move, twist, orbit, reset); no unverified claims
     - _Requirements: 9.4_
-  - [ ] 44.4 Update `docs/instrument-notes.md`
+  - [x] 44.4 Update `docs/instrument-notes.md`
     - List the adungu string, peg, holder, and neck shapes and colours as TBC pending cultural review
     - _Requirements: 21.8_
 
-- [ ] 45. Final checkpoint - Ensure all tests pass
+- [x] 45. Final checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+## Iteration 5: Requirements 23 to 25
+
+Implements the updated `design.md` section "Iteration 5": performance recording with visual replay (23), transport (24), loop composer (25); amended 5.2, 5.5, 19.5; new Properties 60 to 76. Tasks 1 to 45 above are unchanged, with these dependencies: task 51 (App wiring) must run after 41.6 and 41.7 of Iteration 4, and tasks 50.2 to 50.4 must run after 41.3 (the compact `RecordBar.svelte`). In this iteration no sub-task is optional: every task is required. Tasks are grouped by file ownership: no two sub-tasks in the same wave of the dependency graph edit the same file.
+
+Conventions for this iteration:
+- Property tests live in their own file `<module>.pNN.test.ts` next to the module, tagged `Feature: omuziki-studio, Property N: <title>`, `numRuns >= 100`.
+- Constants (`MAX_TAKES`, `MAX_LAYERS`, `TICK_MS`, `LOOKAHEAD_MS`, `BPM_MIN`, and so on) are exported from the module the design names; tests import them and do not re-derive values.
+- `src/lib/recorder.ts`, `scene.ts`, and `Stage3D.svelte` are not edited in this iteration.
+- No new module calls the network; no Take is written to storage; the only new storage key is `omuziki.loop.v1`.
+- The Devpost sync hook keeps `docs/devpost-submission.md` current; no task edits that file.
+- Every new control needs an accessible label from `data/i18n.json` and a 44 px touch area.
+- Tempo and rhythm values are UI limits, not cultural claims; do not add any `TBC` tuning or rhythm data.
+
+- [x] 46. Take and transport logic (owner of `src/lib/take.ts`, `src/lib/transport.ts`, and their tests)
+  - [x] 46.1 Create `src/lib/take.ts`
+    - `NoteType`, `NoteEvent`, `Take`, `MAX_TAKES = 5`, `MAX_TAKE_MS = 300000`, `MAX_TAKE_EVENTS = 4000`, `TakeDraft`, `beginDraft`, `recordEvent`, `isDraftFull`, `finishDraft`, `normaliseEvents`, `eventsBetween`, `pairNotes`, `addTake`, `neededPickers`, `planActivation` exactly as in the design; import `PickerId` and `MAX_ACTIVE` from `picker.ts`; no DOM or audio import; nothing throws
+    - _Requirements: 23.1, 23.2, 23.3, 23.4, 23.5, 23.8, 23.9, 23.10_
+  - [x] 46.2 Create `src/lib/transport.ts`
+    - `TransportMode`, `TransportState`, `TransportAction`, `IDLE`, `transport(state, action, nowMs)`, `positionAt`, `SpaceInfo`, `spaceToggles`, `formatTakePosition`; `transport` is pure, never throws, and returns the same state object for an action that does not apply (pause or play while recording, pause while idle, `recordEnd` outside recording, `ended` outside playing); `record` accepts `fromMs` (default 0) from idle, playing, or paused
+    - _Requirements: 24.1, 24.4, 24.5, 24.6, 24.7, 24.8, 24.9, 24.10, 24.11, 24.12, 24.13_
+  - [x] 46.3 Write property test in `src/lib/take.p60.test.ts`
+    - **Property 60: eventsBetween partitions a Take across consecutive windows**
+    - **Validates: Requirements 23.6, 23.7, 25.13**
+  - [x] 46.4 Write property test in `src/lib/take.p61.test.ts`
+    - **Property 61: A finished draft has ordered, paired events and no stuck note**
+    - **Validates: Requirements 23.1, 23.2, 23.3**
+  - [x] 46.5 Write property test in `src/lib/take.p62.test.ts`
+    - **Property 62: normaliseEvents yields ordered, paired events and is idempotent**
+    - **Validates: Requirements 23.3, 25.8**
+  - [x] 46.6 Write property test in `src/lib/take.p63.test.ts`
+    - **Property 63: planActivation keeps the limit and restores to a known set**
+    - **Validates: Requirements 23.8, 23.9, 23.10**
+  - [x] 46.7 Write property test in `src/lib/transport.p64.test.ts`
+    - **Property 64: Pause keeps the position and Play resumes from it**
+    - **Validates: Requirements 24.6, 24.7**
+  - [x] 46.8 Write property test in `src/lib/transport.p65.test.ts`
+    - **Property 65: Stop resets, and the Transport stays valid under any action sequence**
+    - **Validates: Requirements 24.1, 24.4, 24.5, 24.8, 24.9, 24.10**
+  - [x] 46.9 Write unit tests in `src/lib/take.test.ts`
+    - `addTake` keeps the newest five; the draft ignores events after `MAX_TAKE_EVENTS` and `isDraftFull` is true at `MAX_TAKE_MS`; a repeated `down` first closes the open note; `neededPickers` returns first-use order without duplicates and skips unknown Targets; `pairNotes` returns `upT: null` for an open note
+    - _Requirements: 23.4, 23.5, 23.8_
+  - [x] 46.10 Write unit tests in `src/lib/transport.test.ts`
+    - `spaceToggles` is true for a plain Space on the body in Play mode and false for a `button` target, an `input`, a `role="tab"` target, an editable element, Ctrl, Alt, Meta, a repeat, Learn mode, About mode, `arranging`, and `recording`; `formatTakePosition(7000, 12000)` is `0:07 / 0:12` and clamps a position above the duration; `record` with `fromMs = -2400` starts at `-2400`; `ended` and `stop` give idle at 0
+    - _Requirements: 24.4, 24.11, 24.13_
+
+- [x] 47. Looper logic and loop store (owner of `src/lib/looper.ts`, `src/lib/loop-store.ts`, and their tests)
+  - [x] 47.1 Create `src/lib/looper.ts`
+    - Constants `BPM_MIN`, `BPM_MAX`, `DEFAULT_BPM`, `BEATS_PER_BAR`, `BARS_CHOICES`, `MAX_LAYERS`, `MAX_LAYER_EVENTS`, `LOOP_EPS_MS`, `EXPORT_TAIL_MS`, `EXPORT_REPEATS_CHOICES`, `DEFAULT_EXPORT_REPEATS`; `Division`, `Layer`, `ScheduledEvent`, `clampBpm`, `clampBars`, `beatMs`, `barMs`, `loopLengthMs`, `exportDurationMs`, `quantize`, `quantizeInLoop`, `latencyOffsetMs`, `buildLayer`, `scheduleWindow`, `clickTimes`, `addLayer`, `toggleMute`, `deleteLayer`, `clearLayers`, `loopPositionLabel` exactly as in the design; import `normaliseEvents` from `take.ts`; no DOM or audio import; nothing throws
+    - _Requirements: 25.1, 25.2, 25.4, 25.5, 25.8, 25.9, 25.10, 25.11, 25.12, 25.13, 25.15, 25.19_
+  - [x] 47.2 Create `src/lib/loop-store.ts`
+    - `LOOP_KEY = 'omuziki.loop.v1'`, `LoopSet`, `DEFAULT_LOOP_SET`, `parseLoopSet`, `serialiseLoopSet`, `loadLoopSet`, `saveLoopSet`; `parseLoopSet` validates field by field, drops invalid and duplicate-id Layers, keeps at most 8 Layers of at most 500 normalised events, never throws; `loadLoopSet` and `saveLoopSet` wrap storage in try/catch
+    - _Requirements: 25.17, 25.18_
+  - [x] 47.3 Write property test in `src/lib/looper.p66.test.ts`
+    - **Property 66: quantize is idempotent and stays within half a step**
+    - **Validates: Requirements 25.9, 25.8**
+  - [x] 47.4 Write property test in `src/lib/looper.p67.test.ts`
+    - **Property 67: loopLengthMs follows the formula and clamps its inputs**
+    - **Validates: Requirements 25.2, 25.15**
+  - [x] 47.5 Write property test in `src/lib/looper.p68.test.ts`
+    - **Property 68: scheduleWindow returns each unmuted event exactly once per loop pass**
+    - **Validates: Requirements 25.13, 25.7**
+  - [x] 47.6 Write property test in `src/lib/looper.p69.test.ts`
+    - **Property 69: scheduleWindow returns nothing from muted Layers or before the loop start**
+    - **Validates: Requirements 25.12, 25.13**
+  - [x] 47.7 Write property test in `src/lib/looper.p70.test.ts`
+    - **Property 70: Click times fall on the beat grid exactly once per window partition**
+    - **Validates: Requirements 25.4, 25.5, 25.13**
+  - [x] 47.8 Write property test in `src/lib/looper.p71.test.ts`
+    - **Property 71: Layers never exceed 8, and mute, delete, and clear behave as set operations**
+    - **Validates: Requirements 25.11, 25.12**
+  - [x] 47.9 Write property test in `src/lib/looper.p72.test.ts`
+    - **Property 72: A recorded Layer's events lie inside the loop, ordered and paired**
+    - **Validates: Requirements 25.8, 25.9, 25.6**
+  - [x] 47.10 Write property test in `src/lib/loop-store.p75.test.ts`
+    - **Property 75: Loop_Set round trip**
+    - **Validates: Requirements 25.17**
+  - [x] 47.11 Write property test in `src/lib/loop-store.p76.test.ts`
+    - **Property 76: parseLoopSet never throws and returns a valid set**
+    - **Validates: Requirements 25.17, 25.18**
+  - [x] 47.12 Write unit tests in `src/lib/looper.test.ts`
+    - `loopPositionLabel` gives bar 1 beat 1 at 0, bar 2 beat 3 at the right time, and a Count_In number (4, 3, 2, 1) for a negative position; `latencyOffsetMs` clamps to 0 and 150 and returns 0 for `undefined`, `NaN`, and negative values; `buildLayer` drops an event at exactly the loop length and keeps one at `loopLength - 1`; `quantizeInLoop` at the last grid point returns `loopLength - 1`; `loadLoopSet` with a fake storage that throws returns the default
+    - _Requirements: 25.8, 25.10, 25.18, 25.19_
+
+- [x] 48. Audio timing: voice start times, engine, scheduler, replay sink (owner of `src/lib/audio/voice-pool.ts`, `src/lib/audio/synth/drum.ts`, `xylophone.ts`, `pluck.ts`, `held-pipe.ts`, `src/lib/audio/engine.ts`, `src/lib/audio/scheduler.ts`, `src/lib/audio/replay-sink.ts`, and their tests)
+  - [x] 48.1 Add the release time to `src/lib/audio/voice-pool.ts`
+    - `Voice.stop(releaseMs?: number, at?: number)`; `VoicePool.release(voice, releaseMs?, at?)` passes `at` to `voice.stop`; the cap, eviction, and `startedAt` rules do not change; keep existing tests passing
+    - _Requirements: 23.7, 24.6_
+  - [x] 48.2 Add `when` to the four synth factories
+    - In `synth/drum.ts`, `xylophone.ts`, `pluck.ts`, and `held-pipe.ts` add a trailing optional `when?: number` to each `create...Voice`; use `const t = when ?? ctx.currentTime` for every start, `setValueAtTime`, and ramp; `startedAt: t`; each `stop(releaseMs, at)` uses `const now = at ?? ctx.currentTime`; the existing `try/catch` around `osc.stop` stays; behaviour with no `when` is unchanged
+    - _Requirements: 23.7, 25.13_
+  - [x] 48.3 Add scheduling to `src/lib/audio/engine.ts`
+    - `playTarget(id, pos?, when?)`, `releaseTarget(id, when?)`, `playClick(accent, when?)` through a `clickGain` (gain 0.5) connected to `ctx.destination` and not to `masterGain`, `cancelScheduled()`; a `when` later than `ctx.currentTime + 0.001` defers `recordHit` with a timer of `(when - ctx.currentTime) * 1000` ms kept in a set; `msSinceLastHit` returns `Math.max(0, ...)`; add the new members to the `Engine` interface; `// TODO(cultural-review)` is not needed (no cultural data)
+    - _Requirements: 23.7, 23.14, 25.4, 25.14_
+  - [x] 48.4 Create `src/lib/audio/scheduler.ts`
+    - `TICK_MS = 25`, `LOOKAHEAD_MS = 100`, `START_DELAY_S = 0.05`, `SchedulerDeps`, `SchedulerSource`, `Scheduler`, `createScheduler(deps)` exactly as in the design; a late timer widens the window; `onEnd` is called once for a finite source; `pause()` returns the position and stops the timer; no `setTimeout` global use inside (use `deps.setTimer`)
+    - _Requirements: 23.7, 24.6, 24.7, 24.10, 25.13_
+  - [x] 48.5 Create `src/lib/audio/replay-sink.ts`
+    - `ReplaySinkDeps`, `ReplaySink`, `createReplaySink(deps)`: `fire` handles `down`, `up`, and `click`; a `down` for which `playTarget` returns `null` is not added to the held set and not lit; visual timers of `max(0, (whenSec - nowSec()) * 1000)` ms call `setLit`; `releaseAll` and `releaseTargets` release, unlight, clear the matching timers, and (for `releaseAll`) call `engine.cancelScheduled()`
+    - _Requirements: 23.6, 24.6, 24.8, 25.12, 25.13_
+  - [x] 48.6 Write property test in `src/lib/audio/scheduler.p73.test.ts`
+    - **Property 73: The scheduler fires every event once at anchor plus its time, within the lookahead**
+    - Use a fake clock and fake timers; no real `AudioContext`
+    - **Validates: Requirements 23.7, 24.6, 24.7, 25.13**
+  - [x] 48.7 Write property test in `src/lib/audio/replay-sink.p74.test.ts`
+    - **Property 74: releaseAll leaves no held or lit replayed Target**
+    - **Validates: Requirements 24.6, 24.8, 25.12, 23.6**
+  - [x] 48.8 Write unit tests in `src/lib/audio/engine-schedule.test.ts`
+    - With a fake `AudioContext`: `playTarget(id, undefined, when)` makes the voice start at `when`; the hit log entry is added after the timer, not at once; `cancelScheduled` clears the timers; `releaseTarget(id, when)` calls `stop` with `at = when`; `playClick` connects only to the click gain and never to `masterGain`; a call without `when` behaves as before
+    - _Requirements: 23.7, 23.14, 25.4_
+
+- [x] 49. Session controller (owner of `src/lib/session.ts` and `src/lib/session.test.ts`)
+  - [x] 49.1 Create `src/lib/session.ts`
+    - `SessionDeps`, `SessionState`, `Session`, `createSession(deps)` as in the design: owns the Recorder, Scheduler, Replay_Sink, Takes with Blobs, Layers, and `TransportState`; every timestamp is `engine.ctx.currentTime * 1000`; flows 1 to 7 of the design (record a Take, play a Take with auto-activate and restore, loop playback, record a Layer with Count_In at position `-barMs`, mute and delete, export with `exportDurationMs`, stop on leaving Play mode); `noteDown` and `noteUp` record only user presses, never replayed ones; Pause is ignored while recording; Stop during a Layer recording discards it; tempo and bars are ignored with Layers present; saves the Loop_Set after each change; UI snapshot every `UI_TICK_MS = 250` while the Transport runs; `dispose()` stops everything and releases the Recorder
+    - _Requirements: 5.2, 5.5, 23.1, 23.3, 23.4, 23.5, 23.8, 23.10, 23.11, 23.12, 23.13, 23.15, 24.5, 24.6, 24.7, 24.8, 24.9, 24.10, 24.15, 25.3, 25.5, 25.6, 25.7, 25.10, 25.11, 25.12, 25.15, 25.16, 25.17_
+  - [x] 49.2 Write unit tests in `src/lib/session.test.ts`
+    - With fake engine, recorder, timers, storage, and `setActive`: recording stores presses and releases and ends at the cap with `take.full`; replayed events are not recorded; Play auto-activates, Stop restores, `userChangedActive` cancels the restore; a Take with four instruments activates three and sets `take.undisplayed`; Pause then Play continues from the same position and releases held Targets on Pause; Record layer runs the Count_In, records one loop, adds the Layer, and keeps playing; Stop in the Count_In discards the Layer; the ninth Layer is refused with `loop.limit`; tempo is locked with Layers; mute and delete release the Layer's Targets; Export calls `shareOrDownload` once and Stop during Export discards the Blob; the Loop_Set is saved after each change and loaded at creation
+    - _Requirements: 23.1, 23.3, 23.5, 23.8, 23.10, 23.11, 23.12, 24.6, 24.7, 25.3, 25.5, 25.6, 25.11, 25.12, 25.15, 25.17_
+
+- [x] 50. Interface (owner of `data/i18n.json`, `src/lib/views/RecordBar.svelte`, `TakePanel.svelte`, `LoopPanel.svelte`, `src/lib/views/transport-ui.test.ts`)
+  - [x] 50.1 Add strings to `data/i18n.json`
+    - `en` and `lg` (Luganda marked TBC) values for every key in the design list of Iteration 5 (transport, take, loop, and source keys); keep `i18n.p17` passing
+    - _Requirements: 24.2, 24.3, 25.1_
+  - [x] 50.2 Rewrite the transport row in `src/lib/views/RecordBar.svelte`
+    - Props: `state` (the Session snapshot), `onRecord`, `onToggle`, `onStop`, `compact`, `reducedMotion`, `tr`, and `onShareTake`, `onDownloadTake`, and the Loop handlers passed through to the panels; one non-wrapping row of Record, Play or Pause, Stop, and More (44 px minimum, labelled, `aria-pressed` on Record and Play or Pause as in 24.3 and 24.4, `aria-expanded` and `aria-controls` on More); text position with `role="timer"`; progress bar only when `!reducedMotion`; one-line status; the More overlay (`position: absolute; bottom: 100%; max-height: 60dvh; overflow: auto`) holds two tabs (`role="tablist"`, Take and Loop) and Escape closes it; the wide layout shows the same panel inline under the row; the component no longer creates a Recorder or an `<audio>` element
+    - _Requirements: 19.5, 24.2, 24.3, 24.4, 24.13, 24.14, 5.2_
+  - [x] 50.3 Create `src/lib/views/TakePanel.svelte`
+    - Labelled `select` of kept Takes ("Take n, m:ss"), Share and Download (44 px, disabled when the current Take has no Blob), the undisplayed-instrument note, a "no Takes" text
+    - _Requirements: 23.4, 23.10, 23.13_
+  - [x] 50.4 Create `src/lib/views/LoopPanel.svelte`
+    - Tempo number input (60 to 180, step 1, `change` calls `onBpm`) with minus and plus buttons, bars `select`, Click toggle, Quantize `select`, Record layer, a Layer list (name "Layer n", event count, Mute with `aria-pressed` and a name that includes the number, Delete), Clear all, Export repeats `select` (1 to 4) and Export, a polite live region (Count_In, Layer recording, Layer added, limit reached), the position or Count_In as text, tempo and bars `disabled` with the locked message while `locked`, all other controls disabled while `exporting` except Stop (which lives in the bar); every control at least 44 by 44 px
+    - _Requirements: 25.1, 25.3, 25.11, 25.12, 25.16, 25.19, 25.20_
+  - [x] 50.5 Write component tests in `src/lib/views/transport-ui.test.ts`
+    - The three transport buttons and More are at least 44 by 44 px with labels; Play flips to Pause with `aria-pressed` when the mode is `playing`; Record has `aria-pressed` while recording and Play or Pause is ignored then; More has `aria-expanded` and Escape closes the overlay; Mute buttons have `aria-pressed` and a name with the Layer number; tempo and bars are disabled while locked; no progress bar renders with `reducedMotion`; the Take Share button is disabled for a Take with no Blob
+    - _Requirements: 19.5, 24.2, 24.3, 24.4, 24.14, 25.1, 25.3, 25.12, 25.20_
+
+- [x] 51. App wiring (owner of `src/App.svelte`; runs after 41.6 and 41.7)
+  - [x] 51.1 Wire the Session in `src/App.svelte`
+    - Create the Session when the engine exists, with `setLit` writing a new `replayLit` rune, `getActive` and `setActive` over `active`, and `pickerOf` built from `targetsForPicker` over the full Target list; compute `litAll` (keyboard `lit` or `replayLit` per id) and pass it as `lit` to `StageComp` and `FallbackView`; `onPlay`, `onRelease`, and the key router `down` and `up` also call `session.noteDown` and `session.noteUp` (not the Learn press path); pass the Session snapshot and methods to `RecordBar`; mirror `session.subscribe` into a `$state`; `dispose` on destroy
+    - _Requirements: 23.1, 23.6, 23.12, 24.2, 25.14_
+  - [x] 51.2 Space shortcut and mode changes in `src/App.svelte`
+    - Window `keydown` handler that calls `spaceToggles` with the event target info and, when true, `preventDefault()` and `session.toggle()`; `session.stop()` when `mode !== 'play'`; `toggle(id)` calls `session.userChangedActive()`; Space is not added to the keymap
+    - _Requirements: 23.11, 24.11, 24.12, 24.15_
+
+- [x] 52. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 53. Build, budget, and checks
+  - [x] 53.1 Run `npm run test`, `npm run build`, `npm run check-budget`
+    - Fix any failure at its source (including `no-network.test.ts` for the new modules); if the shell JS is over 150 KB gzip, move `LoopPanel.svelte` and `TakePanel.svelte` behind a dynamic import and never raise a limit; record gzip sizes for the docs task
+    - _Requirements: 6.3, 5.5_
+  - [x] 53.2 Run `node scripts/check-a11y.mjs` and `node scripts/validate-data.mjs`
+    - Fix any failure from the new controls (labels, 44 px, reduced motion, i18n parity)
+    - _Requirements: 7.2, 24.2, 25.1_
+
+- [x] 54. Docs update
+  - [x] 54.1 Update `docs/performance.md`
+    - Add the sizes from 53.1, the no-scroll check at 465 x 850, 360 x 640, 320 x 568 with the More overlay open, rows for loop drift over 2 minutes, scheduler tick cost, and frame time during a Take replay; leave device values as "not yet measured"
+    - _Requirements: 19.5, 25.13_
+  - [x] 54.2 Update `docs/kiro-usage.md`
+    - Add this iteration: spec update, Properties 60 to 76, the decisions that the design records (re-synthesis instead of Blob playback, clicks outside the master output, tempo lock, Space handled, auto-activate), bugs actually found; mark anything not done as "not used"
+    - _Requirements: 9.3_
+  - [x] 54.3 Update `docs/demo-script.md`
+    - Add shots: record a Take and watch the instruments replay it, pause and resume, build a loop with a Count_In and two Layers, mute a Layer, export the mix; no unverified claims
+    - _Requirements: 9.4_
+  - [x] 54.4 Update `docs/instrument-notes.md`
+    - State that the tempo range (60 to 180), the bar choices (1, 2, 4), the click, and the quantize grid are user-interface limits and not claims about any traditional tempo or rhythm
+    - _Requirements: 25.21_
+
+- [x] 55. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes
+
+- Iteration 5 (tasks 46 to 55) has no optional tasks; all of them are required.
 
 - Iteration 4 (tasks 37 to 45) has no optional tasks; all of them are required.
 - Iteration 3 (tasks 25 to 36) has no optional tasks; all of them are required.
@@ -897,7 +1070,18 @@ Conventions for this iteration:
     { "id": 36, "tasks": ["40.4", "41.5", "41.7"] },
     { "id": 37, "tasks": ["43.1"] },
     { "id": 38, "tasks": ["43.2"] },
-    { "id": 39, "tasks": ["44.1", "44.2", "44.3", "44.4"] }
+    { "id": 39, "tasks": ["44.1", "44.2", "44.3", "44.4"] },
+    { "id": 40, "tasks": ["46.1", "46.2", "48.1", "48.2", "50.1"] },
+    { "id": 41, "tasks": ["46.3", "46.4", "46.5", "46.6", "46.7", "46.8", "46.9", "46.10", "47.1", "48.3"] },
+    { "id": 42, "tasks": ["47.2", "47.3", "47.4", "47.5", "47.6", "47.7", "47.8", "47.9", "47.12", "48.4", "48.8"] },
+    { "id": 43, "tasks": ["47.10", "47.11", "48.5", "48.6"] },
+    { "id": 44, "tasks": ["48.7", "49.1"] },
+    { "id": 45, "tasks": ["49.2", "50.2", "50.3", "50.4"] },
+    { "id": 46, "tasks": ["50.5", "51.1"] },
+    { "id": 47, "tasks": ["51.2"] },
+    { "id": 48, "tasks": ["53.1"] },
+    { "id": 49, "tasks": ["53.2"] },
+    { "id": 50, "tasks": ["54.1", "54.2", "54.3", "54.4"] }
   ]
 }
 ```

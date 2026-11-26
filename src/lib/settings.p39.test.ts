@@ -13,6 +13,17 @@ const settingsArb: fc.Arbitrary<Settings> = fc.record({
   motion: fc.constantFrom('system', 'reduce'),
   locale: fc.constantFrom('en', 'lg'),
   batterySaver: fc.boolean(),
+  layout: fc.record({
+    items: fc.record(
+      { adungu: fc.record({ x: fc.constant(0), z: fc.constant(0), rotY: fc.integer({ min: -11, max: 12 }).map((n) => n * 15) }) },
+      { requiredKeys: [] },
+    ),
+    camera: fc.record({
+      yaw: fc.integer({ min: -60, max: 60 }),
+      pitch: fc.integer({ min: 12, max: 60 }),
+      zoom: fc.constantFrom(0.6, 1, 1.25, 1.6),
+    }),
+  }),
 });
 
 describe('Property 39: Settings round-trip and fall back to defaults', () => {

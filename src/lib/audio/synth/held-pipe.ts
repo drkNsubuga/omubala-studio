@@ -19,8 +19,9 @@ export function createHeldPipeVoice(
   id: string,
   freqHz: number,
   preset: PipePreset,
+  when?: number,
 ): Voice {
-  const t = ctx.currentTime;
+  const t = when ?? ctx.currentTime;
   const gate = ctx.createGain();
   gate.gain.setValueAtTime(0, t);
   gate.gain.linearRampToValueAtTime(0.7, t + 0.03);
@@ -50,11 +51,12 @@ export function createHeldPipeVoice(
   return {
     id,
     startedAt: t,
-    stop(releaseMs = 60) {
-      const now = ctx.currentTime;
+    stop(releaseMs = 60, at?: number) {
+      const now = at ?? ctx.currentTime;
       const end = now + releaseMs / 1000;
       gate.gain.cancelScheduledValues(now);
-      gate.gain.setValueAtTime(gate.gain.value, now);
+      // A release scheduled in the future starts from the held level, not the level now.
+      gate.gain.setValueAtTime(now > ctx.currentTime ? 0.7 : gate.gain.value, now);
       gate.gain.linearRampToValueAtTime(0, end);
       for (const s of [osc, noise]) {
         try {

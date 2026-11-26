@@ -2,15 +2,20 @@
   import { onMount, type Component } from 'svelte';
   import { loadTargets, tunings } from './lib/instruments';
   import { chooseViewMode, classifyTier, detectDeviceInfo, nextViewMode, type StageEvent, type ViewMode } from './lib/view-mode';
+  import { watchCompact } from './lib/ui/viewport';
   import { presentationFor, watchReducedMotion } from './lib/motion';
   import { dictionary, t } from './lib/i18n';
   import { effectiveReducedMotion, loadSettings, saveSettings, type Settings } from './lib/settings';
+  import type { Layout } from './lib/stage/arrange';
   import type { GrooveSample } from './lib/stage/scene';
   import InstrumentPicker from './lib/views/InstrumentPicker.svelte';
   import SettingsDrawer from './lib/views/SettingsDrawer.svelte';
   import { createEngine, type Engine } from './lib/audio/engine';
   import type { AudioCtxState } from './lib/audio/audio-state';
-  import { firstEnabled, pickerEntries, targetsForPicker, toggleActive, type PickerId } from './lib/picker';
+  import { PICKER_IDS, firstEnabled, pickerEntries, targetsForPicker, toggleActive, type PickerId } from './lib/picker';
+  import { createSession, type Session, type SessionState } from './lib/session';
+  import { createRecorder, shareOrDownload } from './lib/recorder';
+  import { spaceToggles } from './lib/transport';
   import { applyKeys, assignHandKeys, buildKeymap } from './lib/keymap';
   import { createKeyRouter } from './lib/key-router';
   import { drumParamErrors } from './lib/audio/drum-params';
@@ -55,10 +60,21 @@
   const presentation = $derived(presentationFor(reducedMotion));
   onMount(() => watchReducedMotion((r) => (systemReduced = r)));
 
+  // Phone layout below 700 px (Req 19.1, 19.8).
+  let compact = $state(false);
+  onMount(() => watchCompact((c) => (compact = c)));
+
+  // Arrange mode (Req 22): Play mode on the 3D Stage only.
+  let arranging = $state(false);
+  const onLayoutChange = (l: Layout) => (settings.layout = l);
+
   // View mode (Req 1.5, 1.6).
   const info = detectDeviceInfo();
   let viewMode = $state<ViewMode>(chooseViewMode(classifyTier(info), info.hasWebGL2));
   const onStageFail = (ev: StageEvent) => (viewMode = nextViewMode(viewMode, ev));
+  $effect(() => {
+    if (mode !== 'play' || viewMode !== 'stage3d') arranging = false;
+  });
 
   // Stage3D lazy chunk, loaded after the 2D shell paints (Req 1.1).
   let StageComp = $state<Component<any> | null>(null);
@@ -91,9 +107,29 @@
       e.onStateChange((s) => (audioState = s));
       engine = e;
     }
+    if (!session) {
+      const s = createSession({
+        engine,
+        createRecorder,
+        shareOrDownload,
+        setLit: (id, on) => (replayLit[id] = on),
+        getActive: () => [...active],
+        setActive: (ids) => (active = ids),
+        pickerOf: (id) => pickerById.get(id),
+      });
+      s.subscribe((st) => (sessionState = st));
+      session = s;
+    }
     await engine.resume();
     audioState = engine.state;
   }
+  // Takes and loops (Req 23 to 25).
+  let session = $state.raw<Session | null>(null);
+  let sessionState = $state.raw<SessionState | null>(null);
+  let replayLit = $state<Record<string, boolean>>({});
+  const pickerById = new Map<string, PickerId>(
+    PICKER_IDS.flatMap((p) => targetsForPicker(targets, p).map((x) => [x.id, p] as [string, PickerId])),
+  );
 
   // Background_Singers: applied on engine creation and on every change.
   $effect(() => {
@@ -121,11 +157,16 @@
   const onPlay = (id: string) => {
     hits++;
     void engine?.playTarget(id);
+    session?.noteDown(id);
   };
-  const onRelease = (id: string) => engine?.releaseTarget(id);
+  const onRelease = (id: string) => {
+    engine?.releaseTarget(id);
+    session?.noteUp(id);
+  };
 
   function toggle(id: PickerId) {
     if (entries.find((e) => e.id === id)?.disabled) return;
+    session?.userChangedActive();
     const r = toggleActive(active, id);
     active = r.set;
     limitMsg = r.messageKey ? tr(r.messageKey) : '';
@@ -133,23 +174,45 @@
 
   // One window key handler for every view (Requirement 11).
   let lit = $state<Record<string, boolean>>({});
+  const litAll = $derived.by(() => {
+    const out: Record<string, boolean> = { ...lit };
+    for (const [id, on] of Object.entries(replayLit)) if (on) out[id] = true;
+    return out;
+  });
   let learnPress: ((id: string) => void) | null = null;
   const router = createKeyRouter({
-    resolve: (code) => (mode === 'about' ? undefined : keymap.get(code)),
+    resolve: (code) => (mode === 'about' || arranging ? undefined : keymap.get(code)),
     down: (id) => {
       lit[id] = true;
-      (mode === 'learn' && learnPress ? learnPress : onPlay)(id);
+      (mode === 'learn' && !arranging && learnPress ? learnPress : onPlay)(id);
     },
     up: (id) => {
       lit[id] = false;
       onRelease(id);
     },
   });
+  function onSpace(e: KeyboardEvent) {
+    const el = e.target instanceof HTMLElement ? e.target : null;
+    const info = {
+      code: e.code, repeat: e.repeat, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, shift: e.shiftKey,
+      targetTag: el?.tagName ?? '', targetRole: el?.getAttribute('role') ?? null, editable: !!el?.isContentEditable,
+    };
+    if (session && spaceToggles(info, { mode, arranging, recording: sessionState?.mode === 'recording' })) {
+      e.preventDefault();
+      session.toggle();
+    }
+  }
+  $effect(() => {
+    if (mode !== 'play') void session?.stop();
+  });
   onMount(() => {
+    window.addEventListener('keydown', onSpace);
     window.addEventListener('keydown', router.keyDown);
     window.addEventListener('keyup', router.keyUp);
     window.addEventListener('blur', router.releaseAll);
     return () => {
+      window.removeEventListener('keydown', onSpace);
+      session?.dispose();
       window.removeEventListener('keydown', router.keyDown);
       window.removeEventListener('keyup', router.keyUp);
       window.removeEventListener('blur', router.releaseAll);
@@ -160,9 +223,12 @@
     void mode;
     router.releaseAll();
   });
+  $effect(() => {
+    if (arranging) router.releaseAll();
+  });
 </script>
 
-<div class="app" data-presentation={presentation.mode}>
+<div class="app" class:compact class:play={mode === 'play'} data-presentation={presentation.mode}>
   <header class="top">
     <h1>{tr('app.title')}</h1>
     <nav class="modes" aria-label="Mode">
@@ -174,7 +240,7 @@
   </header>
 
   {#if mode === 'play'}
-    <InstrumentPicker {entries} {active} {tr} onToggle={toggle} {limitMsg} {drumNote} {reducedMotion} />
+    <InstrumentPicker {entries} {active} {tr} onToggle={toggle} {limitMsg} {drumNote} {reducedMotion} {compact} />
 
     <p class="sr-note" role="status" aria-live="polite">{dancerFailed ? tr('dancer.fallback') : ''}</p>
 
@@ -190,15 +256,19 @@
             {onPlay}
             {onRelease}
             onFail={onStageFail}
-            {lit}
+            lit={litAll}
             dancers={settings.dancers}
             batterySaver={settings.batterySaver}
             {reducedMotion}
             {grooveSource}
             {onDancerFail}
+            bind:arranging
+            layout={settings.layout}
+            {onLayoutChange}
+            {tr}
           />
         {:else}
-          <FallbackView targets={activeTargets} {presentation} {onPlay} {onRelease} {lit} />
+          <FallbackView targets={activeTargets} {presentation} {onPlay} {onRelease} lit={litAll} />
         {/if}
       </div>
     </main>
@@ -219,8 +289,10 @@
     </main>
   {/if}
 
-  {#if engine}
-    <RecordBar ctx={engine.ctx} masterGain={engine.masterGain} />
+  {#if engine && session && sessionState}
+    <div class="record-dock">
+      <RecordBar snap={sessionState} {session} {compact} {reducedMotion} {tr} />
+    </div>
   {/if}
 
   <TapToStart audioState={engine ? audioState : 'suspended'} resume={start} />
@@ -288,6 +360,58 @@
     flex: 1 1 auto;
     display: flex;
     flex-direction: column;
+  }
+  .record-dock {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    background: var(--bg);
+  }
+  .compact.play {
+    height: 100dvh;
+    overflow: hidden;
+    gap: 0.35rem;
+  }
+  .compact .top {
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+  }
+  .compact h1 {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 1rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .compact .modes {
+    flex: 0 0 auto;
+    gap: 0.25rem;
+  }
+  .compact .modes button {
+    padding: 0 0.5rem;
+  }
+  @media (max-width: 359.98px) {
+    .compact h1 {
+      display: none;
+    }
+    .compact .top {
+      justify-content: space-between;
+    }
+  }
+  .compact.play .stage {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .compact.play .views {
+    min-height: 0;
+  }
+  .compact.play .views > :global(.stage3d) {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .compact.play .record-dock {
+    flex: 0 0 auto;
   }
   .views > :global(.stage3d) {
     flex: 1 1 auto;

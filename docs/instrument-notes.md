@@ -45,3 +45,6 @@ What is and is not claimed:
 - **Accessories.** No masks, capes or emblems are present. The accessory lists for both dancers in `data/dancers.json` are empty.
 - **Visual review.** The dancers have not yet been reviewed visually in a browser.
 - **Data status.** `data/dancers.json` is marked `"status": "TBC"`.
+
+## Tempo, bars, click and quantize (UI limits)
+The tempo range (60 to 180 BPM), the bar choices (1, 2, 4), the click sound and the 16th-note quantize grid are user-interface limits chosen for the loop tool. They are not claims about any traditional tempo, rhythm or repertoire.

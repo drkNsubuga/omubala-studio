@@ -54,3 +54,10 @@ Total runtime: 2:45 (hard limit under 3:00, so 15 s of slack). Previous version 
 - The name of a consultant or institution that has not confirmed in writing.
 - User counts, school adoption, or income claims.
 - Any named third-party product beyond Kiro, Devpost, Quaternius (credit only) and the web platform features you show.
+
+## Added shots: replay and loops (check against the real app before filming)
+- Record a Take: press Record, play a few notes on two instruments, press Stop. Press Play and watch the instruments light up and sound as played.
+- Pause and resume: press Pause during the replay, then Play, and note it continues from the same place.
+- Build a loop: open More, choose Loop, set a tempo, press Record layer, play along after the count-in. Record a second layer on another instrument.
+- Mute one layer, then Export the mix and show the file.
+- Say only what the app does. Tempo and bar choices are app limits, not traditional rhythms.

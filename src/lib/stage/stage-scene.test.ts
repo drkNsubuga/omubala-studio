@@ -12,12 +12,18 @@ import { BEAT_BASE } from './fx';
 const h = vi.hoisted(() => ({
   renders: [] as { x: number; y: number; z: number }[],
   loadDancerAssets: vi.fn(),
+  rejectSettle: false,
   lastScene: { value: null as unknown },
 }));
 
 vi.mock('./dancers', async (orig) => {
   const actual = await orig<typeof import('./dancers')>();
   return { ...actual, loadDancerAssets: h.loadDancerAssets };
+});
+
+vi.mock('./arrange', async (orig) => {
+  const actual = await orig<typeof import('./arrange')>();
+  return { ...actual, settle: (p: Parameters<typeof actual.settle>[0]) => (h.rejectSettle ? null : actual.settle(p)) };
 });
 
 import { createStage } from './scene';
@@ -52,6 +58,9 @@ interface Made {
   stage: StageHandle;
   scene: Object3D;
   onPlay: ReturnType<typeof vi.fn>;
+  onRelease: ReturnType<typeof vi.fn>;
+  onLayoutChange: ReturnType<typeof vi.fn>;
+  canvas: HTMLCanvasElement;
 }
 let made: Made[] = [];
 function make(extra: Partial<StageOptions> = {}): Made {
@@ -62,9 +71,11 @@ function make(extra: Partial<StageOptions> = {}): Made {
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
   } as unknown as HTMLCanvasElement;
   const onPlay = vi.fn();
-  const stage = createStage(canvas, { onPlay, onRelease: vi.fn(), transparent: true, ...extra });
+  const onRelease = vi.fn();
+  const onLayoutChange = vi.fn();
+  const stage = createStage(canvas, { onPlay, onRelease, onLayoutChange, transparent: true, ...extra });
   // The scene is not exposed; find it through the first render call's argument.
-  const m: Made = { stage, scene: undefined as unknown as Object3D, onPlay };
+  const m: Made = { stage, scene: undefined as unknown as Object3D, onPlay, onRelease, onLayoutChange, canvas };
   made.push(m);
   return m;
 }
@@ -79,6 +90,7 @@ function sceneOf(m: Made): Object3D {
 
 beforeEach(() => {
   h.renders.length = 0;
+  h.rejectSettle = false;
   h.loadDancerAssets.mockReset();
   rafQueue = [];
   clock = 1000;
@@ -215,5 +227,157 @@ describe('dancers (Requirements 15.16, 16.9)', () => {
     frames(2);
     expect(h.renders.length).toBeGreaterThan(before);
     expect(find<Points>(scene, (o) => (o as Points).isPoints)!.geometry.drawRange.count).toBeGreaterThan(0);
+  });
+});
+
+// ---------- Arrange mode and string vibration (Requirements 21.5, 21.6, 22) ----------
+
+function fire(m: Made, type: string, ev: Record<string, unknown>): void {
+  const calls = (m.canvas.addEventListener as unknown as ReturnType<typeof vi.fn>).mock.calls;
+  for (const [name, fn] of calls) {
+    if (name === type) (fn as (e: unknown) => void)({ preventDefault: () => {}, pointerId: 1, ...ev });
+  }
+}
+const ptr = (m: Made, type: 'pointerdown' | 'pointermove' | 'pointerup', x: number, y: number, pointerId = 1) =>
+  fire(m, type, { clientX: x, clientY: y, pointerId });
+
+/** Screen point just under the top of the first Target of an instrument. */
+function pointOnInstrument(m: Made, targetId: string): { x: number; y: number } {
+  const p = m.stage.labelPositions().find((l) => l.targetId === targetId)!;
+  return { x: p.x, y: p.y + 14 };
+}
+
+describe('Arrange mode (Requirements 22.2 to 22.12)', () => {
+  const drumId = () => groupsFor('drums')[0].targets[0].id;
+  function arrangeDrums(): Made {
+    const m = make();
+    m.stage.setInstruments(groupsFor('drums', 'xylophone'));
+    m.stage.resize(800, 600);
+    frames(2);
+    return m;
+  }
+
+  it('releases a held Target when Arrange starts, and then plays nothing', () => {
+    const m = arrangeDrums();
+    const { x, y } = pointOnInstrument(m, drumId());
+    ptr(m, 'pointerdown', x, y);
+    expect(m.onPlay).toHaveBeenCalledTimes(1);
+    m.stage.setArrangeMode(true);
+    expect(m.onRelease).toHaveBeenCalledWith(drumId());
+    ptr(m, 'pointerup', x, y);
+    ptr(m, 'pointerdown', x, y);
+    expect(m.onPlay).toHaveBeenCalledTimes(1);
+    expect(m.stage.selected()).toBe('drums');
+  });
+
+  it('moves an instrument by dragging and commits once', () => {
+    const m = arrangeDrums();
+    m.stage.setArrangeMode(true);
+    const { x, y } = pointOnInstrument(m, drumId());
+    ptr(m, 'pointerdown', x, y);
+    ptr(m, 'pointermove', x + 40, y);
+    ptr(m, 'pointermove', x + 80, y);
+    expect(m.onLayoutChange).not.toHaveBeenCalled();
+    ptr(m, 'pointerup', x + 80, y);
+    expect(m.onLayoutChange).toHaveBeenCalledTimes(1);
+    const layout = m.onLayoutChange.mock.calls[0][0];
+    expect(layout.items.drums).toBeDefined();
+    expect(m.onPlay).not.toHaveBeenCalled();
+  });
+
+  it('a drag on empty space changes only the camera view', () => {
+    const m = arrangeDrums();
+    m.stage.setArrangeMode(true);
+    const before = h.renders.length;
+    ptr(m, 'pointerdown', 4, 4);
+    ptr(m, 'pointermove', 44, 24);
+    frames(2);
+    ptr(m, 'pointerup', 44, 24);
+    expect(h.renders.length).toBeGreaterThan(before);
+    expect(m.onLayoutChange).toHaveBeenCalledTimes(1);
+    const layout = m.onLayoutChange.mock.calls[0][0];
+    expect(layout.items).toEqual({});
+    expect(layout.camera.yaw).not.toBe(0);
+  });
+
+  it('a keyboard move commits once and refits the camera', () => {
+    const m = arrangeDrums();
+    m.stage.setArrangeMode(true);
+    expect(m.stage.selectNext(1)).toBe('drums');
+    frames(2);
+    const before = h.renders.at(-1);
+    m.stage.moveSelected(0.2, 0);
+    frames(2);
+    expect(m.onLayoutChange).toHaveBeenCalledTimes(1);
+    expect(h.renders.at(-1)).not.toEqual(before);
+  });
+
+  it('rotateSelected snaps to 15 degrees', () => {
+    const m = arrangeDrums();
+    m.stage.setArrangeMode(true);
+    m.stage.selectNext(1);
+    m.stage.rotateSelected(15);
+    expect(m.onLayoutChange.mock.calls[0][0].items.drums.rotY).toBe(15);
+  });
+
+  it('keeps the old placement when settle rejects a move', () => {
+    const m = arrangeDrums();
+    m.stage.setArrangeMode(true);
+    m.stage.selectNext(1);
+    h.rejectSettle = true;
+    m.stage.moveSelected(0.2, 0);
+    m.stage.rotateSelected(15);
+    expect(m.onLayoutChange).not.toHaveBeenCalled();
+  });
+
+  it('setLayout does not notify; resetLayout restores defaults and notifies once', () => {
+    const m = arrangeDrums();
+    m.stage.setLayout({
+      items: { drums: { x: 0.5, z: 0, rotY: 30 } },
+      camera: { yaw: 10, pitch: 30, zoom: 1.2 },
+    });
+    expect(m.onLayoutChange).not.toHaveBeenCalled();
+    m.stage.resetLayout();
+    expect(m.onLayoutChange).toHaveBeenCalledTimes(1);
+    expect(m.onLayoutChange.mock.calls[0][0]).toEqual({ items: {}, camera: { yaw: 0, pitch: 28, zoom: 1 } });
+  });
+
+  it('wheel zooms the camera and reports the view', () => {
+    const m = arrangeDrums();
+    m.stage.setArrangeMode(true);
+    fire(m, 'wheel', { deltaY: -200 });
+    expect(m.onLayoutChange.mock.calls[0][0].camera.zoom).toBeLessThan(1);
+  });
+});
+
+describe('adungu string vibration (Requirements 21.5, 21.6)', () => {
+  function setup(reduced: boolean) {
+    const m = make();
+    m.stage.setInstruments(groupsFor('adungu'));
+    m.stage.setReducedMotion(reduced);
+    m.stage.resize(800, 600);
+    const scene = sceneOf(m);
+    const id = groupsFor('adungu')[0].targets[0].id;
+    const mesh = find<Mesh>(scene, (o) => o.userData?.targetId === id && typeof o.userData.vibrate === 'function')!;
+    const vibrate = vi.fn();
+    mesh.userData.vibrate = vibrate;
+    return { m, id, vibrate };
+  }
+
+  it('vibrates a hit string, then rests it', () => {
+    const { m, id, vibrate } = setup(false);
+    m.stage.flash(id, true);
+    frames(3);
+    expect(vibrate).toHaveBeenCalled();
+    frames(40, 17);
+    const last = vibrate.mock.calls.at(-1)!;
+    expect(last[0]).toBe(400);
+  });
+
+  it('does not vibrate under reduced motion', () => {
+    const { m, id, vibrate } = setup(true);
+    m.stage.flash(id, true);
+    frames(3);
+    expect(vibrate).not.toHaveBeenCalled();
   });
 });

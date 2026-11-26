@@ -17,7 +17,7 @@ export interface Voice {
   id: string;
   /** AudioContext.currentTime (or any monotonic clock) at trigger. */
   startedAt: number;
-  stop(releaseMs?: number): void;
+  stop(releaseMs?: number, at?: number): void;
 }
 
 export class VoicePool {
@@ -49,11 +49,11 @@ export class VoicePool {
   }
 
   /** Stop a voice (e.g. on pointer/key release) and drop it from the pool. */
-  release(voice: Voice, releaseMs?: number): void {
+  release(voice: Voice, releaseMs?: number, at?: number): void {
     const i = this.active.indexOf(voice);
     if (i === -1) return;
     this.active.splice(i, 1);
-    voice.stop(releaseMs);
+    voice.stop(releaseMs, at);
   }
 
   get activeVoices(): readonly Voice[] {

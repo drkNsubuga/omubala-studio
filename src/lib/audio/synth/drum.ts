@@ -44,8 +44,9 @@ export function createDrumVoice(
   params: DrumParams,
   zone: DrumZone = 'centre',
   velocity = 1,
+  when?: number,
 ): Voice {
-  const t = ctx.currentTime;
+  const t = when ?? ctx.currentTime;
   const gains = modeGains(params, zone);
   const sum = gains.reduce((a, b) => a + b, 0);
   const norm = sum > 0 ? Math.min(1 / sum, 2) : 0;
@@ -120,8 +121,8 @@ export function createDrumVoice(
   return {
     id,
     startedAt: t,
-    stop(releaseMs = 15) {
-      const now = ctx.currentTime;
+    stop(releaseMs = 15, at?: number) {
+      const now = at ?? ctx.currentTime;
       out.gain.cancelScheduledValues(now);
       out.gain.setValueAtTime(out.gain.value, now);
       out.gain.linearRampToValueAtTime(0, now + releaseMs / 1000);

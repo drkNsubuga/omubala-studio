@@ -15,6 +15,7 @@ import {
   MeshStandardMaterial,
   PCFSoftShadowMap,
   PerspectiveCamera,
+  Plane,
   PointLight,
   Points,
   PointsMaterial,
@@ -52,7 +53,24 @@ import {
   stepSparks,
 } from './fx';
 import type { Spark } from './fx';
-import { layoutSlots } from './layout';
+import {
+  DEFAULT_LAYOUT,
+  DEFAULT_VIEW,
+  ROTATE_STEP,
+  applyTwist,
+  clampToPlatform,
+  footprintHalf,
+  gestureDelta,
+  nextSelection,
+  normaliseDeg,
+  orbitClamp,
+  orbitPosition,
+  resolvePlacements,
+  settle,
+  snapRotation,
+} from './arrange';
+import type { CameraView, Layout, Placement, Pt } from './arrange';
+import { STRING_VIB_MS } from './builders/adungu-spec';
 import { disposeTextures } from './textures';
 
 // three.js Stage (Requirement 14). Named imports only; no loaders, no three/examples, no asset files.
@@ -64,6 +82,8 @@ export interface StageOptions {
   transparent?: boolean;
   /** Called once when the dancers cannot be loaded or built; the instruments keep working. */
   onDancerFail?(): void;
+  /** Called after a committed move, rotation, orbit, zoom or reset (Requirement 22). */
+  onLayoutChange?(layout: Layout): void;
 }
 
 export interface GrooveSample {
@@ -85,6 +105,16 @@ export interface StageHandle {
   setBatterySaver(on: boolean): void;
   /** Adds to the reduction that presentation.animation === false already gives. */
   setReducedMotion(on: boolean): void;
+  /** On: the PointerRouter is skipped, held Targets are released and the selection ring shows. */
+  setArrangeMode(on: boolean): void;
+  /** Applies saved placements and camera view. Does not call onLayoutChange. */
+  setLayout(layout: Layout): void;
+  /** Default slots, rotation 0, DEFAULT_VIEW. Calls onLayoutChange. */
+  resetLayout(): void;
+  rotateSelected(deltaDeg: number): void;
+  moveSelected(dx: number, dz: number): void;
+  selectNext(dir: 1 | -1): PickerId | 'leave';
+  selected(): PickerId | null;
   dispose(): void;
 }
 
@@ -342,6 +372,24 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   let disposed = false;
   let contextLost = false;
 
+  // Arrange mode state (Requirement 22).
+  let layout: Layout = { items: {}, camera: { ...DEFAULT_VIEW } };
+  let view: CameraView = { ...DEFAULT_VIEW };
+  let ids: PickerId[] = [];
+  const groupById = new Map<PickerId, Group>();
+  let placements: Placement[] = [];
+  let selectedId: PickerId | null = null;
+  let arranging = false;
+  const vibrations = new Map<Mesh, { t0: number }>();
+  const floor = new Plane(new Vector3(0, 1, 0), 0);
+  const ringGeo = new RingGeometry(0.93, 1, 48);
+  ringGeo.rotateX(-Math.PI / 2);
+  const ringMat = new MeshBasicMaterial({ color: 0xb69cff, transparent: true, opacity: 0.9, depthWrite: false, side: DoubleSide });
+  const ring = new Mesh(ringGeo, ringMat);
+  ring.visible = false;
+  ring.position.y = 0.03;
+  scene.add(ring);
+
   const raycaster = new Raycaster();
   const ndc = new Vector2();
 
@@ -441,6 +489,23 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       if (k >= 1) anims.delete(mesh);
       else pending = true;
     }
+    if (vibrations.size > 0) {
+      renderer.shadowMap.needsUpdate = true;
+      for (const [mesh, v] of vibrations) {
+        if (v.t0 < 0) v.t0 = now;
+        const age = now - v.t0;
+        try {
+          const fn = mesh.userData.vibrate as (ageMs: number, reduced: boolean) => void;
+          fn(Math.min(age, STRING_VIB_MS), false);
+          if (age >= STRING_VIB_MS) {
+            fn(STRING_VIB_MS, false); // final rest call
+            vibrations.delete(mesh);
+          } else pending = true;
+        } catch {
+          vibrations.delete(mesh);
+        }
+      }
+    }
     const sample = readGroove();
     beat.bpm = sample.groove.bpm;
     beat.energy = sample.groove.energy;
@@ -508,7 +573,9 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     proxies = [];
     byTarget.clear();
     anims.clear();
+    vibrations.clear();
     restY.clear();
+    groupById.clear();
   }
 
   let cameraFrame: CameraFrame | null = null;
@@ -597,6 +664,14 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     camera.updateProjectionMatrix();
   }
 
+  /** Places the camera on the orbit sphere around the current frame. No refit. */
+  function updateCamera(): void {
+    if (!cameraFrame) return;
+    camera.position.set(...orbitPosition(cameraFrame, view));
+    camera.lookAt(...cameraFrame.target);
+    camera.updateMatrixWorld(true);
+  }
+
   /** Frames the camera on the instruments' box, updates platform, fog, light and hit proxies. */
   function refit(): void {
     applyAspect();
@@ -614,9 +689,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       camera.aspect,
       CAMERA_FOV_DEG,
     );
-    camera.position.set(...cameraFrame.position);
-    camera.lookAt(...cameraFrame.target);
-    camera.updateMatrixWorld(true);
+    updateCamera();
     if (scene.fog instanceof Fog) {
       scene.fog.near = cameraFrame.distance * 1.8;
       scene.fog.far = cameraFrame.distance * 5;
@@ -682,19 +755,18 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   function setInstruments(groups: { pickerId: PickerId; targets: Target[] }[]): void {
     lastGroups = groups;
     clearInstruments();
-    const built: Group[] = [];
+    ids = [];
     for (const g of groups) {
       const b = buildInstrument(g.pickerId, g.targets);
-      if (b) built.push(b);
-    }
-    const slots = layoutSlots(Math.max(1, built.length));
-    built.forEach((b, i) => {
-      const s = slots[i];
-      b.position.set(s.x, 0, s.z);
-      b.scale.setScalar(s.scale);
+      if (!b) continue;
+      b.userData.pickerId = g.pickerId;
+      ids.push(g.pickerId);
+      groupById.set(g.pickerId, b);
       root.add(b);
-    });
-    root.updateMatrixWorld(true);
+    }
+    if (selectedId !== null && !ids.includes(selectedId)) selectedId = null;
+    placements = resolvePlacements(ids, layout, width / height);
+    applyPlacements();
     root.traverse((o) => {
       const id = o.userData?.targetId;
       if (typeof id !== 'string' || !(o as Mesh).isMesh) return;
@@ -713,6 +785,11 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     if (!meshes) return;
     if (on) {
       emitHit(targetId);
+      if (!reduced()) {
+        for (const mesh of meshes) {
+          if (typeof mesh.userData.vibrate === 'function') vibrations.set(mesh, { t0: -1 });
+        }
+      }
       renderer.shadowMap.needsUpdate = true;
       // Reduced motion has no loop: one render for the hit, one when the dancers have faded out.
       if (reduced() && dancers?.isVisible()) {
@@ -779,6 +856,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     reducedProp = on;
     if (on) {
       anims.clear();
+      restVibrations();
       for (const [mesh, y] of restY) mesh.position.y = y;
     }
     requestRender();
@@ -788,6 +866,8 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     width = Math.max(1, Math.floor(w));
     height = Math.max(1, Math.floor(h));
     renderer.setSize(width, height, false);
+    placements = resolvePlacements(ids, layout, width / height); // saved entries stay, defaults follow the aspect
+    applyPlacements();
     refit();
     requestRender();
   }
@@ -810,9 +890,287 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     return out;
   }
 
+  // ----- arrange mode (Requirement 22) -----
+
+  function restVibrations(): void {
+    for (const mesh of vibrations.keys()) {
+      try {
+        (mesh.userData.vibrate as (a: number, r: boolean) => void)(0, true);
+      } catch {
+        /* ignore */
+      }
+    }
+    vibrations.clear();
+  }
+
+  function applyPlacements(): void {
+    ids.forEach((id, i) => {
+      const g = groupById.get(id);
+      const p = placements[i];
+      if (!g || !p) return;
+      g.position.set(p.x, 0, p.z);
+      g.rotation.y = (p.rotY * Math.PI) / 180;
+    });
+    root.updateMatrixWorld(true);
+    updateRing();
+    renderer.shadowMap.needsUpdate = true;
+  }
+
+  function updateRing(): void {
+    const i = selectedId === null ? -1 : ids.indexOf(selectedId);
+    if (!arranging || i < 0 || !placements[i]) {
+      ring.visible = false;
+      return;
+    }
+    const p = placements[i];
+    const { hx, hz } = footprintHalf(p.rotY);
+    ring.position.set(p.x, 0.03, p.z);
+    ring.scale.set(hx * 1.1, 1, hz * 1.1);
+    ring.visible = true;
+  }
+
+  function currentLayout(): Layout {
+    const items: Layout['items'] = { ...layout.items };
+    ids.forEach((id, i) => {
+      const p = placements[i];
+      if (p) items[id] = { x: p.x, z: p.z, rotY: p.rotY };
+    });
+    return { items, camera: { ...view } };
+  }
+
+  function notifyLayout(): void {
+    layout = currentLayout();
+    try {
+      opts.onLayoutChange?.(layout);
+    } catch {
+      /* a failing listener must not break the Stage */
+    }
+  }
+
+  /** Placements changed for good: refit the camera frame, then report. */
+  function commitPlacements(): void {
+    refit();
+    requestRender();
+    notifyLayout();
+  }
+
+  /** Camera view changed for good: no refit. */
+  function commitView(): void {
+    layout = { items: layout.items, camera: { ...view } };
+    try {
+      opts.onLayoutChange?.(layout);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /** Candidate list through settle; applied only when it is not null. */
+  function tryPlace(index: number, cand: Placement): boolean {
+    const next = settle(placements.map((p, i) => (i === index ? cand : p)));
+    if (!next) return false;
+    placements = next;
+    applyPlacements();
+    requestRender();
+    return true;
+  }
+
+  function selectedIndex(): number {
+    return selectedId === null ? -1 : ids.indexOf(selectedId);
+  }
+
+  function setLayout(next: Layout): void {
+    layout = { items: { ...next.items }, camera: orbitClamp(next.camera) };
+    view = { ...layout.camera };
+    placements = resolvePlacements(ids, layout, width / height);
+    applyPlacements();
+    refit();
+    requestRender();
+  }
+
+  function resetLayout(): void {
+    layout = { items: {}, camera: { ...DEFAULT_LAYOUT.camera } };
+    view = { ...DEFAULT_VIEW };
+    placements = resolvePlacements(ids, layout, width / height);
+    applyPlacements();
+    refit();
+    requestRender();
+    try {
+      opts.onLayoutChange?.({ items: {}, camera: { ...DEFAULT_VIEW } });
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function rotateSelected(deltaDeg: number): void {
+    const i = selectedIndex();
+    if (i < 0 || !Number.isFinite(deltaDeg)) return;
+    const rotY = snapRotation(placements[i].rotY + deltaDeg, ROTATE_STEP);
+    if (tryPlace(i, { ...placements[i], rotY })) commitPlacements();
+  }
+
+  function moveSelected(dx: number, dz: number): void {
+    const i = selectedIndex();
+    if (i < 0 || !Number.isFinite(dx) || !Number.isFinite(dz)) return;
+    const p = placements[i];
+    if (tryPlace(i, clampToPlatform({ x: p.x + dx, z: p.z + dz, rotY: p.rotY }))) commitPlacements();
+  }
+
+  function selectNext(dir: 1 | -1): PickerId | 'leave' {
+    const n = nextSelection(ids, selectedId, dir);
+    if (n === 'leave') {
+      selectedId = null;
+    } else {
+      selectedId = n;
+    }
+    updateRing();
+    requestRender();
+    return n === null ? 'leave' : n;
+  }
+
+  type Gesture = 'none' | 'drag' | 'orbit' | 'twist';
+  let gesture: Gesture = 'none';
+  const pointers = new Map<number, Pt>();
+  let grab = { x: 0, z: 0 };
+  let twisted = false;
+  let zoomed = false;
+  let moved = false;
+
+  function setArrangeMode(on: boolean): void {
+    if (on === arranging) return;
+    arranging = on;
+    gesture = 'none';
+    pointers.clear();
+    if (on) router.releaseAll();
+    else refit(); // hit proxies follow the final placements
+    updateRing();
+    requestRender();
+  }
+
+  function floorPoint(e: PointerEvent): { x: number; z: number } | null {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return null;
+    ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -(((e.clientY - rect.top) / rect.height) * 2 - 1));
+    raycaster.setFromCamera(ndc, camera);
+    const out = new Vector3();
+    return raycaster.ray.intersectPlane(floor, out) ? { x: out.x, z: out.z } : null;
+  }
+
+  function pickInstrument(e: PointerEvent): PickerId | null {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return null;
+    ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -(((e.clientY - rect.top) / rect.height) * 2 - 1));
+    raycaster.setFromCamera(ndc, camera);
+    for (const hit of raycaster.intersectObjects(root.children, true)) {
+      let o: Object3D | null = hit.object;
+      while (o) {
+        const id = o.userData?.pickerId;
+        if (typeof id === 'string') return id as PickerId;
+        o = o.parent;
+      }
+    }
+    return null;
+  }
+
+  function pairOf(): [Pt, Pt] | null {
+    const pts = [...pointers.values()];
+    return pts.length >= 2 ? [{ ...pts[0] }, { ...pts[1] }] : null;
+  }
+  let prevPair: [Pt, Pt] | null = null;
+
+  function arrangeDown(e: PointerEvent): void {
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try {
+      canvas.setPointerCapture?.(e.pointerId);
+    } catch {
+      /* not every environment supports capture */
+    }
+    if (pointers.size === 1) {
+      moved = false;
+      twisted = false;
+      zoomed = false;
+      const id = pickInstrument(e);
+      if (id !== null) {
+        selectedId = id;
+        const fp = floorPoint(e);
+        const i = ids.indexOf(id);
+        if (fp && i >= 0) {
+          grab = { x: placements[i].x - fp.x, z: placements[i].z - fp.z };
+          gesture = 'drag';
+        } else gesture = 'none';
+        updateRing();
+        requestRender();
+      } else gesture = 'orbit';
+    } else if (pointers.size === 2) {
+      gesture = 'twist';
+      prevPair = pairOf();
+    }
+  }
+
+  function arrangeMove(e: PointerEvent): void {
+    const prev = pointers.get(e.pointerId);
+    if (!prev) return;
+    const cur = { x: e.clientX, y: e.clientY };
+    pointers.set(e.pointerId, cur);
+    if (gesture === 'drag') {
+      const i = selectedIndex();
+      const fp = floorPoint(e);
+      if (i < 0 || !fp) return;
+      moved = true;
+      tryPlace(i, { x: fp.x + grab.x, z: fp.z + grab.z, rotY: placements[i].rotY });
+    } else if (gesture === 'orbit') {
+      moved = true;
+      view = orbitClamp({ ...view, yaw: view.yaw + (cur.x - prev.x) * 0.4, pitch: view.pitch + (cur.y - prev.y) * 0.4 });
+      updateCamera();
+      requestRender();
+    } else if (gesture === 'twist') {
+      const now = pairOf();
+      if (!prevPair || !now) return;
+      const { angleDeg, scale } = gestureDelta(prevPair, now);
+      prevPair = now;
+      const i = selectedIndex();
+      if (i >= 0 && angleDeg !== 0) {
+        if (tryPlace(i, { ...placements[i], rotY: applyTwist(placements[i].rotY, angleDeg) })) twisted = true;
+      }
+      if (scale !== 1) {
+        view = orbitClamp({ ...view, zoom: view.zoom / scale });
+        zoomed = true;
+        updateCamera();
+        requestRender();
+      }
+    }
+  }
+
+  function arrangeUp(e: PointerEvent): void {
+    if (!pointers.delete(e.pointerId)) return;
+    const was = gesture;
+    gesture = 'none';
+    prevPair = null;
+    if (was === 'drag' && moved) commitPlacements();
+    else if (was === 'orbit' && moved) commitView();
+    else if (was === 'twist') {
+      const i = selectedIndex();
+      if (twisted && i >= 0) {
+        const rotY = snapRotation(placements[i].rotY, ROTATE_STEP);
+        tryPlace(i, { ...placements[i], rotY: normaliseDeg(rotY) });
+        commitPlacements();
+      } else if (zoomed) commitView();
+    }
+    twisted = false;
+    zoomed = false;
+    moved = false;
+  }
+
+  function onWheel(e: WheelEvent): void {
+    if (!arranging) return;
+    e.preventDefault();
+    view = orbitClamp({ ...view, zoom: view.zoom * Math.exp(e.deltaY * 0.001) });
+    updateCamera();
+    requestRender();
+    commitView();
+  }
+
   // ----- picking -----
   const router = createPointerRouter({ ...opts, flash });
-
   function hitsFor(e: PointerEvent): HitLike[] {
     const rect = canvas.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return [];
@@ -823,14 +1181,21 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
 
   const onDown = (e: PointerEvent) => {
     e.preventDefault();
-    router.down(e.pointerId, hitsFor(e));
+    if (arranging) arrangeDown(e);
+    else router.down(e.pointerId, hitsFor(e));
+  };
+  const onMove = (e: PointerEvent) => {
+    if (arranging) arrangeMove(e);
   };
   const onUp = (e: PointerEvent) => {
-    router.up(e.pointerId);
+    if (arranging) arrangeUp(e);
+    else router.up(e.pointerId);
   };
 
   canvas.style.touchAction = 'none';
   canvas.addEventListener('pointerdown', onDown);
+  canvas.addEventListener('pointermove', onMove);
+  canvas.addEventListener('wheel', onWheel, { passive: false });
   canvas.addEventListener('pointerup', onUp);
   canvas.addEventListener('pointercancel', onUp);
 
@@ -856,6 +1221,8 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     if (rafId) cancelAnimationFrame(rafId);
     rafId = 0;
     canvas.removeEventListener('pointerdown', onDown);
+    canvas.removeEventListener('pointermove', onMove);
+    canvas.removeEventListener('wheel', onWheel);
     canvas.removeEventListener('pointerup', onUp);
     canvas.removeEventListener('pointercancel', onUp);
     canvas.removeEventListener('webglcontextlost', onLost);
@@ -871,6 +1238,8 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     platform.geometry.dispose();
     platformMat.dispose();
     proxyGeo.dispose();
+    ringGeo.dispose();
+    ringMat.dispose();
     proxyMat.dispose();
     sparkGeo.dispose();
     sparkMat.dispose();
@@ -891,6 +1260,13 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     setGrooveSource,
     setBatterySaver,
     setReducedMotion,
+    setArrangeMode,
+    setLayout,
+    resetLayout,
+    rotateSelected,
+    moveSelected,
+    selectNext,
+    selected: () => selectedId,
     dispose,
   };
 }

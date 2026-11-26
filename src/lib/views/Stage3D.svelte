@@ -4,6 +4,9 @@
   import type { PresentationConfig } from '../motion';
   import type { PickerId } from '../picker';
   import { keyLabel } from '../keymap';
+  import { arrangeKeyAction, serialiseLayout, type Layout } from '../stage/arrange';
+  import { buildCards, labelOr } from '../ui/cards';
+  import { pickerEntries } from '../picker';
   import type { GrooveSample, StageHandle } from '../stage/scene';
   import type { DancerMode, DancerWho } from '../settings';
   import type { StageEvent } from '../view-mode';
@@ -26,6 +29,13 @@
     grooveSource?: (() => GrooveSample) | null;
     /** Called once when dancers fail to load or build; the instruments stay playable. */
     onDancerFail?: () => void;
+    /** Arrange mode on or off (Requirement 22). Bindable so App can switch it off. */
+    arranging?: boolean;
+    /** Saved placements and camera view. */
+    layout?: Layout;
+    /** Called after a committed move, rotation, orbit, zoom or reset. */
+    onLayoutChange?: (layout: Layout) => void;
+    tr?: (key: string) => string;
   }
   let {
     groups,
@@ -39,13 +49,20 @@
     reducedMotion = false,
     grooveSource = null,
     onDancerFail,
+    arranging = $bindable(false),
+    layout,
+    onLayoutChange,
+    tr = (k: string) => k,
   }: Props = $props();
 
   const RESTORE_WAIT_MS = 3000;
+  const labelKeys = new Map<string, string>(buildCards(pickerEntries([], [])).map((c) => [c.id, c.labelKey]));
 
   let host: HTMLDivElement;
   let canvas: HTMLCanvasElement;
   let stage = $state.raw<StageHandle | null>(null);
+  let lastLayout = '';
+  let selectedId = $state<string | null>(null);
   let labels = $state.raw<{ id: string; text: string; x: number; y: number }[]>([]);
 
   const all = $derived(groups.flatMap((g) => g.targets));
@@ -83,7 +100,16 @@
     import('../stage/scene')
       .then((m) => {
         if (disposed) return;
-        handle = m.createStage(canvas, { onPlay, onRelease, transparent: true, onDancerFail: () => onDancerFail?.() });
+        handle = m.createStage(canvas, {
+          onPlay,
+          onRelease,
+          transparent: true,
+          onDancerFail: () => onDancerFail?.(),
+          onLayoutChange: (l) => {
+            lastLayout = serialiseLayout(l);
+            onLayoutChange?.(l);
+          },
+        });
         handle.resize(host.clientWidth, host.clientHeight);
         stage = handle;
         ro.observe(host);
@@ -129,6 +155,22 @@
     stage?.setDancers({ mode: dancers.mode, who: dancers.who });
   });
 
+  // Saved layout is applied after the instruments exist; echoes of our own change are skipped.
+  $effect(() => {
+    if (!stage || !layout) return;
+    const ser = serialiseLayout(layout);
+    if (ser === lastLayout) return;
+    lastLayout = ser;
+    stage.setLayout(layout);
+    refreshLabels();
+  });
+
+  $effect(() => {
+    stage?.setArrangeMode(arranging);
+    if (!arranging) selectedId = null;
+    else syncSelected();
+  });
+
   // Keyboard-driven press/release flashes.
   let prevLit = new Set<string>();
   $effect(() => {
@@ -140,7 +182,40 @@
     prevLit = now;
   });
 
+  const tb = (key: string, fb: string) => labelOr(tr, key, fb);
+  const selectedName = $derived.by(() => {
+    if (!arranging || !selectedId) return '';
+    const k = labelKeys.get(selectedId);
+    return `${tb('arrange.selected', 'Selected instrument')}: ${k ? tr(k) : selectedId}`;
+  });
+  function syncSelected() {
+    selectedId = stage?.selected() ?? null;
+  }
+
+  function regionKey(e: KeyboardEvent) {
+    if (!arranging || !stage || e.ctrlKey || e.metaKey || e.altKey) return;
+    const a = arrangeKeyAction(e.code, e.shiftKey);
+    if (!a) return;
+    if (a.type === 'exit') {
+      e.preventDefault();
+      arranging = false;
+      return;
+    }
+    // Keys on the toolbar buttons keep their normal behaviour.
+    if ((e.target as Element | null)?.closest?.('.arrange-ui')) return;
+    if (a.type === 'cycle') {
+      if (stage.selectNext(a.dir) === 'leave') {
+        syncSelected();
+        return; // no preventDefault: Tab leaves the Stage region
+      }
+    } else if (a.type === 'move') stage.moveSelected(a.dx, a.dz);
+    else stage.rotateSelected(a.deg);
+    e.preventDefault();
+    syncSelected();
+  }
+
   function keydown(e: KeyboardEvent, id: string) {
+    if (arranging) return;
     if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
       e.preventDefault();
       stage?.flash(id, true);
@@ -148,6 +223,7 @@
     }
   }
   function keyup(e: KeyboardEvent, id: string) {
+    if (arranging) return;
     if (e.key === 'Enter' || e.key === ' ') {
       stage?.flash(id, false);
       onRelease(id);
@@ -155,7 +231,17 @@
   }
 </script>
 
-<div class="stage3d" bind:this={host} data-presentation={presentation.mode} role="group" aria-label="3D stage">
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<div
+  class="stage3d"
+  bind:this={host}
+  data-presentation={presentation.mode}
+  role="group"
+  aria-label="3D stage"
+  tabindex="0"
+  onkeydown={regionKey}
+  onpointerup={() => queueMicrotask(syncSelected)}
+>
   <canvas bind:this={canvas}></canvas>
 
   <div class="labels" aria-hidden="true">
@@ -169,12 +255,33 @@
       <button
         type="button"
         aria-label={t.label}
+        tabindex={arranging ? -1 : 0}
+        aria-disabled={arranging ? true : undefined}
         aria-keyshortcuts={t.key ? keyLabel(t.key) : undefined}
         onkeydown={(e) => keydown(e, t.id)}
         onkeyup={(e) => keyup(e, t.id)}
       ></button>
     {/each}
   </div>
+
+  <button
+    type="button"
+    class="arrange-ui arrange-toggle glow"
+    aria-pressed={arranging}
+    onclick={() => (arranging = !arranging)}
+  >{tb('arrange.toggle', 'Arrange')}</button>
+
+  {#if arranging}
+    <div class="arrange-ui arrange-bar">
+      <p class="arrange-help">{tb('arrange.help', 'Drag an instrument to move it.')}</p>
+      <div class="arrange-buttons">
+        <button type="button" onclick={() => stage?.rotateSelected(-15)}>{tb('arrange.rotateLeft', 'Rotate left')}</button>
+        <button type="button" onclick={() => stage?.rotateSelected(15)}>{tb('arrange.rotateRight', 'Rotate right')}</button>
+        <button type="button" onclick={() => stage?.resetLayout()}>{tb('arrange.reset', 'Reset layout')}</button>
+      </div>
+    </div>
+  {/if}
+  <p class="sr-only" role="status" aria-live="polite">{selectedName}</p>
 </div>
 
 <style>
@@ -216,6 +323,58 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+  .arrange-ui button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 0.7rem;
+    font: inherit;
+    color: var(--fg);
+    background: rgba(21, 19, 42, 0.85);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .arrange-ui button[aria-pressed='true'] {
+    border-color: var(--accent-hit);
+  }
+  .arrange-toggle {
+    position: absolute;
+    top: 0.35rem;
+    right: 0.35rem;
+    z-index: 2;
+  }
+  .arrange-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0.35rem;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    pointer-events: none;
+  }
+  .arrange-bar > * {
+    pointer-events: auto;
+  }
+  .arrange-help {
+    margin: 0;
+    padding: 0.1rem 0.5rem;
+    max-width: 90%;
+    font-size: 0.75rem;
+    color: var(--fg);
+    background: rgba(11, 10, 20, 0.7);
+    border-radius: 4px;
+  }
+  .arrange-buttons {
+    display: flex;
+    gap: 0.4rem;
+  }
+  .stage3d:focus-visible {
+    outline: 2px solid var(--accent-hit);
+    outline-offset: -2px;
   }
   .sr-only button:focus-visible {
     outline: 2px solid var(--accent-hit);

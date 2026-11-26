@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_VIEW } from './stage/arrange';
 import {
   DEFAULT_SETTINGS,
   SETTINGS_KEY,
@@ -17,7 +18,18 @@ describe('settings', () => {
       motion: 'system',
       locale: 'en',
       batterySaver: false,
+      layout: { items: {}, camera: { yaw: 0, pitch: DEFAULT_VIEW.pitch, zoom: 1 } },
     });
+  });
+
+  it('a record without layout, or with a bad one, takes the default layout', () => {
+    expect(parseSettings('{"locale":"lg"}').layout).toEqual(DEFAULT_SETTINGS.layout);
+    expect(parseSettings('{"layout":5}').layout).toEqual(DEFAULT_SETTINGS.layout);
+  });
+
+  it('keeps a valid saved layout', () => {
+    const layout = { items: { adungu: { x: 0, z: 0, rotY: 45 } }, camera: { yaw: 10, pitch: 30, zoom: 1.2 } };
+    expect(parseSettings(serialiseSettings({ ...DEFAULT_SETTINGS, layout })).layout).toEqual(layout);
   });
 
   it('null, empty, and non-JSON give defaults', () => {

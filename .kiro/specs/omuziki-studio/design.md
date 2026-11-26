@@ -309,7 +309,10 @@ throwing, so the caller can skip the lesson and show `reason` + `file`
 Wraps `MediaRecorder` over a `MediaStreamDestination` connected from the
 Sound_Engine's master gain node. `pickShareAction` (above) is the pure
 decision used by the UI to choose the Web Share API path or a download
-`<a>` fallback (Requirement 5.3, 5.4). No network calls are made anywhere
+`<a>` fallback (Requirement 5.3, 5.4). *Amended in Iteration 5:* the module is
+unchanged; the Session owns the Recorder, Play replays the Take's Note_Events
+instead of the Blob (Requirement 5.2 amended), and Share and Download export the
+Blob captured with the Take (see "Iteration 5"). No network calls are made anywhere
 in this module (Requirement 5.5, verified by code review/lint rule
 forbidding `fetch`/`XMLHttpRequest` in `src/lib/recorder.ts`).
 
@@ -1718,6 +1721,346 @@ while `arranging`, calls `router.releaseAll()` when it becomes true, and sets
 | `src/lib/stage/scene.ts` | arrange input, placements, orbit camera, vibration loop | `stage-scene.test.ts` |
 | `Stage3D.svelte`, `InstrumentPicker.svelte`, `RecordBar.svelte`, `App.svelte` | toolbar, chips, compact bar, layout wiring | example tests, a11y script |
 
+## Iteration 5: Takes, transport, and loop composer (Requirements 23 to 25)
+
+Read first: `src/lib/recorder.ts`, `src/lib/views/RecordBar.svelte`,
+`src/lib/audio/engine.ts`, `src/App.svelte`, `src/lib/stage/scene.ts`,
+`src/lib/groove.ts`. Facts taken from that code:
+
+- `createRecorder(ctx, masterGain)` has `start()`, `stop(): Promise<Blob>`, and `dispose()`; `shareOrDownload(blob, baseName)` is the share path. `RecordBar.svelte` owns the recorder and plays the Blob through an `<audio>` element.
+- `engine.playTarget(id, pos?)` creates the voice at `ctx.currentTime` through the synth factories (`createDrumVoice`, `createXylophoneVoice`, `createPluckVoice`, `createHeldPipeVoice`), each of which reads `ctx.currentTime` itself and returns a `Voice` whose `stop(releaseMs?)` also uses `ctx.currentTime`. `releaseTarget(id)` releases only the held flute and enkwanzi voices; for other Targets it does nothing. `recordHit` stamps the hit log with `performance.now()` and starts the singer timer for drums.
+- `App.svelte` sends touch and pointer play through `onPlay` and `onRelease` (Stage and Fallback_View) and keyboard play through `createKeyRouter`, which also sets `lit[id]`. `Stage3D.svelte` turns changes of the `lit` prop into `stage.flash(id, on)` in an `$effect`, and `FallbackView` shows `lit` directly. So a second source of lit ids only needs to be merged into the `lit` prop.
+- `scene.ts` `flash(targetId, on)` already presses the mesh down and sets the emissive glow; replay needs no change to `scene.ts`.
+- The keymap rows use digits, letters, `;`, `,`, `.`, `/`; Space is free.
+
+### Design decisions
+
+| Decision | Choice | Why |
+|---|---|---|
+| Replay audio | Re-synthesise Note_Events through the Sound_Engine; Play never plays the Blob | Visual replay needs the events anyway, and one path is simpler. The Blob stays for Share and Download. |
+| Export of a Take | Keep the Blob that the Recorder captured while recording | Exact, and costs no extra render pass. |
+| Export of the Loop | Play the Loop for N repeats plus a 1000 ms tail while the Recorder captures `masterGain`, then stop | Reuses the Recorder; no offline render code. Costs real time, shown as a busy state. |
+| Click track | A separate `clickGain` connected to `ctx.destination`, not to `masterGain` | The Recorder taps `masterGain`, so clicks never reach an export. |
+| Clock | Every Transport timestamp is `ctx.currentTime * 1000` | One clock for recording, scheduling, and position, so a paused context also pauses the Transport. |
+| Scheduling | `setTimeout` tick of 25 ms looks 100 ms ahead and creates voices with a start time in AudioContext seconds | Standard lookahead pattern; timer jitter below 100 ms never moves a note. |
+| Voice start time | Each synth factory gains a trailing optional `when` (seconds, default `ctx.currentTime`); `Voice.stop(releaseMs?, at?)` gains `at` | Smallest change that gives future-scheduled notes and releases. |
+| Hit log for scheduled hits | `playTarget(id, pos, when)` defers `recordHit` with a timer to the time the sound starts; `cancelScheduled()` clears those timers | `analyzeGroove` only counts hits that are not in the future, but the singer timer must not fire early. |
+| Visual replay | `Replay_Sink.fire(event, whenSec)` plays the sound at `whenSec` and sets `replayLit[id]` through a timer of `(whenSec - ctx.currentTime) * 1000` ms; App passes `litAll` (keyboard `lit` merged with `replayLit`) to the Stage and the Fallback_View | One callback, the same flash mechanism as the keyboard; no change to `scene.ts` or `Stage3D.svelte`. |
+| Auto-activate | `planActivation(current, needed)`; instruments the Take uses, first use first, up to 3; restore on end, stop, or never when the user toggles the Active_Set | The simpler choice of the two the user offered. |
+| Source of the Transport | `Playback_Source` is `take` or `loop`; the Loop panel selects `loop` when it opens, the Take panel selects `take` | One set of buttons for both, as the user asked. |
+| Layer recording position | A recording Layer starts the Loop at position `-barMs`; position 0 is the start of pass 0; the Layer records pass 0 | Existing Layers play only from 0, so the Count_In is silent apart from clicks, and the new Layer stays aligned with every pass. |
+| Layer record while looping | Pressing Record layer restarts at the Count_In | Alignment is simple and predictable. |
+| Pause while recording | Ignored for both Takes and Layers | A paused recording has no clear meaning. |
+| Stop during a Layer recording | Discards the unfinished Layer | A partial Layer would not be a whole Loop_Length. |
+| Tempo or length with Layers | Controls disabled until Clear all | Layers store milliseconds; changing the tempo would misalign them. |
+| Space shortcut | Toggles Play and Pause (decided: handled, not skipped) when the key event does not come from an interactive element; ignored while recording and while Arrange_Mode is on | Space is not in the keymap, so there is no conflict; the interactive-element check keeps Space working as a button press. |
+| Latency compensation | `latencyOffsetMs(outputLatency, baseLatency)` clamped to 0 to 150 ms is subtracted from each recorded time of a Layer | Players hear the click late by the output latency and press late by the same amount. Takes are not compensated. |
+| Loop persistence | Yes: key `omuziki.loop.v1`, settings and Layers, separate from `omuziki.settings.v1`, validated field by field; Takes are not saved | A loop that is lost on reload is frustrating; the size is bounded (8 x 500 events). |
+| Where the logic lives | `src/lib/session.ts` (plain TypeScript with `subscribe`) joins Transport, Scheduler, Takes, Loop, Recorder, and Replay_Sink; `App.svelte` mirrors its snapshot into a `$state` | Keeps `App.svelte` thin and the join testable with fakes. |
+| Recorder bar in Compact_Layout | Row of four: Record, Play or Pause, Stop, More; More opens an overlay with the Take panel and the Loop panel | Requirement 19.5 amended; no page height added. |
+
+### Take model (`src/lib/take.ts`)
+
+Pure; no DOM, no audio.
+
+```typescript
+export type NoteType = 'down' | 'up';
+export interface NoteEvent { t: number; targetId: string; type: NoteType }
+export interface Take { id: number; durationMs: number; events: NoteEvent[] }
+
+export const MAX_TAKES = 5;
+export const MAX_TAKE_MS = 300_000;
+export const MAX_TAKE_EVENTS = 4000;
+
+export interface TakeDraft { startMs: number; events: NoteEvent[]; open: ReadonlySet<string> }
+export function beginDraft(startMs: number): TakeDraft;
+/** Returns a new draft. t = max(0, round(nowMs - startMs)). An `up` for a Target that is not open is ignored.
+ *  A `down` for an open Target first adds an `up` at the same t. Nothing is added once the draft is full. */
+export function recordEvent(d: TakeDraft, nowMs: number, targetId: string, type: NoteType): TakeDraft;
+export function isDraftFull(d: TakeDraft, nowMs: number): boolean;      // MAX_TAKE_EVENTS or MAX_TAKE_MS reached
+/** durationMs = clamp(round(nowMs - startMs), last event t, MAX_TAKE_MS); closes every open Target with an `up` at durationMs. */
+export function finishDraft(d: TakeDraft, nowMs: number, id: number): Take;
+
+/** Stable sort by t; clamp t into [0, endMs]; drop an `up` with no open `down`; insert an `up` before a `down`
+ *  of an open Target; close every open Target with an `up` at endMs. Idempotent. */
+export function normaliseEvents(events: readonly NoteEvent[], endMs: number): NoteEvent[];
+/** Events with fromMs <= t < toMs, in order. Empty when toMs <= fromMs. */
+export function eventsBetween(events: readonly NoteEvent[], fromMs: number, toMs: number): NoteEvent[];
+export interface NotePair { targetId: string; downT: number; upT: number | null }
+export function pairNotes(events: readonly NoteEvent[]): NotePair[];
+export function addTake(takes: readonly Take[], take: Take): Take[];   // keeps the newest MAX_TAKES
+export function neededPickers(events: readonly NoteEvent[], pickerOf: (targetId: string) => PickerId | undefined): PickerId[];
+export function planActivation(current: readonly PickerId[], needed: readonly PickerId[]):
+  { active: PickerId[]; unchanged: boolean; undisplayed: PickerId[] };
+```
+
+`planActivation` returns `unchanged: true` with `active` equal to `current` when
+`needed` is empty or every id of `needed` is in `current`; otherwise `active` is
+`needed.slice(0, MAX_ACTIVE)`, and `undisplayed` is `needed.slice(MAX_ACTIVE)`.
+`pickerOf` is built in `App.svelte` from `targetsForPicker` over the full Target list.
+
+### Transport (`src/lib/transport.ts`)
+
+```typescript
+export type TransportMode = 'idle' | 'recording' | 'playing' | 'paused';
+export interface TransportState { mode: TransportMode; posMs: number; sinceMs: number }
+export type TransportAction =
+  | { type: 'record'; fromMs?: number }   // from idle, playing, or paused; position = fromMs ?? 0
+  | { type: 'recordEnd' }                  // recording -> playing, position kept (a Layer was added)
+  | { type: 'play' }                       // idle -> playing at 0; paused -> playing at posMs; else unchanged
+  | { type: 'pause' }                      // playing -> paused; else unchanged (recording ignores it)
+  | { type: 'toggle' }                     // playing -> pause; idle or paused -> play; recording unchanged
+  | { type: 'stop' }                       // any -> idle at 0
+  | { type: 'ended' };                     // playing -> idle at 0 (Take reached its duration)
+export const IDLE: TransportState;         // { mode: 'idle', posMs: 0, sinceMs: 0 }
+export function transport(s: TransportState, a: TransportAction, nowMs: number): TransportState;
+export function positionAt(s: TransportState, nowMs: number): number;
+  // playing or recording: posMs + max(0, nowMs - sinceMs); otherwise posMs
+export interface SpaceInfo { code: string; repeat: boolean; ctrl: boolean; alt: boolean; meta: boolean; shift: boolean;
+  targetTag: string; targetRole: string | null; editable: boolean }
+export function spaceToggles(info: SpaceInfo, ctx: { mode: 'play' | 'learn' | 'about'; arranging: boolean; recording: boolean }): boolean;
+export function formatTakePosition(posMs: number, durationMs: number): string;   // "0:07 / 0:12"
+```
+
+`transport` is pure and takes `nowMs` as an argument. It never throws; an action
+that does not apply returns the same state object. `spaceToggles` is true only
+for `code === 'Space'`, no repeat, no modifier, Play mode, not arranging, not
+recording, an element that is not `button`, `a`, `input`, `select`, `textarea`,
+`summary`, or has a role of `button`, `tab`, `switch`, `menuitem`, `link`,
+`checkbox`, `radio`, `slider`, `spinbutton`, and not editable.
+
+### Looper (`src/lib/looper.ts`)
+
+```typescript
+export const BPM_MIN = 60;  export const BPM_MAX = 180;  export const DEFAULT_BPM = 100;
+export const BEATS_PER_BAR = 4;  export const BARS_CHOICES = [1, 2, 4] as const;
+export const MAX_LAYERS = 8;  export const MAX_LAYER_EVENTS = 500;
+export const LOOP_EPS_MS = 1;  export const EXPORT_TAIL_MS = 1000;
+export const EXPORT_REPEATS_CHOICES = [1, 2, 3, 4] as const;  export const DEFAULT_EXPORT_REPEATS = 2;
+export type Division = 'off' | 16;
+export interface Layer { id: number; muted: boolean; events: NoteEvent[] }
+
+export function clampBpm(x: unknown): number;                   // not a finite number -> 100; round; clamp 60..180
+export function clampBars(x: unknown): 1 | 2 | 4;                // anything else -> 1
+export function beatMs(bpm: number): number;                     // 60000 / clampBpm(bpm)
+export function barMs(bpm: number): number;                      // 4 * beatMs(bpm)
+export function loopLengthMs(bpm: number, bars: number): number; // clampBars(bars) * 4 * 60000 / clampBpm(bpm)
+export function exportDurationMs(bpm: number, bars: number, repeats: number): number; // repeats * loopLengthMs + EXPORT_TAIL_MS
+export function quantize(tMs: number, bpm: number, division: Division): number;
+  // 'off' -> tMs; 16 -> round(tMs / step) * step with step = barMs(bpm) / 16
+export function quantizeInLoop(tMs: number, bpm: number, bars: number, division: Division): number;
+  // min(quantize(...), loopLengthMs - LOOP_EPS_MS), never below 0
+export function latencyOffsetMs(outputLatencySec: unknown, baseLatencySec: unknown): number; // 0..150, finite
+export function buildLayer(raw: readonly NoteEvent[], bpm: number, bars: number, division: Division): NoteEvent[];
+  // drop t < 0 or t >= loopLength, slice the first MAX_LAYER_EVENTS, quantizeInLoop each t,
+  // then normaliseEvents(events, loopLength - LOOP_EPS_MS)
+
+export type ScheduledKind = 'down' | 'up' | 'click';
+export interface ScheduledEvent { atMs: number; kind: ScheduledKind; targetId?: string; accent?: boolean; layerId?: number }
+export function scheduleWindow(layers: readonly Layer[], loopMs: number, loopStartMs: number,
+  fromMs: number, toMs: number): ScheduledEvent[];
+  // For every pass k >= 0 and every event e of every unmuted layer with loopStartMs + k*loopMs + e.t in [fromMs, toMs):
+  // one ScheduledEvent at that time. Sorted by atMs (stable by layer order, then event order). [] when toMs <= fromMs.
+export function clickTimes(bpm: number, fromMs: number, toMs: number, loopStartMs: number): ScheduledEvent[];
+  // one 'click' at every multiple of beatMs from loopStartMs - barMs (the Count_In) in [fromMs, toMs);
+  // accent: true when (atMs - loopStartMs) is a multiple of barMs
+export function addLayer(layers: readonly Layer[], events: NoteEvent[], id: number): { layers: Layer[]; added: boolean };
+export function toggleMute(layers: readonly Layer[], id: number): Layer[];
+export function deleteLayer(layers: readonly Layer[], id: number): Layer[];
+export function clearLayers(): Layer[];
+export function loopPositionLabel(posMs: number, bpm: number, bars: number): { countIn: number | null; bar: number; beat: number };
+```
+
+`scheduleWindow` works in Transport milliseconds. Position 0 is the start of pass
+0 (`loopStartMs = 0` in the Session); a window that starts before 0 returns
+nothing for the part before 0. A window may span several passes. The Session
+adds `clickTimes` events when the Click_Track is on or the Transport position is
+below 0 (Count_In), and the Count_In clicks are always included. `quantize` does
+not clamp; `quantizeInLoop` does. When the loop length is a multiple of the step
+(always true, because `loopLengthMs / step = bars * 16`), `quantizeInLoop`
+at the last grid point returns `loopLengthMs - LOOP_EPS_MS`, so a late note stays
+in the Loop instead of wrapping to its start.
+
+### Loop store (`src/lib/loop-store.ts`)
+
+```typescript
+export const LOOP_KEY = 'omuziki.loop.v1';
+export interface LoopSet { bpm: number; bars: 1 | 2 | 4; quantize: Division; click: boolean; layers: Layer[] }
+export const DEFAULT_LOOP_SET: LoopSet;                 // 100, 1, 'off', true, []
+export function parseLoopSet(raw: unknown): LoopSet;    // never throws; field by field; invalid layer dropped; at most 8 layers
+export function serialiseLoopSet(s: LoopSet): string;   // JSON
+export function loadLoopSet(storage?: Storage): LoopSet;
+export function saveLoopSet(s: LoopSet, storage?: Storage): void; // try/catch, swallows errors
+```
+
+`parseLoopSet` validates each layer with `buildLayer`-style rules: `id` a
+non-negative integer, `muted` a boolean, `events` an array of at most 500
+valid Note_Events (string `targetId` of at most 64 characters, `type` of `down` or
+`up`, finite `t` in `[0, loopLength)`), and runs `normaliseEvents` on them. Layer
+ids are unique; a duplicate id drops the later layer. No other field is read.
+
+### Lookahead_Scheduler (`src/lib/audio/scheduler.ts`)
+
+```typescript
+export const TICK_MS = 25;
+export const LOOKAHEAD_MS = 100;
+export const START_DELAY_S = 0.05;
+export interface SchedulerDeps {
+  nowSec(): number;                                          // ctx.currentTime
+  setTimer(fn: () => void, ms: number): unknown;             // setTimeout
+  clearTimer(handle: unknown): void;
+  fire(ev: ScheduledEvent, whenSec: number): void;           // to the Replay_Sink
+  onEnd?(): void;                                            // called once when a finite source runs out
+}
+export interface SchedulerSource {
+  window(fromMs: number, toMs: number): ScheduledEvent[];    // events with atMs in [fromMs, toMs)
+  endMs: number | null;                                      // null for the Loop (never ends)
+}
+export interface Scheduler {
+  start(posMs: number, source: SchedulerSource): void;       // anchor = nowSec() + START_DELAY_S
+  pause(): number;                                           // stops the timer; returns the position in ms
+  stop(): void;
+  positionMs(): number;
+  readonly running: boolean;
+}
+export function createScheduler(deps: SchedulerDeps): Scheduler;
+```
+
+`start(p0, source)` sets `anchorSec = nowSec() + START_DELAY_S` and `cursorMs = p0`.
+Each tick computes `nowPos = p0 + (nowSec() - anchorSec) * 1000` and the window
+`[cursorMs, max(cursorMs, nowPos + LOOKAHEAD_MS))`, calls
+`fire(ev, anchorSec + (ev.atMs - p0) / 1000)` for each event of
+`source.window(...)`, sets `cursorMs` to the end of the window, and sets the next
+timer for `TICK_MS`. When `endMs` is set and `cursorMs >= endMs` and the clock
+position has passed `endMs`, the scheduler stops and calls `onEnd`. A timer that
+runs late widens the window, so no event is skipped. `positionMs()` returns
+`p0 + max(0, nowSec() - anchorSec) * 1000`. The Session reads the Transport
+state from this module's position, not the reverse.
+
+### Replay sink (`src/lib/audio/replay-sink.ts`)
+
+```typescript
+export interface ReplaySinkDeps {
+  engine: Pick<Engine, 'playTarget' | 'releaseTarget' | 'playClick' | 'cancelScheduled'>;
+  nowSec(): number;
+  setLit(targetId: string, on: boolean): void;
+  setTimer(fn: () => void, ms: number): unknown;
+  clearTimer(handle: unknown): void;
+}
+export interface ReplaySink {
+  fire(ev: ScheduledEvent, whenSec: number): void;   // down: playTarget(id, undefined, when), held.add; up: releaseTarget(id, when), held.delete
+                                                    // click: playClick(accent, when); visual timers for down and up
+  releaseAll(): void;                               // releaseTarget for every held id, setLit(id, false), clear timers, cancelScheduled()
+  releaseTargets(ids: readonly string[]): void;     // same for the listed ids only (mute and delete of a Layer)
+  readonly heldIds: ReadonlySet<string>;
+}
+export function createReplaySink(deps: ReplaySinkDeps): ReplaySink;
+```
+
+The visual timer fires after `max(0, (whenSec - nowSec()) * 1000)` ms and calls
+`setLit(id, true)` for a `down` and `setLit(id, false)` for an `up`. The light
+therefore follows the sound within one timer turn, and a held note stays lit
+from `down` to `up`.
+
+### Engine changes (`src/lib/audio/engine.ts`, `voice-pool.ts`, `synth/*.ts`)
+
+```typescript
+playTarget(id: string, pos?: HitPosition, when?: number): Voice | null;  // `when` in AudioContext seconds
+releaseTarget(id: string, when?: number): void;
+playClick(accent: boolean, when?: number): void;   // 20 ms sine blip, 1500 Hz accent / 1000 Hz, to clickGain -> ctx.destination
+cancelScheduled(): void;                           // clears the deferred hit-log timers
+```
+
+- Each synth factory takes a trailing `when?: number`; `const t = when ?? ctx.currentTime`, used for every `setValueAtTime`, `start`, and ramp. `startedAt: t`. The voice `stop(releaseMs?, at?)` uses `at ?? ctx.currentTime` as `now`, and an `osc.stop` that throws because the oscillator has not started is already inside the existing `try/catch`.
+- `VoicePool.release(voice, releaseMs?, at?)` passes `at` to `voice.stop`.
+- `playTarget` with `when` greater than `ctx.currentTime + 0.001` calls `recordHit` through a timer of `(when - ctx.currentTime) * 1000` ms (kept in a set, cleared by `cancelScheduled`); otherwise it calls it at once, as today.
+- `msSinceLastHit(now)` returns `Math.max(0, ...)`, so a hit logged at its start time never gives a negative value.
+- `clickGain` is created once, gain 0.5, connected to `ctx.destination` and not to `masterGain`.
+
+### Session controller (`src/lib/session.ts`)
+
+```typescript
+export interface SessionDeps {
+  engine: Engine;                                    // ctx, masterGain, playTarget, ...
+  createRecorder: typeof createRecorder;             // injected for tests
+  setLit(targetId: string, on: boolean): void;       // replayLit
+  getActive(): PickerId[];
+  setActive(ids: PickerId[]): void;                  // used for auto-activate and restore; does not touch the limit message
+  pickerOf(targetId: string): PickerId | undefined;
+  storage?: Storage;
+  setTimer?: typeof setTimeout; clearTimer?: typeof clearTimeout;
+}
+export interface SessionState {
+  source: 'take' | 'loop';
+  mode: TransportMode;
+  positionMs: number;
+  positionLabel: string;                             // "0:07 / 0:12" or "Bar 2, Beat 3" or "Count-in 3"
+  takes: { id: number; durationMs: number; eventCount: number }[];
+  currentTakeId: number | null;
+  loop: { bpm: number; bars: 1 | 2 | 4; quantize: Division; click: boolean;
+          layers: { id: number; muted: boolean; eventCount: number }[];
+          phase: 'off' | 'countIn' | 'recording'; exporting: boolean; exportRepeats: number; locked: boolean };
+  notice: '' | 'take.full' | 'take.undisplayed' | 'loop.limit';
+}
+export interface Session {
+  readonly state: SessionState;
+  subscribe(cb: (s: SessionState) => void): () => void;     // also called every UI_TICK_MS = 250 while running
+  noteDown(targetId: string): void;                         // App.onPlay and the key router call these for every user press
+  noteUp(targetId: string): void;
+  setSource(s: 'take' | 'loop'): void;
+  record(): void;  play(): void;  pause(): void;  toggle(): void;  stop(): Promise<void>;
+  selectTake(id: number): void;
+  shareTake(): Promise<void>;  downloadTake(): void;
+  setBpm(x: number): void;  setBars(x: number): void;  setQuantize(d: Division): void;  setClick(on: boolean): void;
+  recordLayer(): void;  toggleMute(id: number): void;  deleteLayer(id: number): void;  clearLayers(): void;
+  exportMix(repeats?: number): Promise<void>;
+  userChangedActive(): void;                                // App.toggle calls it: drops the saved Active_Set
+  dispose(): void;
+}
+export function createSession(deps: SessionDeps): Session;
+```
+
+The Session owns one `Recorder`, one `Scheduler`, one `ReplaySink`, the Takes (with
+their Blobs, `Map<number, Blob>`), the Layers, and the `TransportState`. Every
+timestamp is `engine.ctx.currentTime * 1000`.
+
+Flows:
+
+1. **Record a Take** (`record()` with source `take`): `transport(record)`, `recorder.start()`, `beginDraft(nowMs)`; `noteDown` and `noteUp` call `recordEvent` while recording; when `isDraftFull` is true the Session calls `stop()` and sets `notice: 'take.full'`. `stop()` while recording: `recorder.stop()` gives the Blob, `finishDraft` gives the Take, `addTake` keeps five, `transport(stop)`; a Blob that cannot be stored (recorder error) still keeps the Take with no Blob and disables Share and Download.
+2. **Play a Take**: from idle, `planActivation(getActive(), neededPickers(events, pickerOf))`; when not unchanged, remember `restoreSet = getActive()` and call `setActive(plan.active)`, set `notice: 'take.undisplayed'` when `undisplayed` is not empty. `transport(play)`, `scheduler.start(posMs, source)` where `source.window = (a, b) => eventsBetween(events, a, b)` mapped to `{atMs: e.t, kind: e.type, targetId}` and `endMs = durationMs`. `onEnd` runs the same code as `stop()`. `pause()`: `transport(pause)`, `scheduler.pause()`, `sink.releaseAll()`. Play from paused: `scheduler.start(posMs, source)`; no Active_Set change. `stop()`: `scheduler.stop()`, `sink.releaseAll()`, `transport(stop)`, `setActive(restoreSet)` when `restoreSet` is set, then clear it. `userChangedActive()` clears `restoreSet` and the notice.
+3. **Loop playback** (source `loop`): same, with `source.window = (a, b) => scheduleWindow(layers, L, 0, a, b)` merged with `clickTimes` when the Click_Track is on or `a < 0`, and `endMs = null`. `setBpm` and `setBars` do nothing when `layers.length > 0` or a recording or export is running.
+4. **Record a Layer** (`recordLayer()`): `layers.length >= 8` gives `notice: 'loop.limit'` and nothing else. Otherwise `transport(record, fromMs = -barMs)`, `scheduler.start(-barMs, loopSource)`, phase `countIn`. A timer at position 0 sets phase `recording` and starts the raw event list; `noteDown` and `noteUp` append `{t: positionAt - latencyOffsetMs, ...}`. At position `L` the Session calls `buildLayer`, `addLayer`, sets the transport to `recordEnd`, phase `off`, saves the Loop_Set, and keeps playing (the scheduler is not restarted). `stop()` before that discards the raw list.
+5. **Mute and delete**: update the Layers, save, and call `sink.releaseTargets(ids of that Layer's Targets)`.
+6. **Export**: requires at least one unmuted Layer; sets `exporting`, `scheduler.start(0, loopSource without clicks)`, `recorder.start()`, and after `exportDurationMs(bpm, bars, repeats)` ms of clock time stops the scheduler, releases all, `recorder.stop()`, then `shareOrDownload(blob, 'omuziki-loop')`. `stop()` during export discards the Blob.
+7. **Leaving Play mode**: App calls `stop()`.
+
+The Loop_Set is saved after every change of tempo, bars, quantize, click, or Layers.
+
+### Interface (Requirements 24, 25)
+
+- `RecordBar.svelte` (amended): props `session` snapshot and the session methods (`onRecord`, `onToggle`, `onStop`), `positionLabel`, `reducedMotion`, `compact`. A row of Record, Play or Pause, Stop, and More (`aria-expanded`, `aria-controls`), each at least 44 by 44 px; a text position (`role="timer"`) and one-line status; a progress bar only when `!reducedMotion`. More toggles an overlay (`position: absolute; bottom: 100%`, `max-height: 60dvh; overflow: auto`) that holds `TakePanel` and `LoopPanel` as two tabs with `role="tablist"`; Escape closes it. In the wide layout the overlay is a normal inline panel under the bar.
+- `TakePanel.svelte`: a labelled `select` of the kept Takes ("Take 2, 0:12"), Share, Download (disabled when the current Take has no Blob), the undisplayed-instrument note.
+- `LoopPanel.svelte`: tempo `input type="number"` (min 60, max 180, step 1; `change` calls `setBpm`) with minus and plus buttons, a bars `select`, Click and Quantize controls, Record layer, a list of Layers (name "Layer n", event count, Mute with `aria-pressed`, Delete), Clear all, Export repeats `select` with Export, a polite live region, and the text position or Count_In. Tempo and bars are `disabled` while `locked`, with the "Clear all to change" note.
+- `data/i18n.json`: keys `transport.record`, `transport.play`, `transport.pause`, `transport.stop`, `transport.more`, `transport.position`, `take.select`, `take.share`, `take.download`, `take.none`, `take.full`, `take.undisplayed`, `loop.title`, `loop.tempo`, `loop.bars`, `loop.click`, `loop.quantize`, `loop.quantize.off`, `loop.quantize.16`, `loop.recordLayer`, `loop.countIn`, `loop.layer`, `loop.mute`, `loop.unmute`, `loop.delete`, `loop.clear`, `loop.export`, `loop.repeats`, `loop.limit`, `loop.locked`, `loop.exporting`, `loop.layerAdded`, `loop.recordingLayer`, `source.take`, `source.loop`; Luganda values marked TBC.
+- `App.svelte`: creates the Session once the engine exists; passes `litAll` to the Stage and the Fallback_View, where `litAll[id] = lit[id] || replayLit[id]`; `onPlay` and `onRelease` and the key router `down` and `up` also call `session.noteDown` and `session.noteUp` (not Learn presses); calls `session.stop()` when `mode !== 'play'`; calls `session.userChangedActive()` in `toggle`; handles Space through `spaceToggles` in the window `keydown` handler.
+
+### New and changed modules (Iteration 5)
+
+| File | Purpose | Tested by |
+|---|---|---|
+| `src/lib/take.ts` | Take model, draft, `eventsBetween`, `normaliseEvents`, `planActivation` | Properties 60 to 63; unit tests |
+| `src/lib/transport.ts` | `transport` reducer, `positionAt`, `spaceToggles`, `formatTakePosition` | Properties 64, 65; unit tests |
+| `src/lib/looper.ts` | tempo and length maths, `quantize`, `buildLayer`, `scheduleWindow`, `clickTimes`, layer operations | Properties 66 to 72; unit tests |
+| `src/lib/loop-store.ts` | Loop_Set parse, serialise, load, save | Properties 75, 76 |
+| `src/lib/audio/scheduler.ts` | Lookahead_Scheduler | Property 73 |
+| `src/lib/audio/replay-sink.ts` | Replay_Sink | Property 74 |
+| `src/lib/audio/engine.ts`, `voice-pool.ts`, `synth/*.ts` (amended) | `when` and `at` parameters, `playClick`, `cancelScheduled` | example tests with a fake `AudioContext` |
+| `src/lib/session.ts` | joins the above | example tests with fakes |
+| `RecordBar.svelte`, `TakePanel.svelte`, `LoopPanel.svelte`, `App.svelte`, `data/i18n.json` | controls and wiring | example tests, a11y script |
+
+`src/lib/recorder.ts` is unchanged (Requirement 5 is met through the Session). No
+new dependency is added, and no module calls the network.
+
 ## Data Models
 
 `data/tunings.json` (Requirement 2.2, 2.5):
@@ -1823,6 +2166,31 @@ the two Wikipedia sources and the Membrane_Ratios caveat (Requirement
   `DEFAULT_ASPECT`; a `count` outside 1..3 is clamped.
 - `watchCompact` without `matchMedia` → reports `false` (wide layout) once and
   returns a no-op unsubscribe.
+- `recordEvent` given an `up` for a Target that is not open, or any event once
+  the draft is full → returns the draft unchanged; never throws (Requirements
+  23.3, 23.5). A Take that reaches `MAX_TAKE_MS` or `MAX_TAKE_EVENTS` ends the
+  recording with `notice: 'take.full'`.
+- `recorder.stop()` rejects or `MediaRecorder` is unavailable while a Take records
+  → the Take keeps its Note_Events with no Blob, Share and Download are disabled
+  for it, and Play still works.
+- `normaliseEvents` and `buildLayer` never throw; they drop invalid events
+  (negative `t`, `t` at or past the loop end, an `up` with no `down`).
+- `scheduler` timer running late (tab in the background) → the window widens, so
+  no event is skipped; events whose time has already passed by more than the
+  lookahead are still fired with `whenSec` in the past, which the Web Audio API
+  plays at once. If the AudioContext is suspended, `currentTime` stops and the
+  Transport stops with it.
+- `engine.playTarget` for an unknown or unplayable Target in a replayed event →
+  returns `null` and plays nothing; the Replay_Sink does not add it to the held
+  set when `playTarget` returns `null`.
+- `parseLoopSet` and `loadLoopSet` given missing, unreadable, or partly invalid
+  data → defaults per field, valid fields kept, never throws; `saveLoopSet` with
+  throwing storage → swallowed (Requirement 25.18).
+- `recordLayer` with 8 Layers → no recording, `notice: 'loop.limit'`.
+  `setBpm` or `setBars` with Layers present, or during a recording or export →
+  ignored (the controls are disabled as well).
+- Export stopped before its end → the captured Blob is dropped, nothing is shared.
+  `shareOrDownload` rejection with `AbortError` → silent, as in the RecordBar.
 - An adungu string whose `userData.vibrate` throws → the Stage drops that
   vibration and keeps rendering; the string stays playable.
 - `fitCameraToBox` given a non-finite or non-positive `aspect` → treats it as 1;
@@ -2411,6 +2779,214 @@ SHALL be `0` for every `u` and `ageMs`.
 
 **Validates: Requirements 21.5, 21.6**
 
+### Property 60: eventsBetween partitions a Take across consecutive windows
+
+For any list of Note_Events (any times, in any order, duplicates allowed) and
+any strictly increasing boundaries `b0 < b1 < ... < bn`, the concatenation of
+`eventsBetween(events, b[i], b[i+1])` for `i` in `0..n-1` SHALL equal, as a
+multiset and in order, the events of the sorted list with `b0 <= t < bn`: no
+event is lost and none is returned twice. Each returned event SHALL satisfy
+`from <= t < to`, and `eventsBetween(events, a, b)` SHALL be empty when `b <= a`.
+
+**Validates: Requirements 23.6, 23.7, 25.13**
+
+### Property 61: A finished draft has ordered, paired events and no stuck note
+
+For any sequence of `(deltaMs >= 0, targetId, type)` calls (including `up` with
+no `down`, a second `down` while open, and an end time earlier than the last
+event), `recordEvent` applied in order and then `finishDraft` SHALL return a
+Take whose events are in non-decreasing `t`, all with `0 <= t <= durationMs`,
+where for each Target the events alternate `down`, `up`, `down`, `up`, and so
+on, starting with `down` and ending with `up`, so that `pairNotes` returns no
+pair with `upT === null`. Replaying the events in order through a held-set
+(add on `down`, remove on `up`) SHALL leave the held-set empty.
+
+**Validates: Requirements 23.1, 23.2, 23.3**
+
+### Property 62: normaliseEvents yields ordered, paired events and is idempotent
+
+For any list of events (any `t`, including negative, fractional, and past
+`endMs`; unpaired and repeated types) and any `endMs >= 0`,
+`normaliseEvents(events, endMs)` SHALL return events with `t` in `[0, endMs]`,
+non-decreasing, alternating per Target starting with `down` and ending with
+`up`, and `normaliseEvents(normaliseEvents(events, endMs), endMs)` SHALL equal
+`normaliseEvents(events, endMs)`. Every `down` of the input whose `t` lies in
+`[0, endMs]` and that is not followed by a repeated `down` for the same Target
+SHALL appear in the output.
+
+**Validates: Requirements 23.3, 25.8**
+
+### Property 63: planActivation keeps the limit and restores to a known set
+
+For any `current` set of 1 to 3 distinct picker ids and any `needed` list of
+distinct picker ids (0 to 6): when `needed` is empty or contained in `current`,
+`active` SHALL equal `current` and `unchanged` SHALL be `true`; otherwise
+`active` SHALL equal `needed.slice(0, 3)`, `unchanged` SHALL be `false`,
+`active` SHALL contain no duplicate and between 1 and 3 ids, and `undisplayed`
+SHALL equal `needed.slice(3)`. The result SHALL never depend on the order of
+`current`.
+
+**Validates: Requirements 23.8, 23.9, 23.10**
+
+### Property 64: Pause keeps the position and Play resumes from it
+
+For any starting position `p >= 0`, any times `t0 <= t1 <= t2 <= t3`, and a
+Transport entered into playing at `t0` with position `p`, applying `pause` at
+`t1` SHALL give mode `paused` with `positionAt(state, t)` equal to
+`p + (t1 - t0)` for every `t >= t1`; applying `play` at `t2` SHALL then give
+mode `playing` with `positionAt(state, t2)` equal to `p + (t1 - t0)` and
+`positionAt(state, t3)` equal to `p + (t1 - t0) + (t3 - t2)`.
+
+**Validates: Requirements 24.6, 24.7**
+
+### Property 65: Stop resets, and the Transport stays valid under any action sequence
+
+For any state reachable from `IDLE` by any sequence of actions
+(`record` with an optional `fromMs`, `recordEnd`, `play`, `pause`, `toggle`,
+`stop`, `ended`) at non-decreasing times, the mode SHALL be one of `idle`,
+`recording`, `playing`, `paused`; `posMs` and `positionAt` SHALL be finite;
+`stop` SHALL give `{ mode: 'idle', posMs: 0 }` from every state; `pause` and
+`play` SHALL leave a `recording` state unchanged; `pause` from `idle` SHALL
+leave the state unchanged; `positionAt` SHALL be non-decreasing in `nowMs` for
+`playing` and `recording`, and a `nowMs` earlier than `sinceMs` SHALL not move
+the position backwards.
+
+**Validates: Requirements 24.1, 24.4, 24.5, 24.8, 24.9, 24.10**
+
+### Property 66: quantize is idempotent and stays within half a step
+
+For any `bpm` in 60 to 180 (and any value, for the clamping case), any
+`tMs >= 0`, and `division` 16, with `step = barMs(bpm) / 16`:
+`quantize(quantize(t)) === quantize(t)` (within `1e-9`), `|quantize(t) - t|` is at
+most `step / 2 + 1e-9`, and `quantize(t) / step` is a whole number (within
+`1e-9`); with `division` `'off'`, `quantize(t) === t`. For any `bars` in 1, 2, 4,
+`quantizeInLoop` SHALL be idempotent and SHALL return a value in
+`[0, loopLengthMs(bpm, bars) - 1]`.
+
+**Validates: Requirements 25.9, 25.8**
+
+### Property 67: loopLengthMs follows the formula and clamps its inputs
+
+For any `bpm` in 60 to 180 and any `bars` in 1, 2, 4,
+`loopLengthMs(bpm, bars)` SHALL equal `bars * 4 * 60000 / bpm` within `1e-9`
+relative error, SHALL be at most 16000 ms and at least 1333 ms, and SHALL equal
+`bars * barMs(bpm)`. For any value that is not a finite number, `clampBpm` SHALL
+return 100; for any finite number it SHALL return a whole number in `[60, 180]`
+that equals the input when the input is already a whole number in range;
+`clampBars` SHALL return 1 for any value other than 1, 2, 4.
+`exportDurationMs(bpm, bars, n)` SHALL equal `n * loopLengthMs(bpm, bars) + 1000`.
+
+**Validates: Requirements 25.2, 25.15**
+
+### Property 68: scheduleWindow returns each unmuted event exactly once per loop pass
+
+For any list of up to 8 Layers (random `muted` flags, events in
+`[0, loopMs)`), any `loopMs` from 1333 to 16000, any `loopStartMs >= 0`, and any
+strictly increasing boundaries `b0 < ... < bn` that span any number of passes,
+the concatenation of `scheduleWindow(layers, loopMs, loopStartMs, b[i], b[i+1])`
+SHALL equal `scheduleWindow(layers, loopMs, loopStartMs, b0, bn)` as a multiset
+and in time order; for every pass `k >= 0` whose full range lies inside
+`[b0, bn)`, the events whose `atMs` lies in
+`[loopStartMs + k * loopMs, loopStartMs + (k + 1) * loopMs)` SHALL be exactly
+the events of the unmuted Layers, each once, at `loopStartMs + k * loopMs + e.t`;
+and every `atMs` SHALL lie in `[from, to)`.
+
+**Validates: Requirements 25.13, 25.7**
+
+### Property 69: scheduleWindow returns nothing from muted Layers or before the loop start
+
+For any list of Layers, any window, and any `loopStartMs`, no returned event
+SHALL carry the `layerId` of a muted Layer, every returned event SHALL have
+`atMs >= loopStartMs`, and when all Layers are muted or the list is empty the
+result SHALL be empty. After `toggleMute` on a Layer, the result for the same
+window SHALL contain none of that Layer's events, and after a second
+`toggleMute` SHALL contain them again.
+
+**Validates: Requirements 25.12, 25.13**
+
+### Property 70: Click times fall on the beat grid exactly once per window partition
+
+For any `bpm` in 60 to 180, any `loopStartMs >= 0`, and strictly increasing
+boundaries `b0 < ... < bn`, the concatenation of `clickTimes(bpm, loopStartMs, b[i], b[i+1])`
+SHALL equal `clickTimes(bpm, loopStartMs, b0, bn)`; every click `atMs` SHALL
+satisfy `(atMs - loopStartMs) / beatMs(bpm)` is a whole number, `atMs >= loopStartMs - barMs(bpm)`, and lies in
+`[from, to)`; `accent` SHALL be `true` exactly when `(atMs - loopStartMs)` is a
+multiple of `barMs(bpm)`.
+
+**Validates: Requirements 25.4, 25.5, 25.13**
+
+### Property 71: Layers never exceed 8, and mute, delete, and clear behave as set operations
+
+For any sequence of operations (`addLayer` with random events, `toggleMute`,
+`deleteLayer`, `clearLayers`) from the empty list, the number of Layers SHALL
+never exceed 8; `addLayer` on a list of 8 SHALL return `added: false` and the
+same Layers; `addLayer` on a shorter list SHALL return `added: true` and one
+more Layer; `deleteLayer` SHALL remove exactly the Layer with that id and keep
+the others in order; `toggleMute` SHALL change only the `muted` flag of that
+Layer; `clearLayers` SHALL return an empty list; and a missing id SHALL leave the
+list unchanged.
+
+**Validates: Requirements 25.11, 25.12**
+
+### Property 72: A recorded Layer's events lie inside the loop, ordered and paired
+
+For any list of raw events (any `t` including negative and beyond the loop, any
+Targets, unpaired `up` and repeated `down`), any `bpm` in 60 to 180, any `bars`
+in 1, 2, 4, and any `division`, `buildLayer(raw, bpm, bars, division)` SHALL
+return at most 500 events, each with `0 <= t < loopLengthMs(bpm, bars)`, in
+non-decreasing `t`, alternating `down` and `up` per Target and ending with `up`.
+When `division` is 16, the `t` of every event before the end-closing `up` SHALL be a
+multiple of the step or equal to `loopLengthMs - 1` (the clamp).
+
+**Validates: Requirements 25.8, 25.9, 25.6**
+
+### Property 73: The scheduler fires every event once at anchor plus its time, within the lookahead
+
+For any finite sorted list of `ScheduledEvent`s with `atMs` from 0 to 20000, any start
+position `p0` from 0 to 20000, and any sequence of tick times with gaps from 1 ms
+to 100 ms driven by a fake clock, running the scheduler to its end SHALL call
+`fire` exactly once for each event with `atMs >= p0`, in non-decreasing
+`atMs`, never for an event with `atMs < p0`, with `whenSec` equal to
+`anchorSec + (atMs - p0) / 1000` within `1e-9`, and with `whenSec - nowSec` at
+the time of the call at most `(LOOKAHEAD_MS + gap) / 1000 + START_DELAY_S`. After `pause()`
+returns position `q`, no further `fire` SHALL occur, and a `start(q, source)` SHALL fire
+exactly the events with `atMs >= q` that were not fired before the pause or had
+`whenSec` after the pause time.
+
+**Validates: Requirements 23.7, 24.6, 24.7, 25.13**
+
+### Property 74: releaseAll leaves no held or lit replayed Target
+
+For any sequence of `fire` calls with `down` and `up` events for any Targets
+(including repeated `down`, stray `up`, and `click` events) followed by
+`releaseAll`, the fake Sound_Engine SHALL have received `releaseTarget` for every
+Target that was held, `heldIds` SHALL be empty, every Target that was lit SHALL
+have received `setLit(id, false)` as its last call, and no visual timer SHALL
+remain. For any `releaseTargets(ids)`, only the listed Targets SHALL be released and
+unlit, and the others SHALL stay held.
+
+**Validates: Requirements 24.6, 24.8, 25.12, 23.6**
+
+### Property 75: Loop_Set round trip
+
+For any valid `LoopSet` (`bpm` whole in 60 to 180, `bars` in 1, 2, 4, `quantize`
+`'off'` or 16, `click` boolean, 0 to 8 Layers with unique ids, a `muted` flag,
+and normalised events inside the loop, at most 500 per Layer),
+`parseLoopSet(JSON.parse(serialiseLoopSet(s)))` SHALL equal `s`.
+
+**Validates: Requirements 25.17**
+
+### Property 76: parseLoopSet never throws and returns a valid set
+
+For any JSON value (including `null`, arrays, strings, numbers, objects with wrong
+types, more than 8 Layers, events with bad times or types, duplicate ids, huge
+arrays), `parseLoopSet` SHALL NOT throw and SHALL return a set whose `bpm` is a
+whole number in `[60, 180]`, `bars` in 1, 2, 4, at most 8 Layers each with at
+most 500 normalised events inside the loop, unique ids, and which uses the default
+for every missing or invalid field while keeping every valid field unchanged.
+
+**Validates: Requirements 25.17, 25.18**
+
 ## Testing Strategy
 
 - **Unit tests** (Vitest): fixed instrument catalog counts (Requirement
@@ -2504,3 +3080,46 @@ SHALL be `0` for every `u` and `ageMs`.
   devpost sync hook never writes a file other than
   `docs/devpost-submission.md` is a manual review of the hook's prompt, not a
   runtime check.
+- **Tests added for Requirements 23 to 25**: Properties 60 to 76 above, each in
+  its own file `<module>.pNN.test.ts` next to `take.ts`, `transport.ts`,
+  `looper.ts`, `loop-store.ts`, `audio/scheduler.ts`, and `audio/replay-sink.ts`,
+  `numRuns >= 100`. Example tests: `spaceToggles` is true for a plain Space on
+  the page body in Play mode and false for a button target, a text field, a
+  `role="tab"` target, Ctrl+Space, a repeat, Learn mode, Arrange mode, and
+  while recording (24.11); `MAX_TAKES` drops the oldest Take (23.4); the draft
+  stops at 4000 events (23.5); `formatTakePosition(7000, 12000)` is `0:07 / 0:12`
+  (24.13); `loopPositionLabel` gives bar 2 beat 3 at the right time and a
+  Count_In number for a negative position (25.19); `latencyOffsetMs` clamps to
+  0 and 150 and returns 0 for `undefined` and `NaN` (25.10); with a fake
+  `AudioContext`, `playTarget(id, undefined, when)` creates each voice with start
+  time `when`, defers `recordHit`, and `cancelScheduled` clears the timers; a
+  `Voice.stop(ms, at)` ramps from `at`; `playClick` connects to `clickGain` and
+  never to `masterGain` (25.4); a Session with fakes: recording a Take stores
+  presses and releases and ignores replayed events (23.1, 23.12); Play
+  auto-activates the Take's instruments and Stop restores them, and
+  `userChangedActive` cancels the restore (23.8, 23.11); a Take that uses four
+  instruments activates three and sets the notice (23.10); Pause then Play
+  continues from the same position (24.6, 24.7); a Layer record runs Count_In,
+  records one loop, adds the Layer, and keeps playing (25.5, 25.6); Stop in the
+  Count_In discards the Layer (25.6); the ninth Layer is refused with the
+  notice (25.11); tempo controls are locked with Layers (25.3); Export captures
+  `exportDurationMs` and calls `shareOrDownload` once (25.15), and Stop during
+  Export discards the Blob; the Loop_Set is saved after each change (25.17).
+  Component tests: the Transport buttons are at least 44 by 44 px with labels,
+  the Play button flips between "Play" and "Pause" with `aria-pressed`, Record has
+  `aria-pressed`, the More button has `aria-expanded`, the mute buttons have
+  `aria-pressed` and a name that includes the Layer number, and under reduced
+  motion no progress bar renders (24.2 to 24.4, 24.14, 25.1, 25.12, 25.20).
+- **Perf/integration checks, added for Iteration 5**: measured by hand on the
+  Reference_Device and recorded in `docs/performance.md`: drift of a 4-bar loop
+  at 100 BPM over 2 minutes (the Layer's first event against the click, by
+  listening and by a recording), main-thread cost of one scheduler tick, record
+  bar visible and no page scroll at 465 x 850, 360 x 640, and 320 x 568 with the
+  four-button row and with the More overlay open, and frame time while a Take
+  replays with three instruments lit.
+- **Code audit checks, added**: no `fetch`, `XMLHttpRequest`, or `sendBeacon` in
+  `take.ts`, `transport.ts`, `looper.ts`, `loop-store.ts`, `session.ts`,
+  `audio/scheduler.ts`, or `audio/replay-sink.ts` (5.5, 23.15); the only new
+  `localStorage` key is `omuziki.loop.v1` and nothing from a Take is stored
+  (23.15, 25.17); the click gain is not connected to `masterGain` (25.4); the docs
+  and About text carry no tempo or rhythm claim (25.21).

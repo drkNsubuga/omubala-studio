@@ -77,3 +77,15 @@ npm run build
 npm run check-budget
 ```
 `scripts/check-budget.ts` exits non-zero and names the bundle if a JS or precache limit is exceeded (Req 6.3). The 3D Stage figure is the sum of all lazy chunks. The script excludes the `registerSW`, `sw` and `workbox` helper files from that sum.
+
+## Iterations 4 and 5: layout, arrange, takes and loops
+Bundle sizes after iteration 5 (`npm run build`, `npm run check-budget`): shell JS 51.5 KB gzip of 150, 3D Stage 221.2 KB of 250, precache 1734.3 KB of 5120, dancer assets 691.4 KB of 3072.
+
+Not yet measured, to do by hand on the Reference_Device and a laptop:
+| Check | Method | Result |
+|---|---|---|
+| No page scroll at 465 x 850, 360 x 640, 320 x 568, with the More overlay open | Open Play mode with three instruments, open More, check `document.scrollingElement.scrollHeight <= innerHeight` | not yet measured |
+| Loop drift over 2 minutes | Record one Layer with a click at the beat, play 2 minutes, compare the scheduled start times against the beat grid in a trace | not yet measured |
+| Scheduler tick cost | Performance trace of the 25 ms timer during playback | not yet measured |
+| Frame time during a Take replay | Same method as check 6 while a Take replays | not yet measured |
+| Arrange drag on a phone | Drag, twist and orbit with three instruments, note any stutter | not yet measured |

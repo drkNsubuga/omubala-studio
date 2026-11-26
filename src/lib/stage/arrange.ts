@@ -42,7 +42,7 @@ const RAD = Math.PI / 180;
 const SEPARATE_PASSES = 32;
 const SETTLE_ROUNDS = 16;
 /** Extra push so floating point rounding never leaves a pair a hair inside the gap. */
-const PUSH_EPS = 1e-9;
+const PUSH_EPS = 1e-6;
 
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const noNegZero = (v: number): number => (v === 0 ? 0 : v);
@@ -59,6 +59,7 @@ export function footprintHalf(rotY: number): { hx: number; hz: number } {
 /** Into (-180, 180]; a non-finite input gives 0. */
 export function normaliseDeg(deg: number): number {
   if (!num(deg)) return 0;
+  if (deg > -180 && deg <= 180) return noNegZero(deg);
   let m = ((deg % 360) + 360) % 360;
   if (m > 180) m -= 360;
   return noNegZero(m);
@@ -134,20 +135,84 @@ function inside(p: Placement): boolean {
   );
 }
 
+/** Room a placement has to move along an axis in direction s (+1 or -1) before leaving ARENA. */
+function room(p: Placement, axis: 'x' | 'z', s: number): number {
+  const { hx, hz } = footprintHalf(p.rotY);
+  if (axis === 'x') return Math.max(0, s > 0 ? ARENA.maxX - hx - p.x : p.x - (ARENA.minX + hx));
+  return Math.max(0, s > 0 ? ARENA.maxZ - hz - p.z : p.z - (ARENA.minZ + hz));
+}
+
+/** Pushes one overlapping pair apart along one axis, using each side's room to the wall. */
+function pushPair(a: Placement, b: Placement, gap: number): boolean {
+  const ha = footprintHalf(a.rotY);
+  const hb = footprintHalf(b.rotY);
+  const axes: ('x' | 'z')[] = [];
+  const px = ha.hx + hb.hx + gap - Math.abs(b.x - a.x);
+  const pz = ha.hz + hb.hz + gap - Math.abs(b.z - a.z);
+  axes.push(px <= pz ? 'x' : 'z', px <= pz ? 'z' : 'x');
+  for (const axis of axes) {
+    const d = axis === 'x' ? b.x - a.x : b.z - a.z;
+    const sep = axis === 'x' ? ha.hx + hb.hx + gap : ha.hz + hb.hz + gap;
+    for (const s of d < 0 ? [-1, 1] : [1, -1]) {
+      // b ends up on side s of a: needed travel = sep - s * d.
+      const need = sep - s * d + PUSH_EPS;
+      const ra = room(a, axis, -s);
+      const rb = room(b, axis, s);
+      if (ra + rb < need) continue;
+      let ma = Math.min(need / 2, ra);
+      let mb = need - ma;
+      if (mb > rb) {
+        mb = rb;
+        ma = need - mb;
+      }
+      if (axis === 'x') {
+        a.x -= s * ma;
+        b.x += s * mb;
+      } else {
+        a.z -= s * ma;
+        b.z += s * mb;
+      }
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Last resort: one row along x in the current x order, rotations kept. Always fits for up to 3. */
+function packRow(items: readonly Placement[]): Placement[] | null {
+  const order = items.map((p, i) => ({ p, i })).sort((u, v) => u.p.x - v.p.x || u.i - v.i);
+  const halves = order.map(({ p }) => footprintHalf(p.rotY).hx);
+  const total = halves.reduce((s, h) => s + 2 * h, 0) + MIN_GAP * (order.length - 1) + PUSH_EPS * order.length;
+  if (total > ARENA.maxX - ARENA.minX) return null;
+  const out: Placement[] = new Array(items.length);
+  let x = -total / 2;
+  order.forEach(({ p, i }, k) => {
+    x += halves[k];
+    out[i] = clampToPlatform({ x, z: p.z, rotY: p.rotY });
+    x += halves[k] + MIN_GAP + PUSH_EPS;
+  });
+  return out;
+}
+
 /** Never throws; null when the constraints cannot be met. */
 export function settle(items: readonly Placement[]): Placement[] | null {
   try {
-    let cur = items.map((p) => clampToPlatform(p));
-    for (let round = 0; round < SETTLE_ROUNDS; round++) {
-      cur = separate(cur).map((p) => clampToPlatform(p));
+    const cur = items.map((p) => clampToPlatform(p));
+    for (let round = 0; round < SETTLE_ROUNDS * 4; round++) {
       if (allApart(cur, MIN_GAP) && cur.every(inside)) return cur;
+      for (let i = 0; i < cur.length; i++) {
+        for (let j = i + 1; j < cur.length; j++) {
+          if (!apart(cur[i], cur[j], MIN_GAP)) pushPair(cur[i], cur[j], MIN_GAP);
+        }
+      }
     }
-    return null;
+    if (allApart(cur, MIN_GAP) && cur.every(inside)) return cur;
+    const row = packRow(cur);
+    return row && allApart(row, MIN_GAP) && row.every(inside) ? row : null;
   } catch {
     return null;
   }
 }
-
 export function applyTwist(rotY: number, angleDeltaDeg: number): number {
   return normaliseDeg(rotY + angleDeltaDeg);
 }

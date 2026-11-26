@@ -5,9 +5,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ICONS } from '../icons';
 import { PICKER_IDS, pickerEntries } from '../picker';
-import { buildCards, labelOr, MIN_CARD_PX } from '../ui/cards';
+import { buildCards, labelOr, MIN_CARD_PX, MIN_CHIP_PX, noteText } from '../ui/cards';
 import { DRAWER_CLOSED, edit, reduceDrawer, type DrawerState } from '../ui/drawer';
 import type { Settings } from '../settings';
+import { DEFAULT_LAYOUT, arrangeKeyAction, nextSelection } from '../stage/arrange';
 
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const pickerSrc = read('./InstrumentPicker.svelte');
@@ -19,6 +20,7 @@ const base: Settings = {
   motion: 'system',
   locale: 'en',
   batterySaver: false,
+  layout: DEFAULT_LAYOUT,
 };
 
 describe('Instrument cards', () => {
@@ -99,5 +101,59 @@ describe('Settings drawer controls', () => {
   it('has no slide animation under reduced motion', () => {
     expect(drawerSrc).toMatch(/\.still \.panel\s*{\s*animation:\s*none/);
     expect(drawerSrc).toMatch(/prefers-reduced-motion: reduce\)\s*{\s*\.panel\s*{\s*animation:\s*none/);
+  });
+});
+
+describe('Chip picker (compact)', () => {
+  it('chips are at least 44 by 44 px and the card grid keeps 72 px cards', () => {
+    expect(MIN_CHIP_PX).toBeGreaterThanOrEqual(44);
+    expect(pickerSrc).toMatch(/--chip-min:\s*{MIN_CHIP_PX}px/);
+    expect(pickerSrc).toMatch(/min-width:\s*var\(--chip-min,\s*44px\)/);
+    expect(pickerSrc).toMatch(/min-height:\s*var\(--chip-min,\s*44px\)/);
+    expect(pickerSrc).toMatch(/min-width:\s*72px/);
+    expect(pickerSrc).toMatch(/min-height:\s*72px/);
+  });
+  it('renders one chip per card with a TBC mark and no English subtitle', () => {
+    const chipBlock = pickerSrc.slice(pickerSrc.indexOf('{#if compact}'), pickerSrc.indexOf('{:else}'));
+    expect(chipBlock).toContain('class="chip"');
+    expect(chipBlock).toContain('{#each cards as c');
+    expect(chipBlock).toContain('TBC');
+    expect(chipBlock).not.toContain('subtitleKey');
+    expect(buildCards(pickerEntries([], []))).toHaveLength(6);
+  });
+  it('hides the note line while it is empty', () => {
+    expect(noteText(buildCards(pickerEntries([], [])).map((c) => ({ ...c, disabled: false, reason: undefined })), '', '')).toBe('');
+    expect(pickerSrc).toMatch(/\.note:empty\s*{\s*display:\s*none/);
+  });
+});
+
+describe('Arrange toolbar and keys (Stage3D)', () => {
+  const stageSrc = read('./Stage3D.svelte');
+  it('the Arrange toggle has aria-pressed and a label, always rendered', () => {
+    const i = stageSrc.indexOf('arrange-toggle');
+    expect(i).toBeGreaterThan(0);
+    expect(stageSrc).toContain('aria-pressed={arranging}');
+    expect(stageSrc).toContain("tb('arrange.toggle'");
+    expect(stageSrc.indexOf('aria-pressed={arranging}')).toBeLessThan(stageSrc.indexOf('{#if arranging}'));
+  });
+  it('rotate and Reset buttons are inside the arranging block, 44 px, labelled', () => {
+    const block = stageSrc.slice(stageSrc.indexOf('{#if arranging}'), stageSrc.indexOf('<p class="sr-only"'));
+    for (const k of ['arrange.rotateLeft', 'arrange.rotateRight', 'arrange.reset']) expect(block).toContain(k);
+    expect(stageSrc).toMatch(/\.arrange-ui button\s*{[^}]*min-width:\s*44px;[^}]*min-height:\s*44px/);
+    expect(stageSrc).toMatch(/\.arrange-bar\s*{[^}]*position:\s*absolute/);
+  });
+  it('Escape turns Arrange off and Tab past the last instrument is not prevented', () => {
+    expect(arrangeKeyAction('Escape', false)).toEqual({ type: 'exit' });
+    expect(nextSelection(['drums', 'flute'], 'flute', 1)).toBe('leave');
+    expect(nextSelection(['drums', 'flute'], 'drums', -1)).toBe('leave');
+    expect(stageSrc).toMatch(/a\.type === 'exit'\)\s*{\s*e\.preventDefault\(\);\s*arranging = false/);
+    // the 'leave' branch returns before the shared preventDefault
+    expect(stageSrc).toMatch(/=== 'leave'\)\s*{[^}]*return;[^}]*}[\s\S]*?e\.preventDefault\(\)/);
+  });
+  it('the Stage region is a focusable group and target buttons ignore play while arranging', () => {
+    expect(stageSrc).toMatch(/role="group"[\s\S]*?tabindex="0"[\s\S]*?onkeydown=\{regionKey\}/);
+    expect(stageSrc).toMatch(/function keydown\([^)]*\)\s*{\s*if \(arranging\) return;/);
+    expect(stageSrc).toMatch(/function keyup\([^)]*\)\s*{\s*if \(arranging\) return;/);
+    expect(stageSrc).toContain('aria-live="polite"');
   });
 });

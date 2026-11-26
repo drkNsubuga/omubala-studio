@@ -18,8 +18,9 @@ export function createPluckVoice(
   id: string,
   freqHz: number,
   preset: PluckPreset,
+  when?: number,
 ): Voice {
-  const t = ctx.currentTime;
+  const t = when ?? ctx.currentTime;
   const out = ctx.createGain();
   out.gain.setValueAtTime(0.8, t);
   out.gain.exponentialRampToValueAtTime(0.001, t + preset.decaySec);
@@ -50,8 +51,8 @@ export function createPluckVoice(
   return {
     id,
     startedAt: t,
-    stop(releaseMs = 15) {
-      const now = ctx.currentTime;
+    stop(releaseMs = 15, at?: number) {
+      const now = at ?? ctx.currentTime;
       out.gain.cancelScheduledValues(now);
       out.gain.setValueAtTime(out.gain.value, now);
       out.gain.linearRampToValueAtTime(0, now + releaseMs / 1000);

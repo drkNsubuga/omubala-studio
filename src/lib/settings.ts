@@ -1,6 +1,7 @@
 // Settings model: one versioned localStorage record (Requirements 15.2 to 15.5, 17.7).
 // Holds no personal data (Requirement 8.3).
 import type { Locale } from './i18n';
+import { DEFAULT_LAYOUT, parseLayout, type Layout } from './stage/arrange';
 
 export type DancerMode = 'off' | 'lead' | 'group';
 export type DancerWho = 'both' | 'male' | 'female';
@@ -12,6 +13,8 @@ export interface Settings {
   motion: MotionPref;
   locale: Locale;
   batterySaver: boolean;
+  /** Arrange mode placements and camera view (Requirement 22). */
+  layout: Layout;
 }
 
 export const SETTINGS_KEY = 'omuziki.settings.v1';
@@ -22,6 +25,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   motion: 'system',
   locale: 'en',
   batterySaver: false,
+  layout: DEFAULT_LAYOUT,
 });
 
 const MODES: readonly DancerMode[] = ['off', 'lead', 'group'];
@@ -57,6 +61,7 @@ export function parseSettings(raw: string | null | undefined): Settings {
     motion: pick(MOTIONS, obj.motion, d.motion),
     locale: pick(LOCALES, obj.locale, d.locale),
     batterySaver: typeof obj.batterySaver === 'boolean' ? obj.batterySaver : d.batterySaver,
+    layout: parseLayout(obj.layout),
   };
 }
 

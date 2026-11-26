@@ -10,6 +10,8 @@ A third iteration, based on feedback from the running app (instruments rendered 
 
 A fourth iteration, based on feedback from a 465 px wide portrait phone, fixes four problems: the record controls were reachable only by scrolling, instruments shrank as more were added, the adungu strings looked like sticks, and instruments could not be moved or turned. It adds a one-screen mobile layout with a compact instrument strip (Requirement 19), instrument sizes that adapt to the screen aspect ratio instead of shrinking (Requirement 20), realistic adungu strings and neck (Requirement 21), and an Arrange mode in which the user moves, rotates, and views the instruments from other angles, with the result saved on the device (Requirement 22). This iteration amends Requirements 1.2, 7.3, 11.4, 12.3, 12.6, 14.4, 14.5, 14.9, 17.1, 17.2, 17.3, and 17.6 (marked "amended" below).
 
+A fifth iteration turns the record bar into a small looper pedal. While the user records, the Studio also stores a Take (the list of key presses and releases), so that playing a Take back re-plays the notes through the Sound_Engine and lights the same Targets on the Stage as if they were pressed (Requirement 23). A transport with Record, Play or Pause, and Stop controls the playback (Requirement 24). A Loop composer records Layers of notes over a repeating bar count at a chosen tempo, with a click track, a count-in, quantize, per-layer mute and delete, and an audio export of the mix (Requirement 25). Everything stays on the device. This iteration amends Requirements 5.2, 5.5, and 19.5 (marked "amended" below).
+
 ## Glossary
 
 - **Studio**: The Omuziki Studio web application.
@@ -74,6 +76,19 @@ A fourth iteration, based on feedback from a 465 px wide portrait phone, fixes f
 - **Arrange_Area**: The fixed rectangle on the floor inside which an instrument's footprint must stay while the user arranges instruments.
 - **Selected_Instrument**: The instrument that the rotate buttons, rotate keys, and move keys act on in Arrange_Mode.
 - **Layout_Record**: The persisted arrangement: per picker id a position (x, z) and a rotation about the vertical axis, plus the camera yaw, pitch, and zoom, stored in the Settings_Store.
+- **Note_Event**: One record `{ t, targetId, type }` of a Target press (`down`) or release (`up`), where `t` is a whole number of milliseconds from the start of the Take or from the start of the Loop.
+- **Take**: The list of Note_Events captured while the Recorder records, plus its duration in milliseconds; kept in memory with the audio Blob that the Recorder captured at the same time.
+- **Transport**: The state machine with modes idle, recording, playing, and paused, and a position in milliseconds, that the Record, Play or Pause, and Stop controls drive.
+- **Playback_Source**: The thing the Transport plays: the current Take or the Loop.
+- **Replay_Sink**: The component that receives each replayed Note_Event, plays or releases the Target through the Sound_Engine at a given AudioContext time, and lights or unlights that Target on the Stage and in the Fallback_View through the same lit mechanism that the keyboard uses; it also tracks which replayed Targets are held.
+- **Lookahead_Scheduler**: The component that, every `TICK_MS = 25` ms, schedules every event due in the next `LOOKAHEAD_MS = 100` ms at its AudioContext time.
+- **Loop**: The repeating pattern of Layers in 4/4 time, with a tempo in BPM and a length of 1, 2, or 4 bars.
+- **Loop_Length**: `bars * 4 * 60000 / bpm` milliseconds.
+- **Layer**: One recorded set of Note_Events in loop time, from 0 up to but not including the Loop_Length, with a muted flag; a Layer holds no audio.
+- **Count_In**: The one bar of clicks, at the loop tempo, that plays before a Layer starts recording.
+- **Click_Track**: Short synthesised clicks on every beat, with an accent on beat 1, played outside the master output so that the Recorder does not capture them.
+- **Quantize**: The option, off or 1/16, that moves each new Note_Event of a Layer to the nearest sixteenth note of the Loop.
+- **Loop_Set**: The saved form of the Loop settings (tempo, bars, quantize, click on or off) and its Layers, kept in `localStorage` under its own key on the device.
 
 ## Requirements
 
@@ -143,10 +158,10 @@ A fourth iteration, based on feedback from a 465 px wide portrait phone, fixes f
 #### Acceptance Criteria
 
 1. WHEN a user starts recording, THE Recorder SHALL capture the Sound_Engine master output.
-2. WHEN a user stops recording, THE Recorder SHALL offer play, share, and download actions.
+2. WHEN a user stops recording, THE Recorder SHALL offer play, share, and download actions; play SHALL replay the Take through the Sound_Engine as specified in Requirement 23.6, and share and download SHALL export the audio Blob captured with that Take (amended).
 3. WHERE the browser supports sharing files through the Web Share API, THE Recorder SHALL open the native share sheet on share.
 4. IF the browser does not support file sharing, THEN THE Recorder SHALL download the recording instead.
-5. THE Recorder SHALL keep recordings on the device and send no audio to any server.
+5. THE Recorder SHALL keep recordings, Takes, and Layers on the device and send no audio and no Note_Event to any server (amended).
 
 ### Requirement 6: Offline PWA and performance
 
@@ -363,7 +378,7 @@ A fourth iteration, based on feedback from a 465 px wide portrait phone, fixes f
 2. WHILE the Compact_Layout is active, THE Studio SHALL stack the header row, the Instrument_Picker strip, the Stage, and the record bar in one column, and THE Stage SHALL take all height that remains after the other three.
 3. WHILE the Compact_Layout is active, THE Instrument_Picker SHALL show the instruments as Instrument_Chips in one horizontally scrollable row, each chip holding an icon and a short name with the TBC mark, at least 44 by 44 CSS px, keeping `aria-pressed`, the disabled state, and the Active_Set limit of Requirement 12.2; only the strip scrolls, and the page does not.
 4. WHILE the Compact_Layout is active, THE Studio SHALL place the Play, Learn, and About buttons and the settings button in one header row that does not wrap at viewport widths from 320 CSS px.
-5. WHILE the Compact_Layout is active in Play mode and the Sound_Engine exists, THE Studio SHALL keep the record bar visible at the bottom of the viewport, padded by the bottom safe-area inset, with its four buttons (record, play, share, download) in one row at viewport widths from 320 CSS px.
+5. WHILE the Compact_Layout is active in Play mode and the Sound_Engine exists, THE Studio SHALL keep the record bar visible at the bottom of the viewport, padded by the bottom safe-area inset, with its four buttons (Record, Play or Pause, Stop, and More) in one row at viewport widths from 320 CSS px; the More button opens the Take panel (share, download, Take choice) and the Loop panel as an overlay above the record bar that adds no page height (amended).
 6. WHILE the Compact_Layout is active, THE Instrument_Picker SHALL show its limit message, a disabled instrument's reason, and the drum parameter note in one status line below the strip that takes no height while empty.
 7. WHERE the viewport is 700 CSS px wide or wider, THE Studio SHALL keep the Instrument_Card grid of Requirement 17.6.
 8. WHEN the viewport width crosses 700 CSS px through a resize or a rotation, THE Studio SHALL switch between the Compact_Layout and the wide layout without a page reload, and THE Stage SHALL recompute the Camera_Frame as in Requirement 17.2.
@@ -420,6 +435,78 @@ A fourth iteration, based on feedback from a 465 px wide portrait phone, fixes f
 16. WHILE reduced motion is in effect, THE Stage SHALL apply arranged moves, rotations, orbits, and resets without animated transitions.
 17. WHEN the Active_Set changes while Arrange_Mode is on, THE Stage SHALL keep Arrange_Mode on and select the first active instrument; WHEN the Studio leaves Play mode, THE Studio SHALL turn Arrange_Mode off.
 18. THE Stage SHALL keep the Dancer_Characters behind the arranged instruments as specified in Requirement 14.9 (amended).
+
+### Requirement 23: Performance recording with visual replay
+
+**User Story:** As a young producer, I want to record my playing and watch the instruments replay it, so that I can check my take and show it to others.
+
+#### Acceptance Criteria
+
+1. WHEN the user starts recording, THE Studio SHALL start a Take and, in addition to the Recorder audio capture, SHALL store one Note_Event for each Target press (`down`) and each Target release (`up`) made by touch, pointer, or play key, with `t` as a whole number of milliseconds from the start of recording.
+2. THE Studio SHALL keep the Note_Events of a Take in non-decreasing order of `t`.
+3. WHEN recording ends, THE Studio SHALL add an `up` at the end of the Take for each Target still held, so that every `down` has a later or equal `up` for the same Target and no `up` exists without an earlier `down` for that Target.
+4. WHEN recording ends, THE Studio SHALL keep the Take and its audio Blob in memory only, SHALL keep at most `MAX_TAKES = 5` Takes, and SHALL drop the oldest Take when a sixth Take ends.
+5. WHEN a Take reaches `MAX_TAKE_MS = 300000` ms or `MAX_TAKE_EVENTS = 4000` Note_Events, THE Studio SHALL end the recording and display a message in the status line.
+6. WHEN the user plays a Take, THE Replay_Sink SHALL play each `down` and release each `up` through the Sound_Engine, and SHALL light and unlight the same Target on the Stage and in the Fallback_View through the lit mechanism that the keyboard uses, so that a held Target stays lit from its `down` to its `up`.
+7. THE Lookahead_Scheduler SHALL schedule each replayed Note_Event at the AudioContext time `anchor + t / 1000` seconds, where `anchor` is the AudioContext time that corresponds to position 0 of that playback.
+8. WHEN a Take starts playing from position 0 and at least one Target of the Take belongs to an instrument outside the Active_Set, THE Studio SHALL set the Active_Set to the instruments that the Take uses, in order of first use, up to the limit of 3 in Requirement 12.1, and WHEN playback ends or stops, THE Studio SHALL restore the previous Active_Set.
+9. WHEN every instrument of the Take is already in the Active_Set, THE Studio SHALL leave the Active_Set unchanged.
+10. IF the Take uses more than 3 instruments, THEN THE Studio SHALL activate the first 3 in order of first use, SHALL play the Targets of the other instruments through the Sound_Engine without display, and SHALL display a note that says so.
+11. WHEN the user changes the Active_Set while a Take or Loop is playing or paused, THE Studio SHALL keep the user's choice and SHALL NOT restore the previous Active_Set.
+12. WHILE a Take or Loop plays, THE Studio SHALL play every Target that the user presses, and SHALL NOT store replayed Note_Events in a new Take.
+13. THE Studio SHALL let the user choose which kept Take is current, in a labelled list that names each Take by its number and duration, and WHEN the user presses Share or Download, THE Studio SHALL export the audio Blob of the current Take through the path of Requirements 5.3 and 5.4.
+14. WHEN a Take plays, THE Sound_Engine SHALL record each replayed Target hit in the same hit log as a live hit, at the time the sound starts, so that the Groove_Analyzer, the Background_Singers, and the Dancer_Characters react as they do to live play.
+15. THE Studio SHALL keep Takes in memory only: THE Studio SHALL NOT write a Take or its audio Blob to storage and SHALL NOT send either to a server.
+
+### Requirement 24: Transport
+
+**User Story:** As a player, I want Record, Play or Pause, and Stop controls that work the way a tape deck does, so that I can review my playing without losing my place.
+
+#### Acceptance Criteria
+
+1. THE Studio SHALL provide a Transport with the modes idle, recording, playing, and paused and a position in milliseconds, and THE Transport SHALL start idle at position 0.
+2. THE Studio SHALL show three Transport buttons, Record, Play or Pause, and Stop, each at least 44 by 44 CSS px, with a visible text label and an accessible name from `data/i18n.json`.
+3. WHILE the Transport is playing, THE Studio SHALL label the Play or Pause button "Pause", set its accessible name to the Pause name, and set `aria-pressed` to `true`, and WHILE the Transport is not playing, THE Studio SHALL label it "Play", set its accessible name to the Play name, and set `aria-pressed` to `false`.
+4. WHILE the Transport is recording, THE Studio SHALL set `aria-pressed` to `true` on the Record button and SHALL ignore the Play or Pause button.
+5. WHEN the user presses Play while the Transport is idle and the Playback_Source has something to play, THE Transport SHALL enter playing at position 0.
+6. WHEN the user presses Pause while the Transport is playing, THE Transport SHALL enter paused and keep its position, THE Lookahead_Scheduler SHALL stop scheduling, and THE Replay_Sink SHALL release every replayed Target that is held and unlight every replayed Target.
+7. WHEN the user presses Play while the Transport is paused, THE Transport SHALL enter playing and continue from the kept position.
+8. WHEN the user presses Stop while the Transport is playing or paused, THE Transport SHALL enter idle at position 0, THE Replay_Sink SHALL release and unlight every replayed Target, and THE Studio SHALL restore the Active_Set as in Requirement 23.8.
+9. WHEN the user presses Stop while the Transport is recording, THE Transport SHALL end the recording as specified in Requirement 23.3 for a Take, or as specified in Requirement 25.6 for a Loop Layer, and enter idle at position 0.
+10. WHEN the playing position of a Take reaches its duration, THE Studio SHALL act as if the user pressed Stop.
+11. WHEN the user presses the Space key while the Studio is in Play mode, Arrange_Mode is off, the Transport is not recording, no modifier key is down, and the key event does not come from a button, link, text field, select, textarea, element with a role of button, tab, switch, or menuitem, or editable element, THE Studio SHALL toggle Play and Pause (idle becomes playing), SHALL prevent the default page action, and SHALL ignore a repeated key event.
+12. THE Studio SHALL keep the keyboard map of Requirement 11 free of the Space key, so that the Space shortcut and the play keys never collide.
+13. THE Studio SHALL show the Transport position as text, as `m:ss / m:ss` for a Take and as `Bar b, Beat n` for the Loop, updated at least 4 times per second while the Transport runs, and WHERE reduced motion is not in effect, THE Studio MAY also show a progress bar.
+14. WHILE reduced motion is in effect, THE Studio SHALL show no animated playhead, progress bar, or count-in animation and SHALL show the position as text only.
+15. WHEN the Studio leaves Play mode, THE Studio SHALL act as if the user pressed Stop.
+
+### Requirement 25: Loop composer
+
+**User Story:** As a beatmaker, I want to record layers over a repeating loop, so that I can build a beat from several instruments with one phone.
+
+#### Acceptance Criteria
+
+1. THE Studio SHALL provide a Loop panel with a tempo from 60 to 180 BPM (default 100), a length of 1, 2, or 4 bars of 4/4 (default 1), a Click_Track toggle (default on), a Quantize choice of off or 1/16 (default off), Record layer, per-Layer mute and delete controls, Clear all, and Export, each control at least 44 by 44 CSS px with an accessible name from `data/i18n.json`.
+2. THE Studio SHALL compute the Loop_Length as `bars * 4 * 60000 / bpm` milliseconds, and IF a tempo value outside 60 to 180 or not a number is entered, THEN THE Studio SHALL use the nearest allowed whole BPM, or 100 when the value is not a number.
+3. WHILE the Loop has at least one Layer, THE Studio SHALL disable the tempo and length controls and display a message that Clear all unlocks them.
+4. WHILE the Click_Track is on and the Loop plays, THE Studio SHALL play one click on every beat, accented on beat 1, and THE Studio SHALL route the clicks outside the master output so that the Recorder does not capture them.
+5. WHEN the user presses Record layer, THE Studio SHALL start the Loop at a position of one bar before its start, SHALL play the Count_In clicks whether or not the Click_Track is on, and SHALL play no existing Layer during the Count_In.
+6. WHEN the Count_In ends, THE Studio SHALL record the Note_Events of the new Layer for exactly one Loop_Length and then SHALL add the Layer, WHEN the user presses Stop during the Count_In or the recording, THE Studio SHALL discard the unfinished Layer, and WHILE a Layer is recording, THE Studio SHALL ignore the Pause button.
+7. WHILE a Layer is recording, THE Studio SHALL play every unmuted existing Layer, so that the user can add each new Layer over the earlier ones, and WHEN the Layer is added, THE Loop SHALL keep repeating with the new Layer.
+8. THE Studio SHALL store each Layer's Note_Events with `t` in the range from 0 up to but not including the Loop_Length, in non-decreasing order, with every `down` followed by a later or equal `up` for the same Target, and with at most `MAX_LAYER_EVENTS = 500` Note_Events; a Layer holds no audio.
+9. WHERE Quantize is 1/16, THE Studio SHALL move each Note_Event of a new Layer to the nearest sixteenth note of the Loop, so that the moved time differs from the recorded time by at most half a sixteenth note, before it keeps the range of criterion 8; Quantize SHALL NOT change existing Layers.
+10. THE Studio SHALL subtract the audio output latency that the browser reports (limited to 0 to 150 ms) from the time of each Note_Event of a new Layer, and SHALL drop a Note_Event whose time becomes negative.
+11. THE Studio SHALL keep at most `MAX_LAYERS = 8` Layers, and IF the user presses Record layer while 8 Layers exist, THEN THE Studio SHALL start no recording and display a message that the limit is reached.
+12. WHEN the user mutes a Layer, THE Studio SHALL stop playing and lighting that Layer's Note_Events from the next scheduler tick and release that Layer's held Targets; WHEN the user deletes a Layer or presses Clear all, THE Studio SHALL do the same and remove the Layer or all Layers; each mute control SHALL carry `aria-pressed` and an accessible name that includes the Layer number.
+13. THE Lookahead_Scheduler SHALL, every `TICK_MS = 25` ms, schedule every Loop event and Click_Track click that falls within the next `LOOKAHEAD_MS = 100` ms, at its AudioContext time, so that each Layer repeats every Loop_Length without timer drift, and THE Replay_Sink SHALL play and light the Targets of the Loop as in Requirement 23.6.
+14. WHEN a Loop plays, THE Sound_Engine SHALL record each Target hit as in Requirement 23.14, so that the Background_Singers and the Dancer_Characters react to looped playback as they do to live play.
+15. WHEN the user presses Export with at least one unmuted Layer, THE Studio SHALL play the Loop from its start for `N` repeats (a choice of 1 to 4, default 2) plus a tail of `EXPORT_TAIL_MS = 1000` ms while the Recorder captures the master output, SHALL then stop, and SHALL offer the audio through the path of Requirements 5.3 and 5.4; WHEN the user presses Stop during the export, THE Studio SHALL discard the captured audio.
+16. WHILE an export runs, THE Studio SHALL disable every Loop control except Stop.
+17. WHEN the Loop settings or the Layers change, THE Studio SHALL save the Loop_Set to `localStorage` under the key `omuziki.loop.v1`, holding the tempo, bars, Quantize, click setting, and for each Layer its muted flag and Note_Events, at most 8 Layers of at most 500 Note_Events, and no personal data.
+18. IF the stored Loop_Set is missing, unreadable, or holds an invalid value, THEN THE Studio SHALL use the default for each affected field, SHALL keep every valid field, SHALL drop an invalid Layer, SHALL NOT throw, and WHERE storage throws, THE Studio SHALL run with the defaults and save nothing.
+19. WHEN the Loop is playing or recording, THE Studio SHALL announce in a polite live region when a Count_In starts, when a Layer recording starts, and when a Layer is added.
+20. WHILE reduced motion is in effect, THE Studio SHALL show the Loop position and the Count_In as text only, as in Requirement 24.14.
+21. THE docs SHALL state that the tempo range and bar choices are user-interface limits and not claims about any traditional tempo or rhythm, and THE Studio SHALL carry no recorded rhythm, tempo, or repertoire claim about any Core_Instrument.
 
 ## Stretch (out of core scope)
 
