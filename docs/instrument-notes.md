@@ -48,3 +48,8 @@ What is and is not claimed:
 
 ## Tempo, bars, click and quantize (UI limits)
 The tempo range (60 to 180 BPM), the bar choices (1, 2, 4), the click sound and the 16th-note quantize grid are user-interface limits chosen for the loop tool. They are not claims about any traditional tempo, rhythm or repertoire.
+
+## Ensaasi and the new lessons (all TBC)
+- **Ensaasi (shaker).** Three gourd shakers on handles. The sound is short band-passed noise bursts. The three band centres (2200, 3000, 4000 Hz) are synthesis choices, not tunings. Shape, number and sound are TBC.
+- **Lessons.** Each instrument now has a short basics lesson and a longer practice pattern: `drum-groove` (steady pulse, answer, phrase), `xylophone-interlock` and `enkwanzi-hocket` (two parts on alternating pulses, from the interlocking-playing idea in `notes.md`), `flute-phrase`, `adungu-ostinato`, `akogo-ostinato` and `ensaasi-pulse`.
+- **What this does not claim.** These patterns are practice exercises. They are not transcriptions of any tradition, and nobody has confirmed they match traditional rhythms or repertoire. A Ugandan musician or cultural institution must replace or confirm them before the app calls them traditional. Every file keeps `"status": "TBC"`.

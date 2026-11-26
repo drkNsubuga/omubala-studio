@@ -8,15 +8,14 @@ const dir = join(process.cwd(), 'data', 'lessons');
 const files = readdirSync(dir).filter((f) => f.endsWith('.json'));
 
 describe('shipped lessons (Req 4.1, 4.2)', () => {
-  it('ships exactly six lessons, one per Core_Instrument', () => {
-    expect(files).toHaveLength(6);
+  it('ships at least one lesson for every Core_Instrument', () => {
     const ids = files
       .map((f) => {
         const r = parseLesson(f, JSON.parse(readFileSync(join(dir, f), 'utf8')));
         return r.ok ? r.lesson.instrumentId : '';
       })
       .sort();
-    expect(ids).toEqual(['adungu', 'akogo', 'drum', 'enkwanzi', 'flute', 'xylophone']);
+    expect([...new Set(ids)]).toEqual(['adungu', 'akogo', 'drum', 'ensaasi', 'enkwanzi', 'flute', 'xylophone'].sort());
   });
 
   it('all parse, are TBC, and reference existing targets', () => {

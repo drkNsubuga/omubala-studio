@@ -236,7 +236,13 @@
       <button type="button" class="glow" aria-pressed={mode === 'learn'} onclick={() => (mode = 'learn')}>{tr('ui.learn')}</button>
       <button type="button" class="glow" aria-pressed={mode === 'about'} onclick={() => (mode = 'about')}>{tr('ui.about')}</button>
     </nav>
-    <SettingsDrawer {settings} {tr} onChange={(next: Settings) => (settings = next)} {reducedMotion} />
+    <SettingsDrawer
+      {settings}
+      {tr}
+      onChange={(next: Settings) => (settings = next)}
+      {reducedMotion}
+      arrange={{ available: mode === 'play' && viewMode === 'stage3d' && !!StageComp, on: arranging, toggle: () => (arranging = !arranging) }}
+    />
   </header>
 
   {#if mode === 'play'}
@@ -281,6 +287,10 @@
         {onPlay}
         {onRelease}
         bindPress={(fn) => (learnPress = fn)}
+        StageComp={viewMode === 'stage3d' ? StageComp : null}
+        onStageFail={onStageFail}
+        {reducedMotion}
+        {tr}
       />
     </main>
   {:else}

@@ -130,6 +130,8 @@ export function createEngine(targets?: readonly Target[]): Engine {
         return f === undefined ? null : createHeldPipeVoice(ctx, masterGain, t.id, f, FLUTE_PRESET, when);
       case 'enkwanzi':
         return f === undefined ? null : createHeldPipeVoice(ctx, masterGain, t.id, f, ENKWANZI_PRESET, when);
+      case 'ensaasi':
+        return f === undefined ? null : createShakerVoice(ctx, masterGain, t.id, f, when);
       default:
         return null;
     }

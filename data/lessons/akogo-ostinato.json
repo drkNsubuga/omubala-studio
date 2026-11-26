@@ -1,0 +1,126 @@
+{
+  "id": "akogo-ostinato",
+  "instrumentId": "akogo",
+  "status": "TBC",
+  "title": "Looping tine pattern",
+  "bpm": 110,
+  "note": "A short looping pattern that shifts one tine each time round. Practice pattern (TBC).",
+  "events": [
+    {
+      "atMs": 0,
+      "targetId": "akogo-1"
+    },
+    {
+      "atMs": 273,
+      "targetId": "akogo-3"
+    },
+    {
+      "atMs": 545,
+      "targetId": "akogo-5"
+    },
+    {
+      "atMs": 818,
+      "targetId": "akogo-3"
+    },
+    {
+      "atMs": 1091,
+      "targetId": "akogo-1"
+    },
+    {
+      "atMs": 1364,
+      "targetId": "akogo-3"
+    },
+    {
+      "atMs": 1636,
+      "targetId": "akogo-5"
+    },
+    {
+      "atMs": 1909,
+      "targetId": "akogo-3"
+    },
+    {
+      "atMs": 2182,
+      "targetId": "akogo-2"
+    },
+    {
+      "atMs": 2455,
+      "targetId": "akogo-4"
+    },
+    {
+      "atMs": 2727,
+      "targetId": "akogo-6"
+    },
+    {
+      "atMs": 3000,
+      "targetId": "akogo-4"
+    },
+    {
+      "atMs": 3273,
+      "targetId": "akogo-2"
+    },
+    {
+      "atMs": 3545,
+      "targetId": "akogo-4"
+    },
+    {
+      "atMs": 3818,
+      "targetId": "akogo-6"
+    },
+    {
+      "atMs": 4091,
+      "targetId": "akogo-4"
+    },
+    {
+      "atMs": 4364,
+      "targetId": "akogo-1"
+    },
+    {
+      "atMs": 4636,
+      "targetId": "akogo-3"
+    },
+    {
+      "atMs": 4909,
+      "targetId": "akogo-5"
+    },
+    {
+      "atMs": 5182,
+      "targetId": "akogo-3"
+    },
+    {
+      "atMs": 5455,
+      "targetId": "akogo-1"
+    },
+    {
+      "atMs": 5727,
+      "targetId": "akogo-3"
+    },
+    {
+      "atMs": 6000,
+      "targetId": "akogo-5"
+    },
+    {
+      "atMs": 6273,
+      "targetId": "akogo-3"
+    },
+    {
+      "atMs": 6545,
+      "targetId": "akogo-2"
+    },
+    {
+      "atMs": 6818,
+      "targetId": "akogo-4"
+    },
+    {
+      "atMs": 7091,
+      "targetId": "akogo-6"
+    },
+    {
+      "atMs": 7364,
+      "targetId": "akogo-4"
+    },
+    {
+      "atMs": 7636,
+      "targetId": "akogo-1"
+    }
+  ]
+}

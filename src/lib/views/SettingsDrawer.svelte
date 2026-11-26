@@ -21,8 +21,10 @@
     /** Called with the full next Settings value after each control change. */
     onChange: (next: Settings) => void;
     reducedMotion?: boolean;
+    /** Arrange mode entry; hidden when the Stage is not available. */
+    arrange?: { available: boolean; on: boolean; toggle: () => void };
   }
-  let { settings, tr, onChange, reducedMotion = false }: Props = $props();
+  let { settings, tr, onChange, reducedMotion = false, arrange }: Props = $props();
 
   let state = $state<DrawerState>({ ...DRAWER_CLOSED });
   let button: HTMLButtonElement;
@@ -121,6 +123,17 @@
         </div>
       </fieldset>
 
+      {#if arrange?.available}
+        <button
+          type="button"
+          class="arrange-row"
+          aria-pressed={arrange.on}
+          onclick={() => {
+            arrange.toggle();
+            void send('escape');
+          }}>{arrange.on ? L('arrange.done', 'Done arranging') : L('arrange.toggle', 'Arrange instruments and dancers')}</button
+        >
+      {/if}
       <label class="row">
         <input
           type="checkbox"
@@ -171,6 +184,20 @@
 <style>
   .drawer {
     position: relative;
+  }
+  .arrange-row {
+    min-height: 44px;
+    width: 100%;
+    padding: 0 0.7rem;
+    font: inherit;
+    color: var(--fg);
+    background: var(--bg-elev);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .arrange-row[aria-pressed='true'] {
+    border-color: var(--accent-hit);
   }
   .gear {
     width: 44px;

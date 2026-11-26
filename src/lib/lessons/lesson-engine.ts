@@ -12,6 +12,10 @@ export interface Lesson {
   instrumentId: string;
   status: 'TBC' | 'confirmed';
   events: LessonEvent[];
+  /** Metronome tempo for the lesson (UI practice value, TBC). */
+  bpm?: number;
+  title?: string;
+  note?: string;
 }
 
 export type LoadResult =
@@ -56,7 +60,10 @@ export function parseLesson(file: string, json: unknown): LoadResult {
       typeof obj.instrumentId === 'string' && obj.instrumentId ? obj.instrumentId : '';
     const status: 'TBC' | 'confirmed' = obj.status === 'confirmed' ? 'confirmed' : 'TBC';
 
-    return { ok: true, lesson: { id, instrumentId, status, events: parsed } };
+    const bpm = typeof obj.bpm === 'number' && Number.isFinite(obj.bpm) ? Math.min(180, Math.max(60, Math.round(obj.bpm))) : undefined;
+    const title = typeof obj.title === 'string' && obj.title ? obj.title : undefined;
+    const note = typeof obj.note === 'string' && obj.note ? obj.note : undefined;
+    return { ok: true, lesson: { id, instrumentId, status, events: parsed, ...(bpm ? { bpm } : {}), ...(title ? { title } : {}), ...(note ? { note } : {}) } };
   } catch (err) {
     return fail(file, err instanceof Error ? err.message : 'Unreadable lesson');
   }

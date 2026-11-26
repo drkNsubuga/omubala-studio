@@ -584,6 +584,8 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     groupById.clear();
   }
 
+  /** Tallest dancer plus a margin, so heads stay inside the frame. */
+  const DANCER_FRAME_HEIGHT = 1.8;
   let cameraFrame: CameraFrame | null = null;
 
   // ----- dancers -----
@@ -717,6 +719,25 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       platform.visible = false;
     }
     applyDancers(area ? area.frontZ : null);
+    // Dancers are part of the picture: widen the frame so they fit on every screen shape.
+    if (box && dancers && dancerBuilt && !dancerFailed && dancerSettings.mode !== 'off') {
+      const ps = dancers.positions();
+      if (ps.length) {
+        cameraFrame = fitCameraToBox(
+          {
+            min: [Math.min(bb.min.x, ...ps.map((p) => p.x - DANCER_RADIUS)), 0, Math.min(bb.min.z, ...ps.map((p) => p.z - DANCER_RADIUS))],
+            max: [Math.max(bb.max.x, ...ps.map((p) => p.x + DANCER_RADIUS)), Math.max(bb.max.y, DANCER_FRAME_HEIGHT), bb.max.z],
+          },
+          camera.aspect,
+          CAMERA_FOV_DEG,
+        );
+        updateCamera();
+        if (scene.fog instanceof Fog) {
+          scene.fog.near = cameraFrame.distance * 1.8;
+          scene.fog.far = cameraFrame.distance * 5;
+        }
+      }
+    }
     renderer.shadowMap.needsUpdate = true;
     rebuildProxies();
     updateRing();

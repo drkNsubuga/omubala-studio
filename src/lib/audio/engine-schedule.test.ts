@@ -112,6 +112,13 @@ describe('engine scheduling', () => {
     expect(click.connections).toContain((e.ctx as unknown as FakeCtx).destination);
     expect(nodes.some((n) => n !== (e.masterGain as unknown) && n.connections.includes(e.masterGain) && n === click)).toBe(false);
   });
+  it('an ensaasi shaker target makes a voice', async () => {
+    const e = await make();
+    const sh = targets.find((t) => t.instrumentId === 'ensaasi')!;
+    const v = e.playTarget(sh.id);
+    expect(v).not.toBeNull();
+    expect(nodes.some((n) => n.kind === 'bufsrc' && n.starts.length > 0)).toBe(true);
+  });
   it('a call without when behaves as before', async () => {
     const e = await make();
     const v = e.playTarget(xylo.id);

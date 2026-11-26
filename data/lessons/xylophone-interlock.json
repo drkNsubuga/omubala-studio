@@ -1,0 +1,134 @@
+{
+  "id": "xylophone-interlock",
+  "instrumentId": "xylophone",
+  "status": "TBC",
+  "title": "Two interlocking parts",
+  "bpm": 90,
+  "note": "Part A falls on the even pulses and part B on the odd pulses, so together they make one running line. Pattern is TBC.",
+  "events": [
+    {
+      "atMs": 0,
+      "targetId": "xylophone-1"
+    },
+    {
+      "atMs": 333,
+      "targetId": "xylophone-2"
+    },
+    {
+      "atMs": 667,
+      "targetId": "xylophone-3"
+    },
+    {
+      "atMs": 1000,
+      "targetId": "xylophone-2"
+    },
+    {
+      "atMs": 1333,
+      "targetId": "xylophone-1"
+    },
+    {
+      "atMs": 1667,
+      "targetId": "xylophone-2"
+    },
+    {
+      "atMs": 2000,
+      "targetId": "xylophone-3"
+    },
+    {
+      "atMs": 2333,
+      "targetId": "xylophone-4"
+    },
+    {
+      "atMs": 2667,
+      "targetId": "xylophone-1"
+    },
+    {
+      "atMs": 3000,
+      "targetId": "xylophone-2"
+    },
+    {
+      "atMs": 3333,
+      "targetId": "xylophone-3"
+    },
+    {
+      "atMs": 3667,
+      "targetId": "xylophone-2"
+    },
+    {
+      "atMs": 4000,
+      "targetId": "xylophone-4"
+    },
+    {
+      "atMs": 4333,
+      "targetId": "xylophone-5"
+    },
+    {
+      "atMs": 4667,
+      "targetId": "xylophone-3"
+    },
+    {
+      "atMs": 5000,
+      "targetId": "xylophone-2"
+    },
+    {
+      "atMs": 5333,
+      "targetId": "xylophone-1"
+    },
+    {
+      "atMs": 5667,
+      "targetId": "xylophone-2"
+    },
+    {
+      "atMs": 6000,
+      "targetId": "xylophone-3"
+    },
+    {
+      "atMs": 6333,
+      "targetId": "xylophone-2"
+    },
+    {
+      "atMs": 6667,
+      "targetId": "xylophone-1"
+    },
+    {
+      "atMs": 7000,
+      "targetId": "xylophone-2"
+    },
+    {
+      "atMs": 7333,
+      "targetId": "xylophone-3"
+    },
+    {
+      "atMs": 7667,
+      "targetId": "xylophone-4"
+    },
+    {
+      "atMs": 8000,
+      "targetId": "xylophone-5"
+    },
+    {
+      "atMs": 8333,
+      "targetId": "xylophone-6"
+    },
+    {
+      "atMs": 8667,
+      "targetId": "xylophone-5"
+    },
+    {
+      "atMs": 9000,
+      "targetId": "xylophone-4"
+    },
+    {
+      "atMs": 9333,
+      "targetId": "xylophone-3"
+    },
+    {
+      "atMs": 9667,
+      "targetId": "xylophone-2"
+    },
+    {
+      "atMs": 10000,
+      "targetId": "xylophone-1"
+    }
+  ]
+}

@@ -223,3 +223,6 @@ The new hook `.kiro/hooks/devpost-submission-sync.json` fired during the build.
 - **Parallel sub-agents.** Several parallel dispatches returned empty without writing files, so later tasks were done in one session, one task at a time.
 - **Status.** 105 test files, 308 tests passing. Arrange mode, Takes and loops have not been tried in a browser or on a phone yet.
 - **Not used.** No new MCP server or power was added in this iteration.
+
+## Bug found: silent shakers
+The ensaasi voice file was written and imported, but the engine switch had no `case 'ensaasi'`, so shakers returned no voice. The earlier tests only checked data, not sound creation. A new engine test now plays a shaker target and checks that a noise source starts.

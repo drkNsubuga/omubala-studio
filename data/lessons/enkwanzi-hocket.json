@@ -1,0 +1,78 @@
+{
+  "id": "enkwanzi-hocket",
+  "instrumentId": "enkwanzi",
+  "status": "TBC",
+  "title": "Interlocking single notes",
+  "bpm": 85,
+  "note": "Odd pulses and even pulses use different pipes, so the notes interlock into one melody. Practice pattern (TBC).",
+  "events": [
+    {
+      "atMs": 0,
+      "targetId": "enkwanzi-1"
+    },
+    {
+      "atMs": 706,
+      "targetId": "enkwanzi-3"
+    },
+    {
+      "atMs": 1412,
+      "targetId": "enkwanzi-5"
+    },
+    {
+      "atMs": 2118,
+      "targetId": "enkwanzi-3"
+    },
+    {
+      "atMs": 2824,
+      "targetId": "enkwanzi-2"
+    },
+    {
+      "atMs": 3529,
+      "targetId": "enkwanzi-4"
+    },
+    {
+      "atMs": 4235,
+      "targetId": "enkwanzi-5"
+    },
+    {
+      "atMs": 4941,
+      "targetId": "enkwanzi-4"
+    },
+    {
+      "atMs": 5647,
+      "targetId": "enkwanzi-1"
+    },
+    {
+      "atMs": 6000,
+      "targetId": "enkwanzi-3"
+    },
+    {
+      "atMs": 6353,
+      "targetId": "enkwanzi-5"
+    },
+    {
+      "atMs": 6706,
+      "targetId": "enkwanzi-3"
+    },
+    {
+      "atMs": 7059,
+      "targetId": "enkwanzi-2"
+    },
+    {
+      "atMs": 7412,
+      "targetId": "enkwanzi-4"
+    },
+    {
+      "atMs": 7765,
+      "targetId": "enkwanzi-5"
+    },
+    {
+      "atMs": 8118,
+      "targetId": "enkwanzi-4"
+    },
+    {
+      "atMs": 8471,
+      "targetId": "enkwanzi-1"
+    }
+  ]
+}

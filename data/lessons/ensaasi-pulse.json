@@ -1,0 +1,134 @@
+{
+  "id": "ensaasi-pulse",
+  "instrumentId": "ensaasi",
+  "status": "TBC",
+  "title": "Steady shake with accents",
+  "bpm": 100,
+  "note": "A steady shake on shaker 1 with accents on shakers 2 and 3. Practice pattern (TBC).",
+  "events": [
+    {
+      "atMs": 0,
+      "targetId": "ensaasi-1"
+    },
+    {
+      "atMs": 300,
+      "targetId": "ensaasi-1"
+    },
+    {
+      "atMs": 600,
+      "targetId": "ensaasi-2"
+    },
+    {
+      "atMs": 900,
+      "targetId": "ensaasi-1"
+    },
+    {
+      "atMs": 1200,
+      "targetId": "ensaasi-1"
+    },
+    {
+      "atMs": 1500,
+      "targetId": "ensaasi-1"
+    },
+    {
+      "atMs": 1800,
+      "targetId": "ensaasi-3"
+    },
+    {
+      "atMs": 2100,
+      "targetId": "ensaasi-1"
+    },
+    {
+      "atMs": 2400,
+      "targetId": "ensaasi-1"
+    },
+    {
+      "atMs": 2700,
+      "targetId": "ensaasi-1"
+    },
+    {
+      "atMs": 3000,
+      "targetId": "ensaasi-2"
+    },
+    {
+      "atMs": 3300,
+      "targetId": "ensaasi-1"
+    },
+    {
+      "atMs": 3600,
+      "targetId": "ensaasi-1"
+    },
+    {
+      "atMs": 3900,
+      "targetId": "ensaasi-1"
+    },
+    {
+      "atMs": 4200,
+      "targetId": "ensaasi-3"
+    },
+    {
+      "atMs": 4500,
+      "targetId": "ensaasi-1"
+    },
+    {
+      "atMs": 4800,
+      "targetId": "ensaasi-1"
+    },
+    {
+      "atMs": 5100,
+      "targetId": "ensaasi-1"
+    },
+    {
+      "atMs": 5400,
+      "targetId": "ensaasi-2"
+    },
+    {
+      "atMs": 5700,
+      "targetId": "ensaasi-1"
+    },
+    {
+      "atMs": 6000,
+      "targetId": "ensaasi-1"
+    },
+    {
+      "atMs": 6300,
+      "targetId": "ensaasi-3"
+    },
+    {
+      "atMs": 6600,
+      "targetId": "ensaasi-2"
+    },
+    {
+      "atMs": 6900,
+      "targetId": "ensaasi-1"
+    },
+    {
+      "atMs": 7200,
+      "targetId": "ensaasi-1"
+    },
+    {
+      "atMs": 7500,
+      "targetId": "ensaasi-2"
+    },
+    {
+      "atMs": 7800,
+      "targetId": "ensaasi-1"
+    },
+    {
+      "atMs": 8100,
+      "targetId": "ensaasi-3"
+    },
+    {
+      "atMs": 8400,
+      "targetId": "ensaasi-1"
+    },
+    {
+      "atMs": 8700,
+      "targetId": "ensaasi-2"
+    },
+    {
+      "atMs": 9000,
+      "targetId": "ensaasi-3"
+    }
+  ]
+}

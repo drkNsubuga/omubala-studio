@@ -1,0 +1,138 @@
+{
+  "id": "adungu-ostinato",
+  "instrumentId": "adungu",
+  "status": "TBC",
+  "title": "Repeating bass figure, then melody",
+  "bpm": 90,
+  "note": "A repeating low figure on strings 1 to 3, then a melody on the higher strings above it. Practice figure (TBC).",
+  "events": [
+    {
+      "atMs": 0,
+      "targetId": "adungu-1"
+    },
+    {
+      "atMs": 333,
+      "targetId": "adungu-3"
+    },
+    {
+      "atMs": 667,
+      "targetId": "adungu-2"
+    },
+    {
+      "atMs": 1000,
+      "targetId": "adungu-3"
+    },
+    {
+      "atMs": 1333,
+      "targetId": "adungu-1"
+    },
+    {
+      "atMs": 1667,
+      "targetId": "adungu-3"
+    },
+    {
+      "atMs": 2000,
+      "targetId": "adungu-2"
+    },
+    {
+      "atMs": 2333,
+      "targetId": "adungu-3"
+    },
+    {
+      "atMs": 2667,
+      "targetId": "adungu-1"
+    },
+    {
+      "atMs": 3000,
+      "targetId": "adungu-3"
+    },
+    {
+      "atMs": 3333,
+      "targetId": "adungu-2"
+    },
+    {
+      "atMs": 3667,
+      "targetId": "adungu-3"
+    },
+    {
+      "atMs": 4000,
+      "targetId": "adungu-1"
+    },
+    {
+      "atMs": 4333,
+      "targetId": "adungu-3"
+    },
+    {
+      "atMs": 4667,
+      "targetId": "adungu-2"
+    },
+    {
+      "atMs": 5000,
+      "targetId": "adungu-3"
+    },
+    {
+      "atMs": 5333,
+      "targetId": "adungu-1"
+    },
+    {
+      "atMs": 5667,
+      "targetId": "adungu-5"
+    },
+    {
+      "atMs": 6000,
+      "targetId": "adungu-4"
+    },
+    {
+      "atMs": 6333,
+      "targetId": "adungu-5"
+    },
+    {
+      "atMs": 6667,
+      "targetId": "adungu-1"
+    },
+    {
+      "atMs": 7000,
+      "targetId": "adungu-6"
+    },
+    {
+      "atMs": 7333,
+      "targetId": "adungu-5"
+    },
+    {
+      "atMs": 7667,
+      "targetId": "adungu-4"
+    },
+    {
+      "atMs": 8000,
+      "targetId": "adungu-1"
+    },
+    {
+      "atMs": 8333,
+      "targetId": "adungu-7"
+    },
+    {
+      "atMs": 8667,
+      "targetId": "adungu-6"
+    },
+    {
+      "atMs": 9000,
+      "targetId": "adungu-5"
+    },
+    {
+      "atMs": 9333,
+      "targetId": "adungu-1"
+    },
+    {
+      "atMs": 9667,
+      "targetId": "adungu-4"
+    },
+    {
+      "atMs": 10000,
+      "targetId": "adungu-3"
+    },
+    {
+      "atMs": 10333,
+      "targetId": "adungu-2"
+    }
+  ]
+}

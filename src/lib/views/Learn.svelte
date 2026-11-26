@@ -1,5 +1,8 @@
 <script lang="ts">
+  import type { Component } from 'svelte';
   import type { Target, TuningError } from '../instruments';
+  import type { PickerId } from '../picker';
+  import FallbackView from './FallbackView.svelte';
   import type { PresentationConfig } from '../motion';
   import {
     parseLesson,
@@ -20,11 +23,16 @@
     onRelease: (id: string) => void;
     /** Lets App route physical keys through the lesson grader. */
     bindPress?: (fn: ((id: string) => void) | null) => void;
+    /** The lazy 3D Stage component, when loaded. Learn shows the real instrument on it. */
+    StageComp?: Component<any> | null;
+    onStageFail?: (e: any) => void;
+    reducedMotion?: boolean;
+    tr?: (key: string) => string;
   }
-  let { targets, errors, presentation, onPlay, onRelease, bindPress }: Props = $props();
+  let { targets, errors, presentation, onPlay, onRelease, bindPress, StageComp = null, onStageFail = () => {}, reducedMotion = false, tr = (k: string) => k }: Props = $props();
 
   // Metronome beat and lead-in before the first event (lesson clock t = 0).
-  const BEAT_MS = 500;
+  const DEFAULT_BEAT_MS = 500;
   const LEAD_IN_MS = 2000;
   const PULSE_MS = 120;
 
@@ -93,9 +101,18 @@
     }
     return null;
   });
+  const BEAT_MS = $derived(active?.bpm ? 60000 / active.bpm : DEFAULT_BEAT_MS);
   const beatPulse = $derived(
     phase === 'running' && ((nowT % BEAT_MS) + BEAT_MS) % BEAT_MS < PULSE_MS,
   );
+  const pickerId = $derived<PickerId>(active?.instrumentId === 'drum' ? 'drums' : ((active?.instrumentId ?? 'drums') as PickerId));
+  const groups = $derived([{ pickerId, targets: activeTargets }]);
+  // The next note glows on the real instrument; a played note flashes.
+  const stageLit = $derived.by(() => {
+    const out: Record<string, boolean> = { ...hitFlash };
+    if (phase === 'running' && upcoming) out[upcoming.targetId] = true;
+    return out;
+  });
   const progress = $derived(active ? gradeCount / active.events.length : 0);
 
   function stopLoop(): void {
@@ -215,9 +232,10 @@
       {#each entries as { lesson, reason } (lesson.id)}
         <li class="lesson-card">
           <div>
-            <strong>{lesson.id}</strong>
+            <strong>{lesson.title ?? lesson.id}</strong>
             {#if lesson.status === 'TBC'}<span class="tbc" title="To be confirmed by cultural review">TBC</span>{/if}
-            <div class="dim">{lesson.instrumentId} · {lesson.events.length} notes</div>
+            <div class="dim">{lesson.instrumentId} - {lesson.events.length} notes{lesson.bpm ? ", " + lesson.bpm + " BPM" : ""}</div>
+            {#if lesson.note}<div class="dim">{lesson.note}</div>{/if}
             {#if reason}<div class="unavailable" role="note">Unavailable: {reason}</div>{/if}
           </div>
           <button type="button" class="glow btn" disabled={reason !== null} onclick={() => start(lesson)}>
@@ -229,7 +247,7 @@
   {:else}
     <header class="bar">
       <button type="button" class="btn" onclick={back}>Lessons</button>
-      <strong>{active.id}</strong>
+      <strong>{active.title ?? active.id}</strong>
       <span class="dim">{gradeCount}/{active.events.length}</span>
     </header>
 
@@ -262,26 +280,22 @@
       </div>
     {/if}
 
-    <div class="pads">
-      {#each activeTargets as t (t.id)}
-        {@const isNext = upcoming?.targetId === t.id}
-        <button
-          type="button"
-          class="pad glow"
-          class:next={isNext}
-          class:glow-pulse={isNext && presentation.glowPulse}
-          class:glow-hit={hitFlash[t.id]}
-          aria-label={t.label}
-          onpointerdown={() => press(t.id)}
-          onpointerup={() => release(t.id)}
-          onpointercancel={() => release(t.id)}
-          onpointerleave={() => release(t.id)}
-          onkeydown={(e) => keyDown(e, t.id)}
-          onkeyup={(e) => keyUp(e, t.id)}
-        >
-          {t.label}
-        </button>
-      {/each}
+    <div class="real">
+      {#if StageComp}
+        <StageComp
+          {groups}
+          {presentation}
+          onPlay={press}
+          onRelease={release}
+          onFail={onStageFail}
+          lit={stageLit}
+          dancers={{ mode: 'off', who: 'both' }}
+          {reducedMotion}
+          {tr}
+        />
+      {:else}
+        <FallbackView targets={activeTargets} {presentation} onPlay={press} onRelease={release} lit={stageLit} />
+      {/if}
     </div>
   {/if}
 </section>
@@ -314,10 +328,6 @@
   .feedback.miss { color: #ff9b9b; }
   .summary { background: var(--bg-elev); border-radius: 0.75rem; padding: 0.75rem 1rem; }
   .summary h3 { margin: 0 0 0.25rem; }
-  .pads { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 0.5rem; }
-  .pad {
-    min-height: 64px; border-radius: 0.75rem; background: var(--bg-elev); color: var(--fg);
-    cursor: pointer; touch-action: manipulation; font-size: 0.85rem;
-  }
-  .pad.next { outline: 3px solid var(--accent-hit); outline-offset: 2px; background: #2a2650; }
+  .real { position: relative; min-height: 46dvh; display: flex; flex-direction: column; }
+  .real > :global(*) { flex: 1 1 auto; min-height: 46dvh; }
 </style>

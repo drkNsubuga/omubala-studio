@@ -11,7 +11,7 @@ export function createShakerVoice(
 ): Voice {
   const t = when ?? ctx.currentTime;
   const out = ctx.createGain();
-  out.gain.setValueAtTime(0.9, t);
+  out.gain.setValueAtTime(4, t); // bandpassed noise is quiet; this brings it level with the other voices
   out.connect(dest);
   const src = ctx.createBufferSource();
   src.buffer = noiseBuffer(ctx, 0.3);

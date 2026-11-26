@@ -129,12 +129,12 @@ describe('Chip picker (compact)', () => {
 
 describe('Arrange toolbar and keys (Stage3D)', () => {
   const stageSrc = read('./Stage3D.svelte');
-  it('the Arrange toggle has aria-pressed and a label, always rendered', () => {
-    const i = stageSrc.indexOf('arrange-toggle');
-    expect(i).toBeGreaterThan(0);
-    expect(stageSrc).toContain('aria-pressed={arranging}');
-    expect(stageSrc).toContain("tb('arrange.toggle'");
-    expect(stageSrc.indexOf('aria-pressed={arranging}')).toBeLessThan(stageSrc.indexOf('{#if arranging}'));
+  it('Arrange lives in the settings drawer with aria-pressed; the Stage has only a Done button', () => {
+    const drawer = readFileSync(new URL('./SettingsDrawer.svelte', import.meta.url), 'utf8');
+    expect(drawer).toContain('aria-pressed={arrange.on}');
+    expect(drawer).toContain("L('arrange.toggle'");
+    expect(stageSrc).not.toContain('arrange-toggle glow');
+    expect(stageSrc).toContain("tb('arrange.done'");
   });
   it('rotate and Reset buttons are inside the arranging block, 44 px, labelled', () => {
     const block = stageSrc.slice(stageSrc.indexOf('{#if arranging}'), stageSrc.indexOf('<p class="sr-only"'));

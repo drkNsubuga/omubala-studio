@@ -266,15 +266,11 @@
     {/each}
   </div>
 
-  <button
-    type="button"
-    class="arrange-ui arrange-toggle glow"
-    class:on={arranging}
-    aria-pressed={arranging}
-    onclick={() => (arranging = !arranging)}
-  >{arranging ? tb('arrange.done', 'Done') : tb('arrange.toggle', 'Arrange')}</button>
   {#if arranging}
-    <p class="arrange-ui arrange-banner">{tb('arrange.banner', 'Arrange mode: drag an instrument or dancer to move it')}</p>
+    <div class="arrange-ui arrange-banner">
+      <span>{tb('arrange.banner', 'Arrange mode: drag an instrument or dancer to move it')}</span>
+      <button type="button" class="done" onclick={() => (arranging = false)}>{tb('arrange.done', 'Done')}</button>
+    </div>
     <div class="arrange-ui arrange-bar">
       {#if selectedId}
         <p class="arrange-chip"><span aria-hidden="true">&#9679;</span> {selectedLabel}</p>
@@ -348,16 +344,15 @@
   .arrange-ui button[aria-pressed='true'] {
     border-color: var(--accent-hit);
   }
-  .arrange-toggle.on {
-    background: var(--accent-hit);
-    color: #120e22;
-    border-color: var(--accent-hit);
-  }
   .arrange-banner {
     position: absolute;
     top: 0.35rem;
     left: 0.35rem;
-    right: 6rem;
+    right: 0.35rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
     margin: 0;
     padding: 0.3rem 0.6rem;
     font-size: 0.85rem;
@@ -365,8 +360,13 @@
     background: rgba(11, 10, 20, 0.75);
     border: 1px dashed var(--accent);
     border-radius: 8px;
-    pointer-events: none;
     z-index: 2;
+  }
+  .arrange-banner .done {
+    background: var(--accent-hit);
+    color: #120e22;
+    border-color: var(--accent-hit);
+    font-weight: 600;
   }
   .arrange-chip {
     margin: 0;
@@ -376,12 +376,6 @@
     background: rgba(11, 10, 20, 0.85);
     border: 1px solid var(--accent-hit);
     border-radius: 999px;
-  }
-  .arrange-toggle {
-    position: absolute;
-    top: 0.35rem;
-    right: 0.35rem;
-    z-index: 2;
   }
   .arrange-bar {
     position: absolute;
