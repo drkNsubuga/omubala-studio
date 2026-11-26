@@ -115,6 +115,8 @@ export interface DancerSlot {
   rank: number;
 }
 
+export const dancerKey = (s: { sex: string; rank: number }): string => s.sex + '-' + s.rank;
+
 export function dancerCount(mode: DancerMode, who: DancerWho): number {
   if (mode === 'off') return 0;
   if (mode === 'lead') return who === 'both' ? 2 : 1;
@@ -367,6 +369,16 @@ export interface DancersHandle {
   ): void;
   update(dtMs: number, g: Groove, msSinceHit: number, reducedMotion: boolean): void;
   isVisible(): boolean;
+  /** Saved positions by dancer key (sex-rank); applied on the next setSettings and by moveTo. */
+  setOverrides(o: Record<string, { x: number; z: number }>): void;
+  overrides(): Record<string, { x: number; z: number }>;
+  /** Key of the dancer that owns this object, or null. */
+  keyOf(obj: { parent: unknown; userData?: Record<string, unknown> } | null): string | null;
+  positionOf(key: string): { x: number; z: number } | null;
+  /** Others' positions, for separation. */
+  positions(): { key: string; x: number; z: number }[];
+  moveTo(key: string, x: number, z: number): void;
+  clearOverrides(): void;
   dispose(): void;
 }
 
@@ -404,6 +416,7 @@ export function createDancers(
   const materials = new Map<string, MeshStandardMaterial>();
   let rigs: Rig[] = [];
   let alphaNow = 1;
+  let moved: Record<string, { x: number; z: number }> = {};
 
   const spiritFor = (orig: Material): MeshStandardMaterial => {
     let m = materials.get(orig.uuid);
@@ -455,6 +468,13 @@ export function createDancers(
     const scale = size.y > 0 ? height / size.y : 1;
     model.scale.setScalar(scale);
     model.position.y = -box.min.y * scale; // feet on the floor
+    const key = dancerKey(slot);
+    const o = moved[key];
+    if (o) {
+      slot.x = o.x;
+      slot.z = o.z;
+    }
+    holder.userData.dancerKey = key;
     holder.position.set(slot.x, 0, slot.z);
     group.add(holder);
     return {
@@ -513,6 +533,35 @@ export function createDancers(
 
   return {
     group,
+    setOverrides(o) {
+      moved = { ...o };
+    },
+    overrides: () => ({ ...moved }),
+    keyOf(obj) {
+      let o = obj as { parent: unknown; userData?: Record<string, unknown> } | null;
+      while (o) {
+        const k = o.userData?.dancerKey;
+        if (typeof k === 'string') return k;
+        o = o.parent as typeof o;
+      }
+      return null;
+    },
+    positionOf(key) {
+      const r = rigs.find((x) => dancerKey(x.slot) === key);
+      return r ? { x: r.slot.x, z: r.slot.z } : null;
+    },
+    positions: () => rigs.map((r) => ({ key: dancerKey(r.slot), x: r.slot.x, z: r.slot.z })),
+    moveTo(key, x, z) {
+      const r = rigs.find((q) => dancerKey(q.slot) === key);
+      if (!r) return;
+      r.slot.x = x;
+      r.slot.z = z;
+      r.holder.position.set(x, 0, z);
+      moved[key] = { x, z };
+    },
+    clearOverrides() {
+      moved = {};
+    },
     setSettings(s, area) {
       clearRigs();
       for (const slot of placeDancers(s, area)) rigs.push(buildRig(slot));

@@ -10,6 +10,7 @@ import { analyzeGroove, scheduleResponse, GROOVE_WINDOW_MS, type Groove, type Hi
 import { createHeldPipeVoice, ENKWANZI_PRESET, FLUTE_PRESET } from './synth/held-pipe';
 import { ADUNGU_PRESET, AKOGO_PRESET, createPluckVoice } from './synth/pluck';
 import { createSingerPool, createSingerVoice } from './synth/singers';
+import { createShakerVoice } from './synth/shaker';
 import { createXylophoneVoice } from './synth/xylophone';
 import { VoicePool, type Voice } from './voice-pool';
 

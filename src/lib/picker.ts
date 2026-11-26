@@ -1,7 +1,7 @@
 // Pure instrument picker logic (Requirements 1.5, 2.7, 2.14, 8.5).
 import type { Target, TuningError } from './instruments';
 
-export type PickerId = 'drums' | 'xylophone' | 'flute' | 'adungu' | 'akogo' | 'enkwanzi';
+export type PickerId = 'drums' | 'xylophone' | 'flute' | 'adungu' | 'akogo' | 'enkwanzi' | 'ensaasi';
 
 export interface PickerEntry {
   id: PickerId;
@@ -13,7 +13,7 @@ export interface PickerEntry {
   reason?: string;
 }
 
-/** Exactly the six Core_Instruments; no Future_Instruments. Drums group drum-low/mid/high. */
+/** The Core_Instruments (six, plus the ensaasi shaker); no Future_Instruments. Drums group drum-low/mid/high. */
 export const PICKER_IDS: readonly PickerId[] = [
   'drums',
   'xylophone',
@@ -21,6 +21,7 @@ export const PICKER_IDS: readonly PickerId[] = [
   'adungu',
   'akogo',
   'enkwanzi',
+  'ensaasi',
 ];
 
 const LABEL_KEY: Record<PickerId, string> = {
@@ -30,6 +31,7 @@ const LABEL_KEY: Record<PickerId, string> = {
   adungu: 'instrument.adungu',
   akogo: 'instrument.akogo',
   enkwanzi: 'instrument.enkwanzi',
+  ensaasi: 'instrument.ensaasi',
 };
 
 /** Tuning instrumentIds belonging to a picker entry. */

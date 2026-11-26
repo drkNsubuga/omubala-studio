@@ -7,7 +7,7 @@ import { validTuning } from './instruments.arb';
 describe('Feature: omuziki-studio, Property 21: Future instruments never become Targets', () => {
   it('FUTURE_INSTRUMENTS has exactly the six names', () => {
     expect([...FUTURE_INSTRUMENTS].sort()).toEqual(
-      ['endongo', 'endingidi', 'ennanga', 'sekitulege', 'ensaasi/endege', 'agwara/amakondeere'].sort(),
+      ['endongo', 'endingidi', 'ennanga', 'sekitulege', 'endege', 'agwara/amakondeere'].sort(),
     );
   });
 
@@ -22,3 +22,4 @@ describe('Feature: omuziki-studio, Property 21: Future instruments never become 
     );
   });
 });
+

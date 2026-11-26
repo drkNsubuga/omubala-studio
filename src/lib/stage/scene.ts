@@ -27,7 +27,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import type { Object3D } from 'three';
-import { BACK_GAP, DANCER_RADIUS, createDancers, loadDancerAssets, placeDancers } from './dancers';
+import { BACK_GAP, DANCER_RADIUS, DANCER_SEPARATION, createDancers, loadDancerAssets, placeDancers } from './dancers';
 import type { ClipInfo, DancersHandle } from './dancers';
 import { FADE_MS, FADE_START_MS } from '../dancer';
 import type { Groove } from '../groove';
@@ -70,6 +70,7 @@ import {
   snapRotation,
 } from './arrange';
 import type { CameraView, Layout, Placement, Pt } from './arrange';
+import { DANCER_LIMIT } from './arrange';
 import { STRING_VIB_MS } from './builders/adungu-spec';
 import { disposeTextures } from './textures';
 
@@ -114,7 +115,8 @@ export interface StageHandle {
   rotateSelected(deltaDeg: number): void;
   moveSelected(dx: number, dz: number): void;
   selectNext(dir: 1 | -1): PickerId | 'leave';
-  selected(): PickerId | null;
+  /** Selected instrument id, or a dancer key (sex-rank) when a dancer is selected. */
+  selected(): string | null;
   dispose(): void;
 }
 
@@ -379,6 +381,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   const groupById = new Map<PickerId, Group>();
   let placements: Placement[] = [];
   let selectedId: PickerId | null = null;
+  let selectedDancer: string | null = null;
   let arranging = false;
   const vibrations = new Map<Mesh, { t0: number }>();
   const floor = new Plane(new Vector3(0, 1, 0), 0);
@@ -389,6 +392,9 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   ring.visible = false;
   ring.position.y = 0.03;
   scene.add(ring);
+  // Faint footprint under every movable item while arranging, so the draggable things are visible.
+  const markMat = new MeshBasicMaterial({ color: 0xb69cff, transparent: true, opacity: 0.3, depthWrite: false, side: DoubleSide });
+  const markers: Mesh[] = [];
 
   const raycaster = new Raycaster();
   const ndc = new Vector2();
@@ -650,6 +656,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       if (disposed || dancerFailed) return;
       dancers = createDancers(assets, clips, { characterHeight: table.characterHeight });
       scene.add(dancers.group);
+      dancers.setOverrides(layout.dancers ?? {});
       refit(); // sizes the platform and places the dancers
       requestRender();
     })().catch(() => {
@@ -712,6 +719,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     applyDancers(area ? area.frontZ : null);
     renderer.shadowMap.needsUpdate = true;
     rebuildProxies();
+    updateRing();
   }
 
   function rebuildProxies(): void {
@@ -916,7 +924,41 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     renderer.shadowMap.needsUpdate = true;
   }
 
+  function syncMarkers(): void {
+    const spots: { x: number; z: number; hx: number; hz: number }[] = [];
+    if (arranging) {
+      for (const p of placements) {
+        const { hx, hz } = footprintHalf(p.rotY);
+        spots.push({ x: p.x, z: p.z, hx: hx * 1.05, hz: hz * 1.05 });
+      }
+      for (const d of dancers?.positions() ?? []) spots.push({ x: d.x, z: d.z, hx: 0.4, hz: 0.4 });
+    }
+    while (markers.length < spots.length) {
+      const m = new Mesh(ringGeo, markMat);
+      scene.add(m);
+      markers.push(m);
+    }
+    markers.forEach((m, i) => {
+      const s = spots[i];
+      m.visible = !!s;
+      if (s) {
+        m.position.set(s.x, 0.02, s.z);
+        m.scale.set(s.hx, 1, s.hz);
+      }
+    });
+  }
+
   function updateRing(): void {
+    syncMarkers();
+    if (arranging && selectedDancer && dancers) {
+      const d = dancers.positionOf(selectedDancer);
+      if (d) {
+        ring.position.set(d.x, 0.03, d.z);
+        ring.scale.set(0.5, 1, 0.5);
+        ring.visible = true;
+        return;
+      }
+    }
     const i = selectedId === null ? -1 : ids.indexOf(selectedId);
     if (!arranging || i < 0 || !placements[i]) {
       ring.visible = false;
@@ -935,7 +977,8 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       const p = placements[i];
       if (p) items[id] = { x: p.x, z: p.z, rotY: p.rotY };
     });
-    return { items, camera: { ...view } };
+    const d = dancers?.overrides() ?? layout.dancers ?? {};
+    return { items, camera: { ...view }, ...(Object.keys(d).length ? { dancers: d } : {}) };
   }
 
   function notifyLayout(): void {
@@ -956,7 +999,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
 
   /** Camera view changed for good: no refit. */
   function commitView(): void {
-    layout = { items: layout.items, camera: { ...view } };
+    layout = { ...layout, camera: { ...view } };
     try {
       opts.onLayoutChange?.(layout);
     } catch {
@@ -979,8 +1022,10 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   }
 
   function setLayout(next: Layout): void {
-    layout = { items: { ...next.items }, camera: orbitClamp(next.camera) };
+    layout = { items: { ...next.items }, camera: orbitClamp(next.camera), ...(next.dancers ? { dancers: { ...next.dancers } } : {}) };
     view = { ...layout.camera };
+    dancers?.setOverrides(layout.dancers ?? {});
+    dancerKey = '';
     placements = resolvePlacements(ids, layout, width / height);
     applyPlacements();
     refit();
@@ -990,6 +1035,9 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   function resetLayout(): void {
     layout = { items: {}, camera: { ...DEFAULT_LAYOUT.camera } };
     view = { ...DEFAULT_VIEW };
+    dancers?.clearOverrides();
+    dancerKey = '';
+    selectedDancer = null;
     placements = resolvePlacements(ids, layout, width / height);
     applyPlacements();
     refit();
@@ -1008,7 +1056,38 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     if (tryPlace(i, { ...placements[i], rotY })) commitPlacements();
   }
 
+  function clampDancer(key: string, x: number, z: number): { x: number; z: number } {
+    let nx = Math.min(DANCER_LIMIT.maxX, Math.max(DANCER_LIMIT.minX, x));
+    let nz = Math.min(DANCER_LIMIT.maxZ, Math.max(DANCER_LIMIT.minZ, z));
+    for (const o of dancers?.positions() ?? []) {
+      if (o.key === key) continue;
+      const dx = nx - o.x;
+      const dz = nz - o.z;
+      const d = Math.hypot(dx, dz);
+      if (d < DANCER_SEPARATION) {
+        const k = d > 1e-6 ? DANCER_SEPARATION / d : 1;
+        nx = o.x + (d > 1e-6 ? dx * k : DANCER_SEPARATION);
+        nz = o.z + (d > 1e-6 ? dz * k : 0);
+      }
+    }
+    return { x: Math.min(DANCER_LIMIT.maxX, Math.max(DANCER_LIMIT.minX, nx)), z: Math.min(DANCER_LIMIT.maxZ, Math.max(DANCER_LIMIT.minZ, nz)) };
+  }
+
+  function commitDancers(): void {
+    notifyLayout();
+    updateRing();
+    requestRender();
+  }
+
   function moveSelected(dx: number, dz: number): void {
+    if (selectedDancer && dancers) {
+      const p = dancers.positionOf(selectedDancer);
+      if (!p || !Number.isFinite(dx) || !Number.isFinite(dz)) return;
+      const c = clampDancer(selectedDancer, p.x + dx, p.z + dz);
+      dancers.moveTo(selectedDancer, c.x, c.z);
+      commitDancers();
+      return;
+    }
     const i = selectedIndex();
     if (i < 0 || !Number.isFinite(dx) || !Number.isFinite(dz)) return;
     const p = placements[i];
@@ -1016,6 +1095,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   }
 
   function selectNext(dir: 1 | -1): PickerId | 'leave' {
+    selectedDancer = null;
     const n = nextSelection(ids, selectedId, dir);
     if (n === 'leave') {
       selectedId = null;
@@ -1027,7 +1107,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     return n === null ? 'leave' : n;
   }
 
-  type Gesture = 'none' | 'drag' | 'orbit' | 'twist';
+  type Gesture = 'none' | 'drag' | 'orbit' | 'twist' | 'dragDancer' | 'spin';
   let gesture: Gesture = 'none';
   const pointers = new Map<number, Pt>();
   let grab = { x: 0, z: 0 };
@@ -1039,6 +1119,8 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     if (on === arranging) return;
     arranging = on;
     gesture = 'none';
+    selectedDancer = null;
+    canvas.style.cursor = '';
     pointers.clear();
     if (on) router.releaseAll();
     else refit(); // hit proxies follow the final placements
@@ -1071,6 +1153,22 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     return null;
   }
 
+  /** Nearest dancer on the floor under the pointer (within 0.5), by floor position. */
+  function pickDancer(e: PointerEvent): string | null {
+    const fp = floorPoint(e);
+    if (!fp || !dancers) return null;
+    let best: string | null = null;
+    let bestD = 0.5;
+    for (const d of dancers.positions()) {
+      const dist = Math.hypot(d.x - fp.x, d.z - fp.z);
+      if (dist < bestD) {
+        bestD = dist;
+        best = d.key;
+      }
+    }
+    return best;
+  }
+
   function pairOf(): [Pt, Pt] | null {
     const pts = [...pointers.values()];
     return pts.length >= 2 ? [{ ...pts[0] }, { ...pts[1] }] : null;
@@ -1089,13 +1187,28 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       twisted = false;
       zoomed = false;
       const id = pickInstrument(e);
-      if (id !== null) {
+      const dk = id === null && dancers?.isVisible() ? pickDancer(e) : null;
+      if (dk !== null && dancers) {
+        selectedDancer = dk;
+        selectedId = null;
+        const fp = floorPoint(e);
+        const p = dancers.positionOf(dk);
+        if (fp && p) {
+          grab = { x: p.x - fp.x, z: p.z - fp.z };
+          gesture = 'dragDancer';
+          canvas.style.cursor = 'grabbing';
+        }
+        updateRing();
+        requestRender();
+      } else if (id !== null) {
         selectedId = id;
+        selectedDancer = null;
         const fp = floorPoint(e);
         const i = ids.indexOf(id);
         if (fp && i >= 0) {
           grab = { x: placements[i].x - fp.x, z: placements[i].z - fp.z };
-          gesture = 'drag';
+          gesture = e.button === 2 ? 'spin' : 'drag';
+          canvas.style.cursor = gesture === 'spin' ? 'ew-resize' : 'grabbing';
         } else gesture = 'none';
         updateRing();
         requestRender();
@@ -1111,7 +1224,20 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     if (!prev) return;
     const cur = { x: e.clientX, y: e.clientY };
     pointers.set(e.pointerId, cur);
-    if (gesture === 'drag') {
+    if (gesture === 'dragDancer') {
+      const fp = floorPoint(e);
+      if (!fp || !selectedDancer || !dancers) return;
+      moved = true;
+      const c = clampDancer(selectedDancer, fp.x + grab.x, fp.z + grab.z);
+      dancers.moveTo(selectedDancer, c.x, c.z);
+      updateRing();
+      requestRender();
+    } else if (gesture === 'spin') {
+      const i = selectedIndex();
+      if (i < 0) return;
+      moved = true;
+      tryPlace(i, { ...placements[i], rotY: normaliseDeg(placements[i].rotY + (cur.x - prev.x) * 0.8) });
+    } else if (gesture === 'drag') {
       const i = selectedIndex();
       const fp = floorPoint(e);
       if (i < 0 || !fp) return;
@@ -1145,7 +1271,13 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     const was = gesture;
     gesture = 'none';
     prevPair = null;
-    if (was === 'drag' && moved) commitPlacements();
+    canvas.style.cursor = '';
+    if (was === 'dragDancer' && moved) commitDancers();
+    else if (was === 'spin' && moved) {
+      const i = selectedIndex();
+      if (i >= 0) tryPlace(i, { ...placements[i], rotY: normaliseDeg(snapRotation(placements[i].rotY, ROTATE_STEP)) });
+      commitPlacements();
+    } else if (was === 'drag' && moved) commitPlacements();
     else if (was === 'orbit' && moved) commitView();
     else if (was === 'twist') {
       const i = selectedIndex();
@@ -1185,7 +1317,11 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     else router.down(e.pointerId, hitsFor(e));
   };
   const onMove = (e: PointerEvent) => {
-    if (arranging) arrangeMove(e);
+    if (!arranging) return;
+    if (gesture === 'none' && e.pointerType === 'mouse' && pointers.size === 0) {
+      canvas.style.cursor = pickInstrument(e) !== null || pickDancer(e) !== null ? 'grab' : 'default';
+    }
+    arrangeMove(e);
   };
   const onUp = (e: PointerEvent) => {
     if (arranging) arrangeUp(e);
@@ -1196,6 +1332,10 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('wheel', onWheel, { passive: false });
+  const onContext = (e: Event) => {
+    if (arranging) e.preventDefault();
+  };
+  canvas.addEventListener('contextmenu', onContext);
   canvas.addEventListener('pointerup', onUp);
   canvas.addEventListener('pointercancel', onUp);
 
@@ -1223,6 +1363,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     canvas.removeEventListener('pointerdown', onDown);
     canvas.removeEventListener('pointermove', onMove);
     canvas.removeEventListener('wheel', onWheel);
+    canvas.removeEventListener('contextmenu', onContext);
     canvas.removeEventListener('pointerup', onUp);
     canvas.removeEventListener('pointercancel', onUp);
     canvas.removeEventListener('webglcontextlost', onLost);
@@ -1240,6 +1381,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     proxyGeo.dispose();
     ringGeo.dispose();
     ringMat.dispose();
+    markMat.dispose();
     proxyMat.dispose();
     sparkGeo.dispose();
     sparkMat.dispose();
@@ -1266,7 +1408,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     rotateSelected,
     moveSelected,
     selectNext,
-    selected: () => selectedId,
+    selected: () => selectedId ?? selectedDancer,
     dispose,
   };
 }

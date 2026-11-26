@@ -24,6 +24,9 @@ export const ICONS: Readonly<Record<PickerId, string>> = Object.freeze({
   // Enkwanzi: panpipe, tubes in steps of falling length bound by a bar.
   enkwanzi:
     'M3 3h3v14H3zm4 2h3v12H7zm4 4h3v8h-3zm4 6h3v2h-3zM2 17h17v2H2z',
+  // Ensaasi: a round gourd on a short handle.
+  ensaasi:
+    'M12 7c-3.9 0-7 3-7 6.5S8.100 20 12 20s7-3 7-6.500S15.900 7 12 7zm-1-5h2v4h-2zm-.5 7.500h3v1.500h-3z',
 });
 
 /** Hue (degrees) per instrument for the glow on its card. Decorative only. */
@@ -34,4 +37,5 @@ export const CARD_HUES: Readonly<Record<PickerId, number>> = Object.freeze({
   adungu: 285,
   akogo: 335,
   enkwanzi: 55,
+  ensaasi: 175,
 });

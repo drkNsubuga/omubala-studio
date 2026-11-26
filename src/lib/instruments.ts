@@ -7,7 +7,8 @@ export type ZoneKind =
   | 'hole'
   | 'string'
   | 'tine'
-  | 'pipe';
+  | 'pipe'
+  | 'shaker';
 
 export interface Target {
   id: string; // e.g. "drum-low-centre"
@@ -49,6 +50,7 @@ export const INSTRUMENT_DISPLAY_NAMES = {
   adungu: ['adungu'],
   akogo: ['akogo'],
   enkwanzi: ['enkwanzi'],
+  ensaasi: ['ensaasi'],
 } as const;
 
 // About screen list only; no Targets or Stage (Requirement 8.5).
@@ -57,7 +59,7 @@ export const FUTURE_INSTRUMENTS: readonly string[] = [
   'endingidi',
   'ennanga',
   'sekitulege',
-  'ensaasi/endege',
+  'endege',
   'agwara/amakondeere',
 ];
 
@@ -133,6 +135,8 @@ export function loadTargets(tuning: TuningEntry[]): LoadTargetsResult {
   raw.push(...pitched(byId.get('adungu'), 'adungu', 'string', 'string'));
   raw.push(...pitched(byId.get('akogo'), 'akogo', 'tine', 'tine'));
   raw.push(...pitched(byId.get('enkwanzi'), 'enkwanzi', 'pipe', 'pipe'));
+  // Shakers carry a noise-band centre in freqHz, not a pitch.
+  raw.push(...pitched(byId.get('ensaasi'), 'ensaasi', 'shaker', 'shaker'));
 
   return { targets: raw, errors };
 }

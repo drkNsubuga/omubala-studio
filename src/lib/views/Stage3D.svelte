@@ -183,10 +183,12 @@
   });
 
   const tb = (key: string, fb: string) => labelOr(tr, key, fb);
-  const selectedName = $derived.by(() => {
-    if (!arranging || !selectedId) return '';
+  const isDancer = $derived(!!selectedId && /^(male|female)-/.test(selectedId));
+  const selectedLabel = $derived.by(() => {
+    if (!selectedId) return '';
+    if (isDancer) return tb(selectedId.startsWith('male') ? 'arrange.dancerMale' : 'arrange.dancerFemale', 'Dancer');
     const k = labelKeys.get(selectedId);
-    return `${tb('arrange.selected', 'Selected instrument')}: ${k ? tr(k) : selectedId}`;
+    return k ? tr(k) : selectedId;
   });
   function syncSelected() {
     selectedId = stage?.selected() ?? null;
@@ -267,21 +269,29 @@
   <button
     type="button"
     class="arrange-ui arrange-toggle glow"
+    class:on={arranging}
     aria-pressed={arranging}
     onclick={() => (arranging = !arranging)}
-  >{tb('arrange.toggle', 'Arrange')}</button>
-
+  >{arranging ? tb('arrange.done', 'Done') : tb('arrange.toggle', 'Arrange')}</button>
   {#if arranging}
+    <p class="arrange-ui arrange-banner">{tb('arrange.banner', 'Arrange mode: drag an instrument or dancer to move it')}</p>
     <div class="arrange-ui arrange-bar">
-      <p class="arrange-help">{tb('arrange.help', 'Drag an instrument to move it.')}</p>
-      <div class="arrange-buttons">
-        <button type="button" onclick={() => stage?.rotateSelected(-15)}>{tb('arrange.rotateLeft', 'Rotate left')}</button>
-        <button type="button" onclick={() => stage?.rotateSelected(15)}>{tb('arrange.rotateRight', 'Rotate right')}</button>
-        <button type="button" onclick={() => stage?.resetLayout()}>{tb('arrange.reset', 'Reset layout')}</button>
-      </div>
+      {#if selectedId}
+        <p class="arrange-chip"><span aria-hidden="true">&#9679;</span> {selectedLabel}</p>
+        <div class="arrange-buttons">
+          {#if !isDancer}
+            <button type="button" onclick={() => stage?.rotateSelected(-15)} aria-label={tb('arrange.rotateLeft', 'Rotate left')}>&#8634; {tb('arrange.rotateLeft', 'Rotate left')}</button>
+            <button type="button" onclick={() => stage?.rotateSelected(15)} aria-label={tb('arrange.rotateRight', 'Rotate right')}>{tb('arrange.rotateRight', 'Rotate right')} &#8635;</button>
+          {/if}
+        </div>
+      {:else}
+        <p class="arrange-chip">{tb('arrange.pick', 'Tap or click an instrument or dancer')}</p>
+      {/if}
+      <p class="arrange-help">{tb('arrange.help', 'Drag to move. Right-drag, twist with two fingers, or use the buttons to rotate. Drag the background to look around. Scroll to zoom.')}</p>
+      <button type="button" class="reset" onclick={() => stage?.resetLayout()}>{tb('arrange.reset', 'Reset layout')}</button>
     </div>
   {/if}
-  <p class="sr-only" role="status" aria-live="polite">{selectedName}</p>
+  <p class="sr-only" role="status" aria-live="polite">{arranging && selectedId ? tb('arrange.selected', 'Selected') + ': ' + selectedLabel : ''}</p>
 </div>
 
 <style>
@@ -337,6 +347,35 @@
   }
   .arrange-ui button[aria-pressed='true'] {
     border-color: var(--accent-hit);
+  }
+  .arrange-toggle.on {
+    background: var(--accent-hit);
+    color: #120e22;
+    border-color: var(--accent-hit);
+  }
+  .arrange-banner {
+    position: absolute;
+    top: 0.35rem;
+    left: 0.35rem;
+    right: 6rem;
+    margin: 0;
+    padding: 0.3rem 0.6rem;
+    font-size: 0.85rem;
+    color: var(--fg);
+    background: rgba(11, 10, 20, 0.75);
+    border: 1px dashed var(--accent);
+    border-radius: 8px;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .arrange-chip {
+    margin: 0;
+    padding: 0.2rem 0.7rem;
+    font-weight: 600;
+    color: var(--fg);
+    background: rgba(11, 10, 20, 0.85);
+    border: 1px solid var(--accent-hit);
+    border-radius: 999px;
   }
   .arrange-toggle {
     position: absolute;

@@ -65,6 +65,15 @@
         { "freqHz": 523.25, "name": "TBC" },
         { "freqHz": 587.33, "name": "TBC" }
       ]
+    },
+    {
+      "instrumentId": "ensaasi", "name": "TBC", "status": "TBC",
+      "note": "freqHz is the centre of the noise band of each shaker (synthesis choice, not a tuning). TBC.",
+      "keys": [
+        { "freqHz": 2200, "name": "TBC" },
+        { "freqHz": 3000, "name": "TBC" },
+        { "freqHz": 4000, "name": "TBC" }
+      ]
     }
   ]
 }

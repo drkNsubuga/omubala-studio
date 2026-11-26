@@ -20,7 +20,7 @@ describe('aboutModel', () => {
     const m = aboutModel(about, tunings);
     expect(m.futureInstruments).toHaveLength(6);
     expect(m.futureInstruments).toEqual([...FUTURE_INSTRUMENTS]);
-    for (const n of ['endongo', 'endingidi', 'ennanga', 'sekitulege', 'ensaasi/endege', 'agwara/amakondeere'])
+    for (const n of ['endongo', 'endingidi', 'ennanga', 'sekitulege', 'endege', 'agwara/amakondeere'])
       expect(m.futureInstruments).toContain(n);
   });
 });
@@ -63,3 +63,4 @@ describe('about credits and dancers', () => {
     }
   });
 });
+

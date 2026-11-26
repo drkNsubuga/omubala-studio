@@ -19,6 +19,8 @@ export interface CameraView {
 export interface Layout {
   items: Partial<Record<PickerId, Placement>>;
   camera: CameraView;
+  /** Moved dancers by key (sex-rank). Absent when none were moved. */
+  dancers?: Record<string, { x: number; z: number }>;
 }
 export interface Pt {
   x: number;
@@ -281,6 +283,23 @@ function parseView(raw: unknown): CameraView {
 }
 
 /** Never throws. */
+const DANCER_KEY = /^(male|female)-\d{1,2}$/;
+export const DANCER_LIMIT = { minX: -4, maxX: 4, minZ: -5, maxZ: 1.5 } as const;
+function parseDancers(raw: unknown): Record<string, { x: number; z: number }> | undefined {
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const out: Record<string, { x: number; z: number }> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (!DANCER_KEY.test(k) || Object.keys(out).length >= 8) continue;
+    if (v === null || typeof v !== 'object') continue;
+    const { x, z } = v as Record<string, unknown>;
+    if (!num(x) || !num(z)) continue;
+    out[k] = {
+      x: noNegZero(Math.min(DANCER_LIMIT.maxX, Math.max(DANCER_LIMIT.minX, x))),
+      z: noNegZero(Math.min(DANCER_LIMIT.maxZ, Math.max(DANCER_LIMIT.minZ, z))),
+    };
+  }
+  return Object.keys(out).length ? out : undefined;
+}
 export function parseLayout(raw: unknown): Layout {
   try {
     if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
@@ -300,7 +319,10 @@ export function parseLayout(raw: unknown): Layout {
         items[id] = { x: noNegZero(c.x), z: noNegZero(c.z), rotY: c.rotY };
       }
     }
-    return { items, camera: parseView(obj.camera) };
+    const out: Layout = { items, camera: parseView(obj.camera) };
+    const d = parseDancers(obj.dancers);
+    if (d) out.dancers = d;
+    return out;
   } catch {
     return { items: {}, camera: { ...DEFAULT_VIEW } };
   }
@@ -313,7 +335,8 @@ export function serialiseLayout(layout: Layout): string {
     if (p) items[id] = { x: p.x, z: p.z, rotY: p.rotY };
   }
   const c = layout.camera;
-  return JSON.stringify({ items, camera: { yaw: c.yaw, pitch: c.pitch, zoom: c.zoom } });
+  const d = layout.dancers && Object.keys(layout.dancers).length ? { dancers: layout.dancers } : {};
+  return JSON.stringify({ items, camera: { yaw: c.yaw, pitch: c.pitch, zoom: c.zoom }, ...d });
 }
 
 export type ArrangeKey =
