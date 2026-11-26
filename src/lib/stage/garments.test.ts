@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { buildGarment, type Sex } from './garments';
+import { garmentSpec, radiusAt, buildGarment, type Sex } from './garments';
 
 // Bind-pose joints (male Quaternius rig, metres).
 const JOINTS: [string, string | null, [number, number, number]][] = [
@@ -46,8 +46,8 @@ const tri = (m: THREE.Mesh) => {
 
 describe('buildGarment', () => {
   it.each<[Sex, number]>([
-    ['male', 6],
-    ['female', 9],
+    ['male', 11],
+    ['female', 13],
   ])('%s: parents %i meshes to bones with about 2000 triangles at most', (sex, count) => {
     const root = rig();
     const meshes = buildGarment(sex, root, new THREE.MeshStandardMaterial(), THREE);
@@ -55,7 +55,7 @@ describe('buildGarment', () => {
     for (const m of meshes) expect(m.parent && (m.parent as THREE.Bone).isBone).toBe(true);
     const total = meshes.reduce((n, m) => n + tri(m), 0);
     expect(total).toBeGreaterThan(1000);
-    expect(total).toBeLessThanOrEqual(2600);
+    expect(total).toBeLessThanOrEqual(4200);
   });
 
   it('throws when a required bone is missing and adds no mesh', () => {
@@ -71,7 +71,54 @@ describe('buildGarment', () => {
   it('uses one material per colour from a factory', () => {
     const made: number[] = [];
     buildGarment('female', rig(), (c) => (made.push(c), new THREE.MeshStandardMaterial()), THREE);
-    expect(new Set(made).size).toBe(2);
+    expect(new Set(made).size).toBe(4); // dress, sash, trim and the white base of the strands and hair
   });
 });
 
+
+describe('waist costume (raffia skirt and goat pelt)', () => {
+  it('the fringe and pelt carry vertex colours: red and yellow strands, black and white hair, brown leather', () => {
+    const root = rig();
+    const meshes = buildGarment('female', root, new THREE.MeshStandardMaterial(), THREE);
+    const colours = (name: string) => {
+      const m = meshes.find((x) => x.name.endsWith(name))!;
+      const c = m.geometry.getAttribute('color');
+      const set = new Set<string>();
+      for (let i = 0; i < c.count; i++) set.add([c.getX(i), c.getY(i), c.getZ(i)].map((v) => v.toFixed(2)).join(','));
+      return { m, n: set.size, count: c.count };
+    };
+    const fringe = colours('fringe');
+    const pelt = colours('pelt');
+    expect(fringe.n).toBeGreaterThanOrEqual(4);
+    expect(pelt.n).toBeGreaterThanOrEqual(5);
+    expect(fringe.m.userData.swing).toBeGreaterThan(0);
+    expect(pelt.m.userData.swing).toBeGreaterThan(0);
+  });
+  it('the strands and the pelt stay outside the skirt, so they do not cut into the legs', () => {
+    for (const sex of ['male', 'female'] as const) {
+      const spec = garmentSpec(sex);
+      const skirt = spec.parts.find((p) => p.kind === 'skirt')!.profile!;
+      const meshes = buildGarment(sex, rig(), new THREE.MeshStandardMaterial(), THREE);
+      const H = 1.65; // the rig's head bone gives the height; see rig() above
+      for (const name of ['fringe', 'pelt']) {
+        const m = meshes.find((x) => x.name.endsWith(name))!;
+        const pos = m.geometry.getAttribute('position');
+        let minGap = Infinity;
+        for (let i = 0; i < pos.count; i++) {
+          const y = pos.getY(i);
+          const r = Math.hypot(pos.getX(i), pos.getZ(i));
+          minGap = Math.min(minGap, r - radiusAt(skirt, y / m.userData.H));
+        }
+        expect(minGap).toBeGreaterThan(0);
+      }
+      void H;
+    }
+  });
+  it('radiusAt interpolates and clamps', () => {
+    const prof = [{ r: 0.2, y: 0 }, { r: 0.1, y: 1 }];
+    expect(radiusAt(prof, 0.5)).toBeCloseTo(0.15);
+    expect(radiusAt(prof, -1)).toBe(0.2);
+    expect(radiusAt(prof, 2)).toBe(0.1);
+    expect(radiusAt([], 0.3)).toBe(0);
+  });
+});

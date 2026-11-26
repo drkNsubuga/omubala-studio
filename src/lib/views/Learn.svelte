@@ -28,8 +28,10 @@
     onStageFail?: (e: any) => void;
     reducedMotion?: boolean;
     tr?: (key: string) => string;
+    /** Picker id of the lesson being played, or null. App limits keyboard keys to it. */
+    onLesson?: (pickerId: PickerId | null) => void;
   }
-  let { targets, errors, presentation, onPlay, onRelease, bindPress, StageComp = null, onStageFail = () => {}, reducedMotion = false, tr = (k: string) => k }: Props = $props();
+  let { targets, errors, presentation, onPlay, onRelease, bindPress, StageComp = null, onStageFail = () => {}, reducedMotion = false, tr = (k: string) => k, onLesson = () => {} }: Props = $props();
 
   // Metronome beat and lead-in before the first event (lesson clock t = 0).
   const DEFAULT_BEAT_MS = 500;
@@ -82,6 +84,26 @@
   const entries = $derived(
     loaded.lessons.map((lesson) => ({ lesson, reason: unavailableReason(lesson) })),
   );
+
+  // ---- Choosing a lesson ----
+  const PICK_LABEL: Record<string, string> = {
+    drum: 'Drums', xylophone: 'Xylophone', flute: 'Flute', adungu: 'Adungu', akogo: 'Akogo',
+    enkwanzi: 'Enkwanzi', ensaasi: 'Ensaasi', endingidi: 'Endingidi',
+  };
+  const STARTER_MAX_NOTES = 6;
+  let filter = $state<string>('all');
+  const instrumentsWithLessons = $derived([...new Set(entries.map((e) => e.lesson.instrumentId))]);
+  const shown = $derived(
+    entries
+      .filter((e) => filter === 'all' || e.lesson.instrumentId === filter)
+      .sort(
+        (a, b) =>
+          a.lesson.instrumentId.localeCompare(b.lesson.instrumentId) ||
+          a.lesson.events.length - b.lesson.events.length,
+      ),
+  );
+  const levelOf = (l: Lesson): string => (l.events.length <= STARTER_MAX_NOTES ? 'Starter' : 'Practice');
+  const durationSec = (l: Lesson): number => Math.round((l.events[l.events.length - 1].atMs / speed + LEAD_IN_MS) / 1000);
 
   // ---- Session state ----
   let activeId = $state<string | null>(null);
@@ -145,6 +167,7 @@
   function start(lesson: Lesson): void {
     stopLoop();
     activeId = lesson.id;
+    onLesson(lesson.instrumentId === 'drum' ? 'drums' : (lesson.instrumentId as PickerId));
     playSpeed = speed;
     const slowed = { ...lesson, events: lesson.events.map((e) => ({ ...e, atMs: Math.round(e.atMs / playSpeed) })) };
     scheduler = createScheduler(slowed);
@@ -169,9 +192,13 @@
     activeId = null;
     phase = 'idle';
     summary = null;
+    onLesson(null);
   }
 
-  $effect(() => () => stopLoop());
+  $effect(() => () => {
+    stopLoop();
+    onLesson(null);
+  });
 
   function press(id: string): void {
     onPlay(id);
@@ -244,13 +271,21 @@
         <button type="button" class="btn" aria-pressed={speed === s.value} onclick={() => (speed = s.value)}>{s.label}</button>
       {/each}
     </div>
+    <div class="chips" role="group" aria-label="Choose an instrument">
+      <button type="button" class="btn chip" aria-pressed={filter === 'all'} onclick={() => (filter = 'all')}>All</button>
+      {#each instrumentsWithLessons as inst (inst)}
+        <button type="button" class="btn chip" aria-pressed={filter === inst} onclick={() => (filter = inst)}>{PICK_LABEL[inst] ?? inst}</button>
+      {/each}
+    </div>
+    <p class="dim hint">Start with a Starter lesson. Each lesson lights the next note on the instrument, and only that instrument's keys play.</p>
     <ul class="lessons">
-      {#each entries as { lesson, reason } (lesson.id)}
+      {#each shown as { lesson, reason } (lesson.id)}
         <li class="lesson-card">
           <div>
             <strong>{lesson.title ?? lesson.id}</strong>
+            <span class="level {levelOf(lesson).toLowerCase()}">{levelOf(lesson)}</span>
             {#if lesson.status === 'TBC'}<span class="tbc" title="To be confirmed by cultural review">TBC</span>{/if}
-            <div class="dim">{lesson.instrumentId} - {lesson.events.length} notes{lesson.bpm ? ", " + lesson.bpm + " BPM" : ""}</div>
+            <div class="dim">{PICK_LABEL[lesson.instrumentId] ?? lesson.instrumentId} - {lesson.events.length} notes - about {durationSec(lesson)} s at this speed</div>
             {#if lesson.note}<div class="dim">{lesson.note}</div>{/if}
             {#if reason}<div class="unavailable" role="note">Unavailable: {reason}</div>{/if}
           </div>
@@ -348,4 +383,9 @@
   .summary h3 { margin: 0 0 0.25rem; }
   .real { position: relative; min-height: 46dvh; display: flex; flex-direction: column; }
   .real > :global(*) { flex: 1 1 auto; min-height: 46dvh; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .chip[aria-pressed='true'], .speed .btn[aria-pressed='true'] { border-color: var(--accent-hit); background: rgba(255, 200, 87, 0.15); }
+  .hint { margin: 0; }
+  .level { margin-left: 0.5rem; font-size: 0.7rem; padding: 0 0.45rem; border-radius: 0.5rem; border: 1px solid var(--accent); color: var(--accent); }
+  .level.starter { border-color: #7ee0a1; color: #7ee0a1; }
 </style>

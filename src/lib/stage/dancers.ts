@@ -6,17 +6,24 @@ import type {
   AnimationAction,
   AnimationClip,
   AnimationMixer,
+  Bone,
   Group,
   IUniform,
   Material,
+  Mesh as ThreeMesh,
   MeshStandardMaterial,
+  Quaternion as ThreeQuaternion,
+  Vector3 as ThreeVector3,
   Object3D,
   Texture,
 } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { dancerFrame } from '../dancer';
 import type { Groove } from '../groove';
-import { buildGarment } from './garments';
+import { buildGarment, type GarmentPart } from './garments';
+import { stripeTexture, weaveTexture } from './textures';
+import { intensityScale, separateFrom, walkStart, walkStep, type WalkState } from './dance-walk';
+import { CLOTH_REST, DANCE_START, clothStep, dancePose, liftFlex, stepState, type ClothState, type DanceState } from './dance-motion';
 
 import type { DancerMode, DancerWho } from '../settings';
 export type { DancerMode, DancerWho };
@@ -382,8 +389,29 @@ export interface DancersHandle {
   dispose(): void;
 }
 
+/** Bones the dance overlay rotates, found by name; any missing one disables the overlay for that rig. */
+interface DanceBones {
+  pelvis: Bone;
+  spine1: Bone;
+  spine2: Bone;
+  spine3: Bone;
+  head: Bone;
+  thigh: [Bone, Bone];
+  calf: [Bone, Bone];
+  foot: [Bone, Bone];
+  upper: [Bone, Bone];
+  lower: [Bone, Bone];
+  legLen: number;
+}
+
 interface Rig {
   slot: DancerSlot;
+  model: Object3D;
+  baseY: number;
+  dance: DanceState;
+  walk: WalkState;
+  cloth: { mesh: ThreeMesh; p: ThreeVector3; q: ThreeQuaternion; swing: number; st: ClothState }[];
+  bones: DanceBones | null;
   holder: Group;
   mixer: AnimationMixer;
   actions: Map<string, AnimationAction>;
@@ -428,12 +456,19 @@ export function createDancers(
   };
 
   // One Spirit_Material per garment colour, no map; shares the uniforms and fade with the bodies.
-  const garmentMaterialFor = (color: number): Material => {
-    const key = `garment:${color}`;
+  const garmentMaterialFor = (color: number, part?: GarmentPart): Material => {
+    const fabric = part?.fabric ?? 'plain';
+    const key = `garment:${color}:${fabric}`;
     let m = materials.get(key);
     if (!m) {
-      m = makeSpiritMaterial(null, uniforms);
+      const map = fabric === 'weave' ? weaveTexture() : fabric === 'stripe' ? stripeTexture() : null;
+      m = makeSpiritMaterial({ map }, uniforms);
       m.color.setHex(color);
+      if (fabric === 'fibre' || fabric === 'fur') {
+        // Strand and hair colours live in the vertex colours, so the base colour is white.
+        m.vertexColors = true;
+        m.roughness = 1;
+      }
       m.side = rt.three.DoubleSide;
       materials.set(key, m);
     }
@@ -449,6 +484,106 @@ export function createDancers(
     rigs = [];
   };
 
+  const findBones = (model: Object3D): DanceBones | null => {
+    const by = new Map<string, Bone>();
+    model.traverse((o) => {
+      if ((o as Bone).isBone) by.set(o.name.toLowerCase().replace(/[._]/g, ''), o as Bone);
+    });
+    const get = (n: string): Bone | undefined => by.get(n);
+    const pair = (n: string): [Bone, Bone] | null => {
+      const l = get(n + 'l');
+      const r = get(n + 'r');
+      return l && r ? [l, r] : null;
+    };
+    const pelvis = get('pelvis');
+    const spine1 = get('spine01');
+    const spine2 = get('spine02');
+    const spine3 = get('spine03');
+    const head = get('head');
+    const thigh = pair('thigh');
+    const calf = pair('calf');
+    const foot = pair('foot');
+    const upper = pair('upperarm');
+    const lower = pair('lowerarm');
+    if (!pelvis || !spine1 || !spine2 || !spine3 || !head || !thigh || !calf || !foot || !upper || !lower) return null;
+    const a = new Vector3();
+    const b = new Vector3();
+    thigh[0].getWorldPosition(a);
+    foot[0].getWorldPosition(b);
+    const legLen = a.distanceTo(b);
+    if (!(legLen > 0)) return null;
+    return { pelvis, spine1, spine2, spine3, head, thigh, calf, foot, upper, lower, legLen };
+  };
+
+  // Character-space rotation applied to a bone, whatever the bone's own axes are:
+  // new local = parent^-1 * R * parent * local.
+  const qParent = new rt.three.Quaternion();
+  const qInv = new rt.three.Quaternion();
+  const qTmp = new rt.three.Quaternion();
+  const AX = new Vector3(1, 0, 0);
+  const AY = new Vector3(0, 1, 0);
+  const AZ = new Vector3(0, 0, 1);
+  const rotate = (bone: Bone, world: InstanceType<typeof rt.three.Quaternion>) => {
+    const p = bone.parent;
+    if (!p) return;
+    p.updateWorldMatrix(true, false);
+    p.getWorldQuaternion(qParent);
+    qInv.copy(qParent).invert();
+    qTmp.copy(qInv).multiply(world).multiply(qParent);
+    bone.quaternion.premultiply(qTmp);
+    bone.updateMatrix();
+  };
+  const R = (x: number, y: number, z: number) => {
+    const q = new rt.three.Quaternion();
+    const t = new rt.three.Quaternion();
+    q.setFromAxisAngle(AY, y);
+    q.multiply(t.setFromAxisAngle(AZ, z));
+    q.multiply(t.setFromAxisAngle(AX, x));
+    return q;
+  };
+
+  /** Beat-reactive overlay on top of the idle clip: hips, counter-rotating torso, low steps, arms. */
+  const applyDance = (r: Rig, g: Groove, dtMs: number) => {
+    const b = r.bones;
+    if (!b) return;
+    // A pause keeps only a small share of the intensity, so the dancer eases down and back up.
+    r.dance = stepState(r.dance, g.bpm, g.energy * intensityScale(r.walk.mode), dtMs);
+    const p = dancePose(r.dance);
+    r.model.position.y = r.baseY - p.drop * b.legLen;
+    const hips = R(0, p.hipsYaw, p.hipsTilt);
+    const hipsInv = hips.clone().invert();
+    rotate(b.pelvis, hips);
+    rotate(b.spine1, R(0, p.spineYaw, p.spineTilt));
+    rotate(b.spine2, R(0, p.chestYaw * 0.5, p.chestTilt * 0.5));
+    rotate(b.spine3, R(0, p.chestYaw * 0.5, p.chestTilt * 0.5));
+    rotate(b.head, R(0, p.headYaw, p.headTilt));
+    for (let s = 0; s < 2; s++) {
+      const base = p.thigh[s];
+      const flex = base + liftFlex(base, p.footLift[s], b.legLen);
+      // Thigh forward, calf folds back twice as far, foot stays flat. Legs counter the hip turn so the feet stay planted.
+      rotate(b.thigh[s], R(-flex, 0, 0).multiply(hipsInv));
+      rotate(b.calf[s], R(2 * flex, 0, 0));
+      rotate(b.foot[s], R(-flex, 0, 0));
+      rotate(b.upper[s], R(-p.armSwing[s], 0, 0));
+      rotate(b.lower[s], R(-p.elbow, 0, 0));
+    }
+    // Secondary cloth: lags the hips and follows through. Pivot is the pelvis bone, rotation is in character space.
+    const pelvis = b.pelvis;
+    pelvis.updateWorldMatrix(true, false);
+    pelvis.getWorldQuaternion(qParent);
+    qInv.copy(qParent).invert();
+    for (const c of r.cloth) {
+      c.st = clothStep(c.st, p, c.swing, dtMs);
+      const world = R(c.st.pitch, 0, c.st.tilt);
+      const local = qInv.clone().multiply(world).multiply(qParent);
+      c.mesh.quaternion.copy(local).multiply(c.q);
+      c.mesh.position.copy(c.p).applyQuaternion(local);
+      const f = c.st.flare;
+      c.mesh.scale.set(f, 1, f);
+    }
+    r.model.updateMatrixWorld(true);
+  };
+
   const buildRig = (slot: DancerSlot): Rig => {
     const src = slot.sex === 'male' ? assets.male : assets.female;
     const model = rt.clone(src.scene);
@@ -460,7 +595,10 @@ export function createDancers(
       mesh.receiveShadow = false;
     });
     // Dancer_Garment (Req 15.13). Throws on a missing bone so the dancer-fail path runs.
-    buildGarment(slot.sex, model, garmentMaterialFor, rt.three);
+    const garment = buildGarment(slot.sex, model, garmentMaterialFor, rt.three);
+    const cloth = garment
+      .filter((g) => typeof g.userData.swing === 'number')
+      .map((g) => ({ mesh: g, p: g.position.clone(), q: g.quaternion.clone(), swing: g.userData.swing as number, st: { ...CLOTH_REST } }));
     const holder = new Grp();
     holder.add(model);
     const box = new Box3().setFromObject(model);
@@ -477,8 +615,16 @@ export function createDancers(
     holder.userData.dancerKey = key;
     holder.position.set(slot.x, 0, slot.z);
     group.add(holder);
+    holder.updateMatrixWorld(true);
+    const bones = findBones(model);
     return {
       slot,
+      model,
+      baseY: model.position.y,
+      dance: { ...DANCE_START, cycle: slot.phase, beat: slot.phase },
+      cloth,
+      walk: walkStart(1000 + Math.round(slot.phase * 1000) + slot.rank * 17 + (slot.sex === 'male' ? 0 : 5)),
+      bones,
       holder,
       mixer: new Mixer(model),
       actions: new Map(),
@@ -512,6 +658,7 @@ export function createDancers(
     r.sinceSwitchMs = 0;
   };
 
+  const idleClip = clipTable.find((c) => c.role === 'idle')?.name ?? null;
   const roleOf = (name: string | null): ClipRole | null =>
     name === null ? null : (clipTable.find((c) => c.name === name)?.role ?? null);
 
@@ -577,7 +724,17 @@ export function createDancers(
 
       const dt = Number.isFinite(dtMs) && dtMs > 0 ? dtMs : 0;
       if (reducedMotion) {
-        for (const r of rigs) if (!r.frozen) freeze(r);
+        for (const r of rigs) {
+          if (!r.frozen) freeze(r);
+          r.model.position.y = r.baseY; // no dance overlay: stand tall on the floor
+          r.holder.position.set(r.slot.x, 0, r.slot.z);
+          r.holder.rotation.y = 0;
+          for (const c of r.cloth) {
+            c.mesh.quaternion.copy(c.q);
+            c.mesh.position.copy(c.p);
+            c.mesh.scale.set(1, 1, 1);
+          }
+        }
         return; // pose stays frozen; no further mixer updates
       }
       for (const r of rigs) {
@@ -591,14 +748,22 @@ export function createDancers(
         r.sinceRepickMs += dt;
         if (r.sinceRepickMs >= REPICK_MS) {
           r.sinceRepickMs = 0;
-          const next = pickClip(g, clipTable, r.current ?? undefined, r.slot.rank);
+          // With the dance overlay the base clip is the idle stance; pace and intensity drive the rest.
+          const next = r.bones && idleClip ? idleClip : pickClip(g, clipTable, r.current ?? undefined, r.slot.rank);
           if (next !== null && next !== r.current) {
             const idleInvolved = roleOf(next) === 'idle' || roleOf(r.current) === 'idle';
             if (r.current === null || idleInvolved || r.sinceSwitchMs >= MIN_DWELL_MS) switchTo(r, next);
           }
         }
-        r.mixer.timeScale = playbackRate(g.bpm);
+        r.mixer.timeScale = r.bones ? 1 : playbackRate(g.bpm);
         r.mixer.update(dt / 1000);
+        // Wander around the home spot, never closer than 0.6 m to another dancer, facing mostly the audience.
+        r.walk = walkStep(r.walk, dt);
+        const others = rigs.filter((o) => o !== r).map((o) => ({ x: o.holder.position.x, z: o.holder.position.z }));
+        const at = separateFrom({ x: r.slot.x + r.walk.x, z: r.slot.z + r.walk.z }, others, 0.6);
+        r.holder.position.set(at.x, 0, at.z);
+        r.holder.rotation.y = r.walk.heading;
+        applyDance(r, g, dt);
       }
     },
     isVisible() {

@@ -56,3 +56,30 @@ The tempo range (60 to 180 BPM), the bar choices (1, 2, 4), the click sound and 
 
 ## Endingidi (TBC)
 One bowed string over a tube body. Each of the six playable positions on the neck is a finger position, and the note sounds while you hold it (a sawtooth wave through a low-pass filter with light vibrato). Pitches, body size and neck length are placeholders until a player or institution confirms them. It was moved from the future list to a playable instrument.
+
+## Dancer motion (TBC)
+The dancers now move from two inputs, tempo (BPM) and intensity (0 to 1), both taken from the groove of the notes you play. The idle pose is the base, and a code overlay (`src/lib/stage/dance-motion.ts`) adds the dance on top.
+- **Pace.** The hip cycle speeds up with the tempo, from one circle per two beats to one per beat. Between 90 and 150 BPM the motion blends from a measured, circular groove toward a faster figure-eight with a small shoulder twist. The names "Baksimba-like" and "Nankasa-like" are used only as descriptions of this blend.
+- **Intensity.** Low intensity gives a small hip roll, a shallow bend and a light arm sway. High intensity gives bigger hip yaw (up to 25 degrees) and tilt (up to 15 degrees), a sharper accent on every beat, a deeper knee bend (15 to 25 degrees) and elbows closing from 90 to 75 degrees.
+- **Form.** Chest and head counter-rotate so they stay upright. Feet stay flat and rise at most 5 cm in small step slides. The hips drop by exactly the amount that keeps the feet on the floor. Tempo and intensity are smoothed, so changes never pop.
+- **Known limit.** A drop of 10 to 15 percent of leg length cannot be reached with knees bent 15 to 25 degrees and feet planted. The real drop is about 3 to 9 percent. The knee limit was kept.
+- **Not claimed.** These are practice movements from a written description. A Ugandan dancer or cultural institution must review them before they are called Baksimba or Nankasa dances. With reduced motion on, the overlay is off and the dancers stand still.
+
+## Dancers walking and pausing (TBC)
+Each dancer now cycles between dancing in place, walking a few short steps around its spot (at most 0.35 m away, at most 0.32 m/s, turning no more than 50 degrees from the audience) and a short pause of about 1 to 2 seconds. During a pause the intensity drops to about 12 percent and the dancer eases back up afterwards. Dancers keep at least 0.6 m apart. Timings and distances are practice values and are TBC. This is not a claim about how Baganda dancers move.
+
+## Dancer attire and dance, second pass (TBC)
+- **Female outfit (gomesi shape).** A structured bodice, a floor-length skirt with a light hem trim, a wide contrast sash with two tied tails hanging behind, puffed short shoulder sleeves and short sleeves. The cloth has a subtle woven texture drawn in code, tinted by the garment colour.
+- **Male outfit (tunic and wrap).** A fitted tunic with sleeves over a wrapped waist cloth (suuka or kikoyi shape) with a darker band at the waist, a dark hem trim and a knotted tail at the back. The wrap has plain stripes.
+- **Cloth motion.** Skirt, wrap, trims and tails lean against the hip tilt and yaw, kick forward a little on the beat and flare slightly as the feet slide. The lean is limited to about 7 degrees and the flare only widens the cloth, so it does not pull into the legs. The dancers stand behind the instruments, so cloth stays clear of them.
+- **Dance.** Slow tempos give the measured, circular, Baakisimba-like groove. Fast tempos give the livelier, Muwogola-like figure-eight with more shoulder sway. These two words describe the blend only. The shapes, colours, patterns and movements are TBC and have not been reviewed by a Ugandan dancer, designer or cultural institution. The patterns are generic cloth textures, with no symbols or text. Nothing here claims to be authentic.
+
+## Waist costume: raffia skirt and goat pelt (TBC)
+Both dancers now wear, over the cloth skirt or wrap, a raffia-style skirt (ekisenso) and, over the rear hips, a goat-pelt piece (eddiba). The woven waist sash (kikoyi) ties at the front, and its ends hang over the raffia.
+- **Raffia.** About 85 to 95 separate tapered strands around the waist, alternating red and yellow, darker at the root and brighter at the frayed tip. Each strand is real geometry, not an alpha texture.
+- **Pelt.** A brown leather panel over the back hips with about 150 hair tufts in black, white and grey clumps. Hair tips are slightly darker.
+- **Motion.** Both pieces swing with the hips through the same cloth follow-through as the skirt. They always sit outside the skirt surface, which a test checks, so they do not cut into the legs.
+- **Not claimed.** The colours, strand length, pelt shape and the use of the names ekisenso, eddiba and kikoyi come from the request and are TBC. They have not been checked by a Ugandan costume maker or cultural institution. This is a code-built stand-in, not a PBR-textured, scanned or fur-card model.
+
+## Ensaasi sound, second pass (TBC)
+The shaker is still synthesised noise, with no recorded audio. One hit is now a shake made of two strokes: a forward push of 38 seed strikes in the first 90 ms (dense at the start, then thinning), a 12 ms turn, and a lighter return brush of 22 strikes at 45% strength over 80 ms. Strike times and strengths are random for every hit, so no two shakes match. Each strike feeds a bright "seed on dry shell" band and a warm gourd-body band (800 to 1500 Hz, narrow), and a quiet sandy rustle runs underneath and fades about 0.12 s after the return. There is no click, woodblock, rimshot, hi-hat or metal jingle. Numbers are synthesis choices, not measurements of a real ensaasi, and the three gourd pitches remain TBC.

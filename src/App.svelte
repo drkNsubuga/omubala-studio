@@ -180,8 +180,17 @@
     return out;
   });
   let learnPress: ((id: string) => void) | null = null;
+  // In Learn mode only the lesson's instrument has keys (none while choosing a lesson).
+  let lessonPicker = $state<PickerId | null>(null);
+  const lessonKeyed = $derived(
+    lessonPicker
+      ? applyKeys(targets, assignHandKeys([targetsForPicker(targets, lessonPicker).map((t) => t.id)], 1))
+      : [],
+  );
+  const lessonKeymap = $derived(buildKeymap(lessonKeyed));
   const router = createKeyRouter({
-    resolve: (code) => (mode === 'about' || arranging ? undefined : keymap.get(code)),
+    resolve: (code) =>
+      mode === 'about' || arranging ? undefined : mode === 'learn' ? lessonKeymap.get(code) : keymap.get(code),
     down: (id) => {
       lit[id] = true;
       (mode === 'learn' && !arranging && learnPress ? learnPress : onPlay)(id);
@@ -281,7 +290,8 @@
   {:else if mode === 'learn'}
     <main>
       <Learn
-        targets={keyed}
+        targets={lessonPicker ? lessonKeyed : targets}
+        onLesson={(p) => (lessonPicker = p)}
         {errors}
         {presentation}
         {onPlay}

@@ -1,6 +1,6 @@
 import { BoxGeometry, CylinderGeometry, Group, LatheGeometry, TorusGeometry, Vector2 } from 'three';
 import type { Target } from '../../instruments';
-import { hideTexture, woodTexture } from '../textures';
+import { cowhideTexture, reptileTexture, woodTexture } from '../textures';
 import { deco, fit, mat, playable } from './common';
 
 // TODO(cultural-review): every proportion below is a TBC placeholder, not a measurement.
@@ -62,7 +62,8 @@ export function buildDrums(targets: readonly Target[]): Group {
 export function buildDrum(d: DrumDef, zones: Map<string, Target>): Group {
   const g = new Group();
   const wood = woodTexture();
-  const hide = hideTexture();
+  // Engoma heads are cowhide; the engalabi head is a reptile-type skin (colour and pattern only; TBC).
+  const hide = d.kind === 'engalabi' ? reptileTexture() : cowhideTexture();
   const shellMat = mat({ color: 0xffffff, map: wood, roughness: 0.7 });
   deco(g, new LatheGeometry(shellProfile(d), 20), shellMat);
 

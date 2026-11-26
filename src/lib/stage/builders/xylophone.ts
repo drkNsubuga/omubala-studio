@@ -1,6 +1,6 @@
-import { BoxGeometry, Group } from 'three';
+import { BoxGeometry, CylinderGeometry, Group } from 'three';
 import type { Target } from '../../instruments';
-import { woodTexture } from '../textures';
+import { bananaTexture, hardwoodTexture, woodTexture } from '../textures';
 import { deco, fit, gradeByPitch, mat, playable } from './common';
 
 // TODO(cultural-review): bar count, grading and rail layout are TBC placeholders.
@@ -14,13 +14,14 @@ export function buildXylophone(targets: readonly Target[]): Group {
   const inner = new Group();
   const bars = targets.filter((t) => t.zone === 'key');
   const n = bars.length;
-  const wood = woodTexture();
+  const wood = hardwoodTexture();
   const pitch = gradeByPitch(bars);
 
   const pitchStep = n > 0 ? TOTAL_WIDTH / n : 0;
   const barW = Math.min(0.14, pitchStep * 0.88);
   const unit = new BoxGeometry(1, 1, 1);
-  const railMat = mat({ color: 0xffffff, map: wood, roughness: 0.8 });
+  const railMat = mat({ color: 0xffffff, map: woodTexture(), roughness: 0.8 });
+  const stemMat = mat({ color: 0xffffff, map: bananaTexture(), roughness: 1 });
   const railY = 0.12;
 
   for (let i = 0; i < n; i++) {
@@ -35,10 +36,10 @@ export function buildXylophone(targets: readonly Target[]): Group {
     m.position.set(-TOTAL_WIDTH / 2 + pitchStep * (i + 0.5), railY + 0.04, 0);
   }
 
-  // Two rails along x, one near each end of the bars, plus end stands.
+  // Two banana-stem supports along x, one near each end of the bars, plus end stands.
   for (const z of [-0.28, 0.28]) {
-    const rail = deco(inner, unit, railMat);
-    rail.scale.set(TOTAL_WIDTH + 0.12, 0.05, 0.05);
+    const rail = deco(inner, new CylinderGeometry(0.04, 0.04, TOTAL_WIDTH + 0.12, 12), stemMat);
+    rail.rotation.z = Math.PI / 2;
     rail.position.set(0, railY, z);
   }
   for (const x of [-TOTAL_WIDTH / 2 - 0.05, TOTAL_WIDTH / 2 + 0.05]) {

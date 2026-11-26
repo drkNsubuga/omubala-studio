@@ -226,3 +226,6 @@ The new hook `.kiro/hooks/devpost-submission-sync.json` fired during the build.
 
 ## Bug found: silent shakers
 The ensaasi voice file was written and imported, but the engine switch had no `case 'ensaasi'`, so shakers returned no voice. The earlier tests only checked data, not sound creation. A new engine test now plays a shaker target and checks that a noise source starts.
+
+## Dancer motion overlay
+Added a pure `dance-motion.ts` (state smoothing, pose, joint limits) with Properties 77 to 79: joint limits hold, torso and head stay steady, and smoothing never jumps. The bone overlay applies rotations in character space (`parent^-1 * R * parent`), which was checked numerically with three.js. It has not been seen on a real device yet.

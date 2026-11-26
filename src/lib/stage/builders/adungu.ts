@@ -12,7 +12,7 @@ import {
 import type { Mesh } from 'three';
 import type { Target } from '../../instruments';
 import { BASE_FOOTPRINT } from '../layout';
-import { hideTexture, woodTexture } from '../textures';
+import { cowhideTexture, woodTexture } from '../textures';
 import { deco, fit, mat, playable } from './common';
 import {
   BODY_Y,
@@ -53,7 +53,7 @@ export function buildAdungu(targets: readonly Target[]): Group {
   const board = deco(
     inner,
     new CylinderGeometry(BOWL_R, BOWL_R, 0.02, 20),
-    mat({ color: 0xffffff, map: hideTexture(), roughness: 0.9 }),
+    mat({ color: 0xffffff, map: cowhideTexture(), roughness: 0.9 }),
   );
   board.scale.set(BOWL_SX, 1, BOWL_SZ);
   board.position.y = TOP + 0.01;
