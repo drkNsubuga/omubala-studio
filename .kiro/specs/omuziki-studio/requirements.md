@@ -8,6 +8,8 @@ A later iteration adds physically informed drum synthesis including a distinct e
 
 A third iteration, based on feedback from the running app (instruments rendered small in the middle of a large empty floor, and a stick-figure dancer), adds realistic rigged 3D dancers (Requirement 15), a build-time pipeline and licence record for the character assets (Requirement 16), larger instruments with a more playful interface (Requirement 17), and a hook that keeps the Devpost submission draft in step with the project (Requirement 18). The characters and clips come from the Quaternius "Universal Base Characters" and "Universal Animation Library" packs, which the project owner has chosen on the basis that they are released under CC0; the licence text shipped with the assets is the authority for that claim and is copied into the repository (Requirement 16.8). This iteration amends Requirements 1.1, 6.1, 7.7, 13.2, 13.3, 13.4, 13.9, 14.2, 14.6, and 14.9 (marked "amended" below).
 
+A fourth iteration, based on feedback from a 465 px wide portrait phone, fixes four problems: the record controls were reachable only by scrolling, instruments shrank as more were added, the adungu strings looked like sticks, and instruments could not be moved or turned. It adds a one-screen mobile layout with a compact instrument strip (Requirement 19), instrument sizes that adapt to the screen aspect ratio instead of shrinking (Requirement 20), realistic adungu strings and neck (Requirement 21), and an Arrange mode in which the user moves, rotates, and views the instruments from other angles, with the result saved on the device (Requirement 22). This iteration amends Requirements 1.2, 7.3, 11.4, 12.3, 12.6, 14.4, 14.5, 14.9, 17.1, 17.2, 17.3, and 17.6 (marked "amended" below).
+
 ## Glossary
 
 - **Studio**: The Omuziki Studio web application.
@@ -61,6 +63,17 @@ A third iteration, based on feedback from the running app (instruments rendered 
 - **Settings_Drawer**: The single panel that holds dancer, singer, motion, language, and battery-saver settings.
 - **Instrument_Card**: A button in the Instrument_Picker showing an icon or mini silhouette, the instrument name, and its English subtitle.
 - **Frame_Cap**: The maximum render rate of the Stage while the render loop runs: 60 fps by default, and 30 fps in battery-saver mode, when the device is measured slow, or while the Groove_Analyzer energy is below 0.08.
+- **Compact_Layout**: The phone layout used in Play mode while the viewport is narrower than 700 CSS px.
+- **Instrument_Chip**: The compact form of an Instrument_Card used in Compact_Layout: an icon and a short name with the TBC mark, in a horizontally scrollable strip.
+- **Aspect_Ratio**: The Stage canvas width divided by its height. Portrait means an Aspect_Ratio below 1, landscape means 1 or above.
+- **Default_Slots**: The instrument positions that `layoutSlots(count, aspect)` returns for an Active_Set size and an Aspect_Ratio: one column front to back in portrait, one row in landscape.
+- **Size_Floor**: The smallest fraction of its alone-width that an instrument's projected width may have when 2 or 3 instruments are active, set per orientation and count in Requirement 20.2.
+- **Tuning_Peg**: A small peg on the adungu neck where one string starts.
+- **String_Holder**: The bar on the adungu soundboard where each string ends.
+- **Arrange_Mode**: The Stage state in which taps move instruments and the camera instead of playing Targets (Requirement 22).
+- **Arrange_Area**: The fixed rectangle on the floor inside which an instrument's footprint must stay while the user arranges instruments.
+- **Selected_Instrument**: The instrument that the rotate buttons, rotate keys, and move keys act on in Arrange_Mode.
+- **Layout_Record**: The persisted arrangement: per picker id a position (x, z) and a rotation about the vertical axis, plus the camera yaw, pitch, and zoom, stored in the Settings_Store.
 
 ## Requirements
 
@@ -71,7 +84,7 @@ A third iteration, based on feedback from the running app (instruments rendered 
 #### Acceptance Criteria
 
 1. WHEN the Studio loads, THE Studio SHALL display the 2D shell within 2 seconds on the Reference_Device and lazy-load the 3D Stage afterwards, and THE Studio SHALL load the Dancer_Assets only as specified in Requirement 16.9 (amended).
-2. WHEN a user taps a Target, THE Stage SHALL animate the Target and THE Sound_Engine SHALL play the matching sound.
+2. WHEN a user taps a Target and Arrange_Mode is off, THE Stage SHALL animate the Target and THE Sound_Engine SHALL play the matching sound (amended: while Arrange_Mode is on, Requirement 22.2 applies).
 3. WHEN a user touches multiple Targets simultaneously, THE Sound_Engine SHALL play the sound of each touched Target.
 4. WHEN a user selects another instrument, THE Stage SHALL display it within 300 ms without reloading the page.
 5. IF WebGL is unavailable, THEN THE Studio SHALL display the Fallback_View with the same Targets and sounds.
@@ -153,7 +166,7 @@ A third iteration, based on feedback from the running app (instruments rendered 
 
 1. THE Studio SHALL provide English and Luganda interface labels from a dictionary file, with Luganda strings marked TBC.
 2. THE Studio SHALL provide an accessible label for every Target.
-3. THE Studio SHALL allow every Target to be played with keyboard input in both the Fallback_View and the Stage, using the Hand_Zone mapping in Requirement 11.
+3. THE Studio SHALL allow every Target to be played with keyboard input in both the Fallback_View and the Stage, using the Hand_Zone mapping in Requirement 11, except while Arrange_Mode is on (amended; Requirement 22.2).
 4. WHERE the user has set `prefers-reduced-motion`, THE Studio SHALL disable non-essential animation.
 5. THE Studio SHALL use a dark Kiroween-themed palette with glowing Target feedback.
 6. WHEN the Studio loads, THE Studio SHALL detect the `prefers-reduced-motion` setting, and WHEN that setting changes while the Studio is open, THE Studio SHALL apply the change without a page reload.
@@ -208,7 +221,7 @@ A third iteration, based on feedback from the running app (instruments rendered 
 1. THE Studio SHALL assign each Target of an instrument to one key in either the left Hand_Zone or the right Hand_Zone.
 2. THE Studio SHALL assign each key to at most one Target within the Active_Set.
 3. THE Studio SHALL display the Key_Label on each Target in both the Stage and the Fallback_View.
-4. WHEN a user presses an assigned key, THE Studio SHALL play the matching Target exactly as a tap on that Target does.
+4. WHEN a user presses an assigned key while Arrange_Mode is off, THE Studio SHALL play the matching Target exactly as a tap on that Target does (amended; Requirement 22.2 suspends play keys while Arrange_Mode is on).
 5. WHILE a sustained Target (flute hole or enkwanzi pipe) is mapped to a held key, THE Sound_Engine SHALL sustain that note until the key is released.
 6. WHEN keys in the left Hand_Zone and the right Hand_Zone are pressed together, THE Sound_Engine SHALL play both Targets.
 7. WHERE an instrument has more Targets than keys available in its Hand_Zones, THE Studio SHALL leave the surplus Targets without a key and display no Key_Label on them.
@@ -221,10 +234,10 @@ A third iteration, based on feedback from the running app (instruments rendered 
 
 1. THE Instrument_Picker SHALL allow the user to select between 1 and 3 instruments for the Active_Set.
 2. IF the user attempts to select a fourth instrument, THEN THE Instrument_Picker SHALL keep the Active_Set unchanged and display a message stating the limit of 3.
-3. WHEN the Active_Set changes, THE Studio SHALL display all instruments in the Active_Set and complete the change within 300 ms.
+3. WHEN the Active_Set changes, THE Studio SHALL display all instruments in the Active_Set, placed by the Layout_Record where it holds a position for that instrument and by the Default_Slots of Requirement 20 otherwise, without footprint overlap, and complete the change within 300 ms (amended: the earlier fixed side-by-side placement is replaced by Requirement 20).
 4. WHEN the Active_Set has more than one instrument, THE Studio SHALL divide the keyboard into one non-overlapping Keyboard_Zone per instrument, each split into left and right Hand_Zones.
 5. WHILE the Active_Set contains several instruments, THE Sound_Engine SHALL apply the maximum voice count in `steering/tech.md` across all of them together.
-6. WHILE the Active_Set contains several instruments, THE Studio SHALL keep every Target of every instrument playable by touch.
+6. WHILE the Active_Set contains several instruments and Arrange_Mode is off, THE Studio SHALL keep every Target of every instrument playable by touch (amended).
 7. THE Studio SHALL exclude Ensemble mode (two devices) from this requirement and from the core scope.
 
 ### Requirement 13: Groove spirits
@@ -254,12 +267,12 @@ A third iteration, based on feedback from the running app (instruments rendered 
 1. THE Stage SHALL render the Active_Set with three.js, replacing the CSS 3D Stage.
 2. THE Stage SHALL build each of the six Core_Instruments as a Procedural_Model from lathe, extrude, or primitive geometry, with generated wood and hide textures, and load no instrument model or texture files; the Dancer_Assets are the only model files the Stage loads (amended).
 3. THE Stage SHALL light the scene with directional and ambient lighting and soft shadows.
-4. WHEN a user touches the Stage, THE Stage SHALL cast a Hit_Ray, and IF the Hit_Ray meets a Target mesh, THEN THE Sound_Engine SHALL play that Target.
-5. WHEN a user touches several Target meshes simultaneously, THE Stage SHALL play every touched Target.
+4. WHEN a user touches the Stage while Arrange_Mode is off, THE Stage SHALL cast a Hit_Ray, and IF the Hit_Ray meets a Target mesh, THEN THE Sound_Engine SHALL play that Target (amended: while Arrange_Mode is on, touches move, turn, or orbit as in Requirement 22 and play nothing).
+5. WHEN a user touches several Target meshes simultaneously while Arrange_Mode is off, THE Stage SHALL play every touched Target (amended).
 6. THE 3D Stage lazy chunk, including the glTF loading and dancer code, SHALL remain within the Budget in `steering/tech.md`, and THE Dancer_Assets SHALL remain within the Dancer_Assets row of that Budget (amended).
 7. WHERE the device is classified in the lowest quality tier, or IF WebGL is unavailable, THEN THE Studio SHALL display the Fallback_View with the same Targets and sounds.
 8. THE Stage SHALL present each instrument with the recognisable form of its type, and THE docs SHALL state that proportions are TBC pending cultural review.
-9. THE Stage SHALL keep Target animation, Key_Label display, and the Dancer_Characters visible together, with every Dancer_Character standing behind the instruments and not overlapping any Target (amended).
+9. THE Stage SHALL keep Target animation, Key_Label display, and the Dancer_Characters visible together, with every Dancer_Character standing behind the arranged bounding box of the instruments, as placed by the Layout_Record or the Default_Slots, and not overlapping any Target; WHEN an arranged placement is committed, THE Stage SHALL place the Dancer_Characters again behind the new box (amended).
 
 ### Requirement 15: Realistic dancers
 
@@ -312,12 +325,12 @@ A third iteration, based on feedback from the running app (instruments rendered 
 
 #### Acceptance Criteria
 
-1. THE Stage SHALL compute the Camera_Frame from the bounding box of the instruments, so that the whole box lies inside the view and its outermost projected point on the limiting axis (the width, or the height when height is the limiting dimension) lies at least 80% of the way from the canvas centre to the canvas edge, for each Active_Set size of 1, 2, and 3.
-2. WHEN the canvas size, the device orientation, or the Active_Set changes, THE Stage SHALL recompute the Camera_Frame.
-3. THE Stage SHALL stand the instruments on a low Stage_Platform whose margin around the instruments' bounding box is at most 0.3 scene units, extended backwards only as far as the standing area of the Dancer_Characters while they are shown, with no other floor.
+1. THE Stage SHALL compute the Camera_Frame from the bounding box of the instruments as arranged (by the Default_Slots or the Layout_Record), so that, in the default camera view (yaw 0, default pitch, zoom 1), the whole box lies inside the view and its outermost projected point on the limiting axis (the width, or the height when height is the limiting dimension) lies at least 80% of the way from the canvas centre to the canvas edge, for each Active_Set size of 1, 2, and 3 (amended). The user-set camera of Requirement 22.5 is applied on top of this frame and is not bound by this criterion.
+2. WHEN the canvas size, the device orientation, the Active_Set, or a committed instrument placement changes, THE Stage SHALL recompute the Camera_Frame (amended). A pointer drag in progress does not recompute it.
+3. THE Stage SHALL stand the instruments on a low Stage_Platform whose margin around the instruments' bounding box is at most 0.3 scene units, extended backwards only as far as the standing area of the Dancer_Characters while they are shown, with no other floor; the platform follows the arranged box and the instruments stay inside the Arrange_Area (amended).
 4. THE Studio SHALL give every interface control (Instrument_Card, mode button, Settings_Drawer control, record control) a touch area of at least 44 by 44 CSS px.
 5. THE Stage SHALL give every Target a hit area at least 44 px tall, and at least 44 px wide up to the spacing of its neighbouring Targets, so that hit areas never overlap.
-6. THE Instrument_Picker SHALL show each instrument as an Instrument_Card of at least 72 by 72 CSS px with an icon or mini silhouette, the instrument name, and its English subtitle, each name marked TBC as in Requirement 2.12.
+6. WHERE the viewport is 700 CSS px wide or wider, THE Instrument_Picker SHALL show each instrument as an Instrument_Card of at least 72 by 72 CSS px with an icon or mini silhouette, the instrument name, and its English subtitle, each name marked TBC as in Requirement 2.12; below 700 px the Instrument_Chip of Requirement 19.3 replaces the card (amended).
 7. THE Studio SHALL provide one Settings_Drawer, opened by one button, that holds the dancer mode, the dancer choice, the Background_Singers toggle, a motion setting (system default or reduce), the language choice, and a battery-saver toggle, and THE Studio SHALL show no loose settings buttons outside the Settings_Drawer.
 8. WHILE reduced motion is in effect, THE Studio SHALL show no Hit_Spark, no Beat_Light pulse, no Instrument_Card or Settings_Drawer animation, and no dancer animation.
 9. WHEN a Target is hit, THE Stage SHALL emit Hit_Sparks at that Target, limited to 48 live particles in total, each ending within 600 ms.
@@ -339,6 +352,74 @@ A third iteration, based on feedback from the running app (instruments rendered 
 6. IF the Devpost MCP call fails, THEN THE hook SHALL leave `docs/devpost-submission.md` unchanged and report the failure.
 7. IF a change consists only of tests, formatting, or comments, THEN THE hook SHALL leave `docs/devpost-submission.md` unchanged.
 8. WHEN the hook writes `docs/devpost-submission.md`, THE hook SHALL not retrigger itself.
+
+### Requirement 19: Mobile layout
+
+**User Story:** As a phone player, I want the whole Play screen to fit my display, so that I reach the instruments and the record controls without scrolling.
+
+#### Acceptance Criteria
+
+1. WHILE the Studio is in Play mode and the viewport is narrower than 700 CSS px and at least 480 CSS px tall, THE Studio SHALL size the app to the viewport height (100dvh) so that the page does not scroll vertically or horizontally.
+2. WHILE the Compact_Layout is active, THE Studio SHALL stack the header row, the Instrument_Picker strip, the Stage, and the record bar in one column, and THE Stage SHALL take all height that remains after the other three.
+3. WHILE the Compact_Layout is active, THE Instrument_Picker SHALL show the instruments as Instrument_Chips in one horizontally scrollable row, each chip holding an icon and a short name with the TBC mark, at least 44 by 44 CSS px, keeping `aria-pressed`, the disabled state, and the Active_Set limit of Requirement 12.2; only the strip scrolls, and the page does not.
+4. WHILE the Compact_Layout is active, THE Studio SHALL place the Play, Learn, and About buttons and the settings button in one header row that does not wrap at viewport widths from 320 CSS px.
+5. WHILE the Compact_Layout is active in Play mode and the Sound_Engine exists, THE Studio SHALL keep the record bar visible at the bottom of the viewport, padded by the bottom safe-area inset, with its four buttons (record, play, share, download) in one row at viewport widths from 320 CSS px.
+6. WHILE the Compact_Layout is active, THE Instrument_Picker SHALL show its limit message, a disabled instrument's reason, and the drum parameter note in one status line below the strip that takes no height while empty.
+7. WHERE the viewport is 700 CSS px wide or wider, THE Studio SHALL keep the Instrument_Card grid of Requirement 17.6.
+8. WHEN the viewport width crosses 700 CSS px through a resize or a rotation, THE Studio SHALL switch between the Compact_Layout and the wide layout without a page reload, and THE Stage SHALL recompute the Camera_Frame as in Requirement 17.2.
+9. WHILE the Studio is in Learn mode or About mode, THE Studio SHALL allow the page to scroll.
+
+### Requirement 20: Instrument size that does not shrink
+
+**User Story:** As a phone player, I want each instrument to stay large when I add more, so that I can still play them with my fingers.
+
+#### Acceptance Criteria
+
+1. THE Studio SHALL provide a pure function `layoutSlots(count, aspect)` that returns the Default_Slots for 1 to 3 instruments and an Aspect_Ratio, placing the instruments in one column of rows from front to back with a slight offset in x between rows when the Aspect_Ratio is below 1, and in one row when the Aspect_Ratio is 1 or above.
+2. THE Stage SHALL give each active instrument a projected width of at least the Size_Floor times its projected width when shown alone, where the Size_Floor is 1 for one instrument; 0.6 for two and 0.5 for three instruments in portrait; and 0.45 for two and 0.27 for three instruments in landscape. The tolerance and the measurement model are documented in the design; the property test uses `fitCameraToBox` projections, the default camera, instrument boxes of footprint width BASE_FOOTPRINT, and Aspect_Ratios from 0.4 to 2.4.
+3. THE Stage SHALL keep the Default_Slots of the instruments free of footprint overlap for every Active_Set size and every Aspect_Ratio.
+4. WHEN the Aspect_Ratio crosses 1 through a resize or a rotation, THE Stage SHALL recompute the Default_Slots and the Camera_Frame, and SHALL leave each instrument that has a position in the Layout_Record where the Layout_Record puts it.
+5. THE Stage SHALL fit the Camera_Frame to the bounding box of the arranged instruments as specified in Requirement 17.1 (amended).
+
+### Requirement 21: Realistic adungu strings
+
+**User Story:** As a player, I want the adungu to look like a harp with real strings, so that I recognise the instrument and can see a string move when I pluck it.
+
+#### Acceptance Criteria
+
+1. THE Stage SHALL draw each adungu string as a thin round line with a radius from 0.004 to 0.006 scene units after the instrument is scaled into its footprint, in a light gut or nylon colour with a slight sheen, using a tube or thin cylinder geometry and not a box.
+2. THE Stage SHALL run each adungu string from a Tuning_Peg on the neck to a String_Holder on the soundboard, so that the two ends of the string coincide with that peg and that holder.
+3. THE Stage SHALL draw the adungu neck as one smooth curved tube with no visible segment joints.
+4. THE Stage SHALL build exactly one string mesh per adungu string Target, each carrying the Target id, in the order of the Tuning_Data (Requirement 2.8).
+5. WHEN an adungu string Target is hit and reduced motion is not in effect, THE Stage SHALL make that string vibrate sideways, largest at its middle and zero at both ends, and return it to rest within 400 ms.
+6. WHILE reduced motion is in effect, THE Stage SHALL show no string vibration, and the hit feedback SHALL be the colour change of Requirement 7.7.
+7. THE Stage SHALL give each adungu string a hit area of the size set in Requirement 17.5, so that the thin strings stay easy to tap.
+8. THE adungu string and neck shapes, and the number and spacing of pegs and strings, SHALL carry a `TODO(cultural-review)` marker in code and SHALL be listed as TBC in `docs/instrument-notes.md`.
+
+### Requirement 22: Arrange mode
+
+**User Story:** As a player, I want to move, turn, and view the instruments from different angles, so that I can set the Stage up the way I like and keep it that way.
+
+#### Acceptance Criteria
+
+1. WHERE the 3D Stage is displayed, THE Stage SHALL provide an Arrange toggle of at least 44 by 44 CSS px with an accessible label and `aria-pressed`, off at each page load; THE Fallback_View SHALL show no Arrange toggle.
+2. WHILE Arrange_Mode is on, THE Studio SHALL play no Target from a touch, a pointer, or a play key, and WHEN Arrange_Mode turns on, THE Studio SHALL release every Target that is held.
+3. WHEN Arrange_Mode turns off, THE Studio SHALL resume play by touch and by keyboard.
+4. WHILE Arrange_Mode is on, WHEN a user drags an instrument with one pointer, THE Stage SHALL move that instrument on the floor with the pointer, SHALL keep its footprint inside the Arrange_Area, and SHALL keep it apart from every other instrument by at least the minimum separation, and the dragged instrument SHALL become the Selected_Instrument.
+5. WHILE Arrange_Mode is on, WHEN a user drags on empty space with one pointer, THE Stage SHALL orbit the camera within a yaw of -60 to +60 degrees and a pitch of 12 to 60 degrees, and WHEN a user pinches or uses the mouse wheel, THE Stage SHALL zoom within the zoom range 0.6 to 1.6 times the Camera_Frame distance.
+6. WHILE Arrange_Mode is on, WHEN a user twists two pointers, THE Stage SHALL rotate the Selected_Instrument about the vertical axis by the twist angle and, WHEN the two pointers lift, SHALL snap the rotation to the nearest multiple of 15 degrees.
+7. WHILE Arrange_Mode is on, THE Stage SHALL show two on-screen rotate buttons of at least 44 by 44 CSS px with accessible labels, each turning the Selected_Instrument by 15 degrees in one direction.
+8. WHILE Arrange_Mode is on, THE Stage SHALL show a Reset layout button of at least 44 by 44 CSS px with an accessible label, and WHEN it is pressed, THE Stage SHALL restore the Default_Slots, rotation 0 for every instrument, and the default camera, and SHALL clear the Layout_Record.
+9. WHILE Arrange_Mode is on and focus is inside the Stage region, WHEN the user presses an arrow key, THE Stage SHALL move the Selected_Instrument by 0.1 scene units in that direction, WHEN the user presses `[` or `]`, THE Stage SHALL rotate it by 15 degrees to the left or right, WHEN the user presses Tab or Shift+Tab, THE Stage SHALL select the next or previous instrument and, after the last or before the first, SHALL leave the region without trapping focus, and WHEN the user presses Escape, THE Studio SHALL turn Arrange_Mode off.
+10. WHILE Arrange_Mode is on, THE Stage SHALL mark the Selected_Instrument visually with a ring on the floor and SHALL announce its name in a polite live region.
+11. WHEN an instrument move, rotation, or reset is committed (pointer released, button pressed, key pressed), THE Stage SHALL report the new Layout_Record, and THE Studio SHALL save it to the Settings_Store and the Stage SHALL recompute the Camera_Frame; WHEN a camera orbit or zoom ends, THE Studio SHALL save the camera values without recomputing the Camera_Frame.
+12. IF a requested move cannot satisfy both the Arrange_Area and the minimum separation, THEN THE Stage SHALL keep the previous placement of the instruments.
+13. THE Settings_Store SHALL hold the Layout_Record with, per picker id, a position (x, z) and a rotation about the vertical axis, plus the camera yaw, pitch, and zoom, and no personal data.
+14. IF the stored Layout_Record is missing, unreadable, or holds a value outside the allowed range, THEN THE Studio SHALL use the default for each affected field, SHALL keep every valid field, and SHALL clamp a stored position into the Arrange_Area.
+15. WHEN the Studio loads, THE Stage SHALL place each active instrument that has an entry in the Layout_Record at that position and rotation, and SHALL place each other active instrument at its Default_Slot.
+16. WHILE reduced motion is in effect, THE Stage SHALL apply arranged moves, rotations, orbits, and resets without animated transitions.
+17. WHEN the Active_Set changes while Arrange_Mode is on, THE Stage SHALL keep Arrange_Mode on and select the first active instrument; WHEN the Studio leaves Play mode, THE Studio SHALL turn Arrange_Mode off.
+18. THE Stage SHALL keep the Dancer_Characters behind the arranged instruments as specified in Requirement 14.9 (amended).
 
 ## Stretch (out of core scope)
 

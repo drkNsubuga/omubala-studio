@@ -96,20 +96,24 @@
   {#if url}
     <audio bind:this={audioEl} src={url} preload="auto"></audio>
   {/if}
-  <span class="status" role="status" aria-live="polite">{status}</span>
+  <span class="status" role="status" aria-live="polite" title={status}>{status}</span>
 </div>
 
 <style>
   .record-bar {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
+    flex-wrap: nowrap;
+    gap: 0.35rem;
     align-items: center;
+    min-width: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
   button {
+    flex: 1 1 auto;
     min-width: 44px;
     min-height: 44px;
-    padding: 0 1rem;
+    padding: 0 0.6rem;
+    white-space: nowrap;
     border-radius: 8px;
     border: 1px solid #6b5bd2;
     background: #1b1530;
@@ -127,6 +131,14 @@
     background: #7a1f3d;
   }
   .status {
+    flex: 0 1 auto;
+    min-width: 0;
     font-size: 0.875rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .status:empty {
+    display: none;
   }
 </style>

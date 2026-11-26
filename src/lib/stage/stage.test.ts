@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { DirectionalLight, Group, HemisphereLight, PCFSoftShadowMap } from 'three';
-import type { Mesh } from 'three';
+import type { CylinderGeometry, Mesh } from 'three';
 import { loadTargets, tunings } from '../instruments';
 import type { Target } from '../instruments';
 import type { PickerId } from '../picker';
@@ -54,6 +54,29 @@ describe('stage builders (Requirement 14.2)', () => {
       for (const t of ts) expect(ids.has(t.id)).toBe(true);
     });
   }
+
+  it('adungu: one playable string per Target, tube neck, no box strings, thin after fit (Requirement 21)', () => {
+    const ts = targetsFor('adungu');
+    const g = buildInstrument('adungu', ts)!;
+    const inner = g.children[0];
+    const stringMeshes: Mesh[] = [];
+    let tubes = 0;
+    g.traverse((o) => {
+      const m = o as Mesh;
+      if (!m.isMesh) return;
+      if (m.geometry.type === 'TubeGeometry') tubes++;
+      if (typeof m.userData.targetId === 'string') stringMeshes.push(m);
+    });
+    expect(tubes).toBe(1);
+    expect(stringMeshes.map((m) => m.userData.targetId)).toEqual(ts.map((t) => t.id));
+    for (const m of stringMeshes) {
+      expect(m.geometry.type).not.toBe('BoxGeometry');
+      expect(typeof m.userData.vibrate).toBe('function');
+      const r = (m.geometry as CylinderGeometry).parameters.radiusTop * inner.scale.x;
+      expect(r).toBeGreaterThanOrEqual(0.004 - 1e-9);
+      expect(r).toBeLessThanOrEqual(0.006 + 1e-9);
+    }
+  });
 
   it('unknown picker id builds nothing', () => {
     expect(buildInstrument('nope', [])).toBeNull();

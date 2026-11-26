@@ -44,6 +44,13 @@
     "settings.motion.reduce": "Reduce",
     "settings.language": "Language",
     "settings.saver": "Battery saver",
+    "arrange.toggle": "Arrange",
+    "arrange.reset": "Reset layout",
+    "arrange.rotateLeft": "Rotate left",
+    "arrange.rotateRight": "Rotate right",
+    "arrange.selected": "Selected instrument",
+    "arrange.help": "Drag an instrument to move it. Twist with two fingers or use the rotate buttons to turn it. Drag empty space to look around.",
+    "picker.strip": "Choose instruments",
     "dancer.fallback": "Dancers could not load, showing the glow dancer instead"
   },
   "lg": {

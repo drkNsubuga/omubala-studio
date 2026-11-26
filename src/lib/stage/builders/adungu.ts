@@ -1,41 +1,46 @@
-import { BoxGeometry, CylinderGeometry, Group, LatheGeometry, Vector2 } from 'three';
+import {
+  Box3,
+  BoxGeometry,
+  CylinderGeometry,
+  Group,
+  LatheGeometry,
+  QuadraticBezierCurve3,
+  TubeGeometry,
+  Vector2,
+  Vector3,
+} from 'three';
+import type { Mesh } from 'three';
 import type { Target } from '../../instruments';
-import { hideTexture, stringTexture, woodTexture } from '../textures';
+import { BASE_FOOTPRINT } from '../layout';
+import { hideTexture, woodTexture } from '../textures';
 import { deco, fit, mat, playable } from './common';
+import {
+  BODY_Y,
+  BOWL_H,
+  BOWL_R,
+  BOWL_SX,
+  NECK_P0,
+  NECK_P1,
+  NECK_P2,
+  SOUNDBOARD_Y,
+  STRING_COLOR,
+  STRING_ROUGHNESS,
+  TOP,
+  neckAt,
+  stringOffset,
+  stringSpec,
+} from './adungu-spec';
 
-// TODO(cultural-review): bowl shape, neck arch, string count and spacing are TBC placeholders.
-const BODY_Y = 0.12; // bowl rests on a short base
-const BOWL_H = 0.3;
-const BOWL_R = 0.35;
-const BOWL_SX = 1.7; // stretch the round bowl into a boat shape along x
+// TODO(cultural-review): bowl shape, neck arch, peg and string count/spacing, and string colour are TBC placeholders.
 const BOWL_SZ = 0.8;
-const TOP = BODY_Y + BOWL_H; // soundboard height
-const NECK_SEGMENTS = 8;
 
-type P = { x: number; y: number };
-
-// Quadratic Bezier for the arched neck: rises from the right end, curves over to the left.
-const P0: P = { x: 0.5, y: TOP };
-const P1: P = { x: 0.9, y: TOP + 1.0 };
-const P2: P = { x: -0.15, y: TOP + 0.9 };
-
-function neckAt(t: number): P {
-  const u = 1 - t;
-  return {
-    x: u * u * P0.x + 2 * u * t * P1.x + t * t * P2.x,
-    y: u * u * P0.y + 2 * u * t * P1.y + t * t * P2.y,
-  };
-}
-
-/** Boat-shaped bowl resonator, hide soundboard, arched neck, and strings from neck to soundboard. */
+/** Boat-shaped bowl, hide soundboard, one smooth tube neck, pegs, a string holder, and thin strings. */
 export function buildAdungu(targets: readonly Target[]): Group {
   const inner = new Group();
   const strings = targets.filter((t) => t.zone === 'string');
   const n = strings.length;
-  const wood = woodTexture();
-  const woodMat = mat({ color: 0xffffff, map: wood, roughness: 0.7 });
+  const woodMat = mat({ color: 0xffffff, map: woodTexture(), roughness: 0.7 });
 
-  // Bowl: lathe profile curving out to the rim, then stretched into a boat.
   const profile: Vector2[] = [];
   for (let i = 0; i <= 8; i++) {
     const u = i / 8;
@@ -56,33 +61,66 @@ export function buildAdungu(targets: readonly Target[]): Group {
   const base = deco(inner, new BoxGeometry(0.5, BODY_Y, 0.3), woodMat);
   base.position.y = BODY_Y / 2;
 
-  // Arched neck from short box segments along the curve.
-  const seg = new BoxGeometry(1, 0.06, 0.06);
-  for (let i = 0; i < NECK_SEGMENTS; i++) {
-    const a = neckAt(i / NECK_SEGMENTS);
-    const b = neckAt((i + 1) / NECK_SEGMENTS);
-    const m = deco(inner, seg, woodMat);
-    m.scale.x = Math.hypot(b.x - a.x, b.y - a.y) * 1.04;
-    m.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, 0);
-    m.rotation.z = Math.atan2(b.y - a.y, b.x - a.x);
-  }
+  // One smooth curved tube for the neck.
+  const curve = new QuadraticBezierCurve3(
+    new Vector3(NECK_P0.x, NECK_P0.y, 0),
+    new Vector3(NECK_P1.x, NECK_P1.y, 0),
+    new Vector3(NECK_P2.x, NECK_P2.y, 0),
+  );
+  deco(inner, new TubeGeometry(curve, 32, 0.03, 8, false), woodMat);
 
-  // Strings: longest (lowest pitch) at the far end, fanning toward the body.
-  const stringGeo = new BoxGeometry(1, 0.035, 0.035);
-  const sTex = stringTexture();
+  // Tuning pegs (decorative) and the string holder bar (decorative).
+  const pegGeo = new CylinderGeometry(0.018, 0.018, 0.1, 8);
+  pegGeo.rotateX(Math.PI / 2); // axis along z
+  const pegMat = mat({ color: 0x3a2a1c, roughness: 0.6 });
+  const specsAt1 = Array.from({ length: n }, (_, i) => stringSpec(i, n, 1));
+  for (const sp of specsAt1) {
+    const p = deco(inner, pegGeo, pegMat);
+    p.position.set(sp.peg.x, sp.peg.y, 0);
+  }
+  const hx = specsAt1.map((s) => s.holder.x);
+  const lo = n > 0 ? Math.min(...hx) : -0.45;
+  const hi = n > 0 ? Math.max(...hx) : 0.35;
+  const holder = deco(inner, new BoxGeometry(hi - lo + 0.1, 0.03, 0.06), pegMat);
+  holder.position.set((lo + hi) / 2, SOUNDBOARD_Y + 0.015, 0);
+
+  // Inner scale s from the non-string parts; strings lie inside this box, so fit() applies the same s.
+  inner.updateMatrixWorld(true);
+  const box = new Box3().setFromObject(inner);
+  const width = box.isEmpty() ? 0 : box.max.x - box.min.x;
+  const s = width > 1e-6 ? BASE_FOOTPRINT / width : 1;
+
   for (let i = 0; i < n; i++) {
-    const f = n > 1 ? i / (n - 1) : 0.5;
-    const a = neckAt(0.95 - 0.55 * f);
-    const b: P = { x: -0.45 + 0.8 * f, y: TOP + 0.02 };
+    const sp = stringSpec(i, n, s);
+    const geo = new CylinderGeometry(sp.radius, sp.radius, 1, 6, 12, true);
     const m = playable(
       inner,
-      stringGeo,
-      mat({ color: 0xffffff, map: sTex, roughness: 0.6, glow: true }),
+      geo,
+      mat({ color: STRING_COLOR, roughness: STRING_ROUGHNESS, glow: true }),
       strings[i],
     );
-    m.scale.x = Math.hypot(b.x - a.x, b.y - a.y);
-    m.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, 0);
-    m.rotation.z = Math.atan2(b.y - a.y, b.x - a.x);
+    const dx = sp.holder.x - sp.peg.x;
+    const dy = sp.holder.y - sp.peg.y;
+    m.scale.y = sp.length;
+    m.position.set((sp.peg.x + sp.holder.x) / 2, (sp.peg.y + sp.holder.y) / 2, 0);
+    m.rotation.z = Math.atan2(dy, dx) - Math.PI / 2; // local +y runs peg -> holder
+    attachVibrate(m, s);
   }
   return fit(inner, 1.6);
 }
+
+function attachVibrate(m: Mesh, innerScale: number): void {
+  const pos = m.geometry.getAttribute('position');
+  const rest = Float32Array.from(pos.array as ArrayLike<number>);
+  const vibrate = (ageMs: number, reduced: boolean): void => {
+    for (let k = 0; k < pos.count; k++) {
+      const u = rest[k * 3 + 1] + 0.5; // unit-height cylinder: y in -0.5..0.5
+      // Local x is perpendicular to the string in the instrument plane; offsets are final scene units.
+      pos.setX(k, rest[k * 3] + stringOffset(u, ageMs, reduced) / innerScale);
+    }
+    pos.needsUpdate = true;
+  };
+  m.userData.vibrate = vibrate;
+}
+
+export { neckAt };

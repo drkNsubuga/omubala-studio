@@ -32,6 +32,16 @@ rule was the cause of the large gaps between instruments). Properties 31 and
 34 still hold, because `dancerAlpha` and `dancerFrame` keep driving fade and
 glow brightness for the 3D characters as well.
 
+A fourth iteration (Requirements 19 to 22) answers feedback from a 465 px wide
+portrait phone: a one-screen Compact_Layout with a chip strip and a sticky
+record bar, `layoutSlots(count, aspect)` that stacks instruments in a column in
+portrait so they keep their size, adungu strings drawn as thin tubes with a
+smooth neck and a short vibration, and an Arrange mode with move, rotate, orbit,
+zoom, reset, keyboard control, and persistence. New Properties start at 49.
+Properties 35 and 39 are amended (see "Iteration 4" below). The 70% size claim
+first proposed for Requirement 20 is replaced by the measured Size_Floor table,
+see "Instrument size by aspect ratio".
+
 ### Design decisions for the Requirements 15 to 18 iteration
 
 | Decision | Choice | Why |
@@ -1417,6 +1427,297 @@ export function checkBudget(sizes: BundleSize[], limits: BudgetLimits):
 Run after `vite build`; on `ok: false` the script prints the offending
 bundle and exits 1 (Requirement 6.3).
 
+## Iteration 4: mobile layout, stable instrument size, adungu strings, Arrange mode (Requirements 19 to 22)
+
+Read first: `App.svelte`, `InstrumentPicker.svelte`, `RecordBar.svelte`,
+`Stage3D.svelte`, `scene.ts`, `layout.ts`, `frame.ts`, `builders/adungu.ts`,
+`builders/common.ts`, `settings.ts`, `key-router.ts`. Facts taken from that
+code: the `.app` column uses `min-height: 100dvh` and the Stage has
+`min-height: max(360px, 62dvh)`, so the page grows past the viewport and the
+record bar (rendered after `main`) sits below the fold; `layoutSlots(count)`
+puts up to three instruments in one row, and `fitCameraToBox` fits that whole
+row into the canvas width; the adungu strings are `BoxGeometry(1, 0.035,
+0.035)` meshes and the neck is 8 box segments; `Settings` has no layout field;
+`App.svelte` owns the window key router and passes `lit` to the Stage.
+
+### Design decisions
+
+| Decision | Choice | Why |
+|---|---|---|
+| Compact switch | `COMPACT_MAX_WIDTH = 700`; `isCompact(width)`; `watchCompact(onChange)` over `matchMedia('(max-width: 699.98px)')`, same shape as `watchReducedMotion`; CSS uses the same media query | One tested boundary; the rune only chooses chip or card markup. |
+| One-screen layout | In Compact_Layout and Play mode `.app` is `height: 100dvh; overflow: hidden`, a flex column: header row, chip strip, Stage (`flex: 1 1 0; min-height: 0`), record bar (`position: sticky; bottom: 0; padding-bottom: env(safe-area-inset-bottom)`). The old Stage `min-height` rules apply only to the wide layout | The Stage absorbs the leftover height; nothing can push the record bar off screen. Below 480 px viewport height the page may scroll (stated in 19.1). |
+| Record bar before the engine exists | Unchanged: it renders once the engine exists (first tap). The TapToStart overlay covers the screen until then | The audio context needs the first gesture (Req 3.5); no new state. |
+| Portrait layout | One column front to back, rows `ROW_PITCH_Z = 0.6` apart, x offset alternating `-STAGGER_X, +STAGGER_X` (`0.15`), first active instrument at the front | Each instrument keeps the full canvas width; the camera pitch compresses the depth. |
+| Landscape layout | One row as before (pitch `BASE_FOOTPRINT + SLOT_GAP`) | Matches the user decision. |
+| Size guarantee | Size_Floor table (measured), not 70% | The 70% target is not reachable for three instruments by geometry, see below. |
+| Arrange state owner | `Stage3D.svelte` holds the toolbar and a `$bindable` `arranging`; `App.svelte` reads it to suspend the key router and Learn press handler | The toolbar belongs on the Stage; App must stop play keys. |
+| Stored layout | New `layout` field of `Settings`, same key `omuziki.settings.v1`; a missing field takes the default, so old records stay valid | No migration. |
+| Camera model | Base `fitCameraToBox` frame (yaw 0, pitch 28, zoom 1) plus a user view; `orbitPosition(frame, view)` places the camera on a sphere around the frame target at `distance * zoom` | Containment (Req 17.1) keeps its guarantee at the default view; orbiting never changes the box fit. |
+| When the frame is recomputed | On commit (pointer up, rotate step, key move, reset), `setInstruments`, `resize`; never during a drag | The camera would otherwise zoom while the user drags. Orbit and zoom do not refit. |
+| Dancers during a drag | Re-placed on commit only | Re-building dancer rigs every pointer move is too costly; a short overlap while dragging is accepted. |
+| Arrange on Fallback_View | None | The Fallback_View is 2D and has no 3D space to arrange. |
+
+### Mobile layout (Requirement 19)
+
+`src/lib/ui/viewport.ts`:
+
+```typescript
+export const COMPACT_MAX_WIDTH = 700;
+export function isCompact(widthPx: number): boolean;            // widthPx < COMPACT_MAX_WIDTH; NaN and negative -> false
+export function watchCompact(onChange: (compact: boolean) => void): () => void;
+```
+
+`App.svelte` keeps a `compact` rune from `watchCompact`, adds class `compact` to
+`.app`, and passes `compact` to `InstrumentPicker`. The header becomes one row:
+the title shrinks (`min-width: 0; overflow: hidden; text-overflow: ellipsis`,
+and is visually hidden below 360 px), then the three mode buttons, then the
+settings gear (`SettingsDrawer` is unchanged). `InstrumentPicker.svelte` renders
+chips when `compact`: a `ul` with `display: flex; overflow-x: auto;
+scroll-snap-type: x proximity`, each chip a button `min-height: 44px;
+min-width: 44px` with the existing icon, `tr(labelKey)`, and the TBC `abbr`;
+the English subtitle is hidden. Notes (limit message, disabled reason, drum
+note) move into one `p[role=status]` line below the strip that is `display:
+none` while empty. `RecordBar.svelte` gets `flex-wrap: nowrap`, button padding
+`0 0.6rem`, `flex: 1 1 auto`, and the status text becomes `text-overflow:
+ellipsis` on one line with the full text kept in an `aria-live` region. The wide
+layout keeps the card grid unchanged. Learn and About are not wrapped in the
+100dvh container.
+
+### Instrument size by aspect ratio (Requirement 20)
+
+`src/lib/stage/layout.ts` (pure, imports `frame.ts` only for the test model):
+
+```typescript
+export const BASE_DEPTH = 0.5;      // footprint depth, scene units. TODO(cultural-review): proportions TBC
+export const ROW_PITCH_Z = 0.6;     // BASE_DEPTH + 0.1 gap
+export const STAGGER_X = 0.15;
+export const DEFAULT_ASPECT = 1.6;  // used when a caller passes no aspect: keeps the old row behaviour
+export interface Slot { x: number; z: number; rotY: number; scale: number; footprintWidth: number; footprintDepth: number }
+export function layoutSlots(count: number, aspect = DEFAULT_ASPECT): Slot[];
+export const SIZE_FLOOR: Record<'portrait' | 'landscape', Record<1 | 2 | 3, number>>;
+```
+
+`layoutSlots` clamps `count` to 1..3 and treats a non-finite or non-positive
+`aspect` as `DEFAULT_ASPECT`. For `aspect >= 1` it returns the row of
+Iteration 3. For `aspect < 1` slot `i` has `z = ((n - 1) / 2 - i) * ROW_PITCH_Z`
+(index 0 is the front row) and `x = 0` for one instrument, otherwise
+`x = (i % 2 === 0 ? -1 : 1) * STAGGER_X`. Every slot has `rotY = 0`,
+`scale = 1`, `footprintWidth = BASE_FOOTPRINT`, `footprintDepth = BASE_DEPTH`.
+Two slots never overlap: in a row the x distance is `BASE_FOOTPRINT + SLOT_GAP`,
+and in a column the z distance is `ROW_PITCH_Z >= BASE_DEPTH`.
+
+**Why not 70%.** The camera fits the box of all instruments, so a row of three
+(width 3.9) in landscape and a column of three (depth 1.7 plus height) in
+portrait must be smaller than one instrument alone, which is fitted to its own
+box. A numeric experiment with the same `fitCameraToBox` and `projectToNdc`
+(box width 1.2, height 0.8 to 1.6, depth 0.3 to 0.5, aspect 0.4 to 2.4, default
+camera) gave these worst-case ratios of the smallest instrument's projected
+width to its alone width with the layout above:
+
+| Case | Worst measured | Size_Floor (spec) |
+|---|---|---|
+| portrait, 2 instruments | 0.65 | 0.60 |
+| portrait, 3 instruments | 0.55 | 0.50 |
+| landscape, 2 instruments | 0.475 | 0.45 |
+| landscape, 3 instruments | 0.289 | 0.27 |
+
+The floors sit 0.02 to 0.05 under the measured values. Three instruments in
+landscape cannot be better than about 0.29 whatever the arrangement; a short
+instrument shown alone is height-limited and large, which is why the ratio is
+low. The old behaviour (everything fitted into the width in a row) gave about
+0.3 in portrait. The property test (Property 57) reports the measured minimum, so
+if an implementation constant changes, the floors stay as the contract and the
+constants are tuned, never the floors. Perspective makes the rear row smaller
+than the front row; the test takes the smallest width over the instruments.
+
+### Realistic adungu (Requirement 21)
+
+New pure file `src/lib/stage/builders/adungu-spec.ts` (no three.js import):
+
+```typescript
+export const STRING_RADIUS = 0.005;        // final scene units, inside 0.004..0.006
+export const STRING_COLOR = 0xe8dcc0;       // light gut/nylon, plain colour. TODO(cultural-review)
+export const STRING_ROUGHNESS = 0.35;       // slight sheen
+export const STRING_VIB_MS = 400;
+export const STRING_VIB_HZ = 14;            // visual rate; not the pitch
+export const STRING_AMP = 0.012;            // scene units, at mid-string
+export interface Pt { x: number; y: number }
+export function neckAt(t: number): Pt;                       // quadratic Bezier of the neck, t in [0, 1]
+export interface StringSpec { pegT: number; peg: Pt; holder: Pt; length: number; radius: number }
+export function stringSpec(i: number, n: number, innerScale: number): StringSpec;
+export function stringOffset(u: number, ageMs: number, reducedMotion: boolean): number;
+```
+
+`stringSpec(i, n, innerScale)` places string `i` of `n` (`f = i / (n - 1)`, or 0.5 for one string) with
+`pegT = 0.95 - 0.55 f`, `peg = neckAt(pegT)`, and a holder on the soundboard at
+`x = -0.45 + 0.8 f`, `y = TOP + 0.02`; `length` is the peg to holder distance;
+`radius = STRING_RADIUS / innerScale` (clamped so `radius * innerScale` stays in
+`[0.004, 0.006]`). `stringOffset(u, ageMs, reduced)` is `0` when `reduced`,
+`ageMs < 0`, or `ageMs >= STRING_VIB_MS`; otherwise
+`STRING_AMP * sin(pi u) * (1 - ageMs / STRING_VIB_MS)^2 * cos(2 pi STRING_VIB_HZ ageMs / 1000)`,
+with `u` clamped to `[0, 1]`.
+
+`adungu.ts` changes: (1) the neck is one `TubeGeometry` along a
+`QuadraticBezierCurve3` built from the same three control points, 32 tubular and
+8 radial segments, radius 0.03, wood material; (2) a Tuning_Peg per string: a
+`CylinderGeometry(0.018, 0.018, 0.1, 8)` along z at `peg` (decorative); (3) a
+String_Holder: a thin `BoxGeometry` bar across the soundboard at the holder
+height (decorative); (4) each string is a `CylinderGeometry(r, r, 1, 6, 12, true)`
+with `r = stringSpec(...).radius`, light colour, `roughness 0.35`, no texture,
+its own emissive material (`glow: true`) so a hit lights only that string,
+oriented and scaled from the peg to the holder, tagged with the Target id. The
+inner scale is measured first: the builder takes the box of the non-string parts
+(bowl, board, neck, base; the strings lie inside it), computes
+`s = BASE_FOOTPRINT / width`, builds the strings with `stringSpec(i, n, s)`, then
+calls `fit(inner, 1.6)`, which applies the same `s`. Each string mesh stores
+`userData.vibrate(ageMs, reduced)`, which rewrites the cylinder's vertices from a
+saved copy of the rest positions, moving each vertex sideways (perpendicular to
+the string, in the instrument plane) by `stringOffset(u, ageMs, reduced)` with
+`u` the position along the string. The geometry has 13 rings of 7 vertices, so a
+call touches under 100 vertices per string. Hit proxies are built by the existing
+`rebuildProxies`/`hitAreaPx` from the string's rest box, so thin strings keep a
+44 px wide hit area up to the neighbour pitch (Req 21.7). The shapes carry the
+`TODO(cultural-review)` comment and `docs/instrument-notes.md` lists them as TBC.
+
+### Arrange mode (Requirement 22)
+
+`src/lib/stage/arrange.ts` (pure, no three.js):
+
+```typescript
+import type { PickerId } from '../picker';
+export interface Placement { x: number; z: number; rotY: number }   // rotY in degrees, (-180, 180]
+export interface CameraView { yaw: number; pitch: number; zoom: number }
+export interface Layout { items: Partial<Record<PickerId, Placement>>; camera: CameraView }
+
+export const ARENA = { minX: -2.4, maxX: 2.4, minZ: -1.2, maxZ: 1.2 } as const; // Arrange_Area, for footprint centres' extents
+export const MIN_GAP = 0.1;                 // minimum clear gap between footprints
+export const ROTATE_STEP = 15;              // degrees
+export const MOVE_STEP = 0.1;               // scene units, keyboard
+export const YAW_MAX = 60, PITCH_MIN = 12, PITCH_MAX = 60, ZOOM_MIN = 0.6, ZOOM_MAX = 1.6;
+export const DEFAULT_VIEW: CameraView;      // yaw 0, pitch CAMERA_PITCH_DEG (28), zoom 1
+export const DEFAULT_LAYOUT: Layout;        // items {}, DEFAULT_VIEW
+
+export function footprintHalf(rotY: number): { hx: number; hz: number };   // half extents of the rotated 1.2 x 0.5 rectangle
+export function normaliseDeg(deg: number): number;                          // into (-180, 180]
+export function clampToPlatform(p: Placement, area?: typeof ARENA): Placement; // keeps the rotated footprint inside the area
+export function separate(items: readonly Placement[], gap?: number): Placement[]; // pushes apart; same length, same order
+export function settle(items: readonly Placement[]): Placement[] | null;   // up to 16 rounds of separate then clamp; null if constraints still fail
+export function applyTwist(rotY: number, angleDeltaDeg: number): number;   // normaliseDeg(rotY + delta)
+export function snapRotation(deg: number, step?: number): number;          // nearest multiple of step, normalised
+export function orbitClamp(view: CameraView): CameraView;                   // field-wise clamp; non-finite field -> default
+export function orbitPosition(frame: { target: V3; distance: number }, view: CameraView): V3;
+export function gestureDelta(prev: [Pt, Pt], cur: [Pt, Pt]): { angleDeg: number; scale: number }; // twist and pinch from two pointers
+export function defaultPlacements(ids: readonly PickerId[], aspect: number): Placement[]; // from layoutSlots
+export function resolvePlacements(ids: readonly PickerId[], layout: Layout, aspect: number): Placement[]; // saved entry else default slot, then settle (default if null)
+export function parseLayout(raw: unknown): Layout;                          // never throws
+export function serialiseLayout(layout: Layout): string;                    // JSON
+export type ArrangeKey =
+  | { type: 'move'; dx: number; dz: number } | { type: 'rotate'; deg: number }
+  | { type: 'cycle'; dir: 1 | -1 } | { type: 'exit' };
+export function arrangeKeyAction(code: string, shift: boolean): ArrangeKey | null;
+export function nextSelection(ids: readonly PickerId[], current: PickerId | null, dir: 1 | -1): PickerId | null | 'leave';
+```
+
+`footprintHalf(rotY)` returns `hx = |cos r| 0.6 + |sin r| 0.25` and
+`hz = |sin r| 0.6 + |cos r| 0.25`, the bounding half extents of the rotated
+rectangle. `clampToPlatform` clamps `x` into `[minX + hx, maxX - hx]` and `z` into
+`[minZ + hz, maxZ - hz]`. Two footprints are apart when `|dx| >= hxA + hxB + gap`
+or `|dz| >= hzA + hzB + gap`. `separate` repeats up to 32 passes; in each pass
+every overlapping pair moves apart by half of the smaller penetration on that
+axis each (index order breaks ties; identical positions split along x); inputs
+that already satisfy the rule are returned unchanged, so the function is
+idempotent. `settle` alternates `separate` and `clampToPlatform` up to 16 rounds
+and returns `null` if the result still breaks either rule; callers then keep the
+previous placements (Req 22.12). `gestureDelta` returns the change of the angle
+of the line through the two pointers (degrees) and the ratio of their distances;
+with a zero distance it returns scale 1. `arrangeKeyAction`: arrow keys give a
+`move` of `MOVE_STEP` (x for Left/Right, z for Up/Down, Up meaning away from the
+camera), `BracketLeft` and `BracketRight` give `rotate` of `-15` and `+15`, `Tab`
+gives `cycle` with `dir = shift ? -1 : 1`, `Escape` gives `exit`, anything else
+`null`. `nextSelection` moves through `ids` and returns `'leave'` after the last
+(or before the first), so Tab never traps focus.
+
+`parseLayout(raw)` accepts an unknown value. For `items` it keeps an entry only
+if its key is one of the six picker ids and `x`, `z`, `rotY` are finite numbers;
+it clamps `x`,`z` into the Arrange_Area through `clampToPlatform` and normalises
+`rotY`. For `camera` it validates each field (finite number) and clamps it to
+its range; a missing or non-finite field takes the default. Anything else gives
+`DEFAULT_LAYOUT`. `serialiseLayout` is `JSON.stringify` of the canonical form
+(items in picker id order), so `parseLayout(JSON.parse(serialiseLayout(l)))`
+equals any layout that is already in range.
+
+**Settings.** `Settings` gains `layout: Layout`; `DEFAULT_SETTINGS.layout =
+DEFAULT_LAYOUT`; `parseSettings` calls `parseLayout(obj.layout)`; the key stays
+`omuziki.settings.v1`. `settings.ts` imports `arrange.ts`, not the reverse. The
+layout holds numbers and picker ids only, no personal data (Req 22.13).
+
+**Scene (`scene.ts`).** `StageOptions` gains `onLayoutChange?(layout: Layout): void`.
+`StageHandle` gains:
+
+```typescript
+setArrangeMode(on: boolean): void;       // on: suspends the PointerRouter, releases held Targets, shows ring
+setLayout(layout: Layout): void;         // applies saved placements and camera; does not call onLayoutChange
+resetLayout(): void;                     // default slots, rotation 0, DEFAULT_VIEW; calls onLayoutChange(DEFAULT_LAYOUT)
+rotateSelected(deltaDeg: number): void;  // used by the rotate buttons and keys, snapped to ROTATE_STEP; commits
+moveSelected(dx: number, dz: number): void; // keyboard move; commits via settle
+selectNext(dir: 1 | -1): PickerId | 'leave'; // Tab cycling
+selected(): PickerId | null;
+```
+
+Placement flow: `setInstruments` builds each instrument group, tags it
+`userData.pickerId`, keeps `placements = resolvePlacements(ids, layout, aspect)`,
+and sets `group.position = (x, 0, z)` and `group.rotation.y = rotY * pi / 180`;
+`resize` recomputes the placements only for ids without a saved entry (a saved
+entry never moves on rotation of the phone, Req 20.4). `refit()` then frames the
+arranged box with `fitCameraToBox` and places the camera with `orbitPosition`
+using the current view. Pointer handling while arranging (the router is skipped):
+`pointerdown` on an instrument (a ray against `root` descendants, nearest first,
+mapped to `userData.pickerId`) selects it and starts a drag with the grab offset
+on the floor plane `y = 0`; `pointerdown` on empty space starts an orbit; a second
+pointer cancels a drag or an orbit and starts a two-pointer gesture where
+`gestureDelta` feeds `applyTwist` to the selected instrument (if any) and the
+zoom of the camera view; `pointermove` updates one candidate placement and calls
+`settle` on all placements, applying the result only when it is not `null`;
+`pointerup` and `pointercancel` commit (snap rotation if a twist ran, `refit()`,
+`onLayoutChange`). Orbit changes `yaw += dx * 0.4` and `pitch += dy * 0.4`
+degrees per pixel, then `orbitClamp`; wheel and pinch change `zoom`
+multiplicatively, then `orbitClamp`; orbit end calls `onLayoutChange` without a
+refit. A selection ring (a `RingGeometry` mesh flat on the floor, radius
+`footprintHalf` x 1.1, one material) follows the Selected_Instrument; under
+reduced motion nothing eases: the camera and placements jump to the new values and
+the ring appears without a fade. Hit proxies and the Hit_Ray play path are not
+consulted while arranging. `canvas.style.touchAction = 'none'` already holds.
+
+**Stage3D.svelte** owns the toolbar: an Arrange toggle (`aria-pressed`), and,
+while on, rotate left, rotate right, and Reset layout buttons (44 px, labels from
+`i18n`) as an overlay at the bottom of the Stage (it does not take layout
+height), plus a polite live region for the Selected_Instrument. It exposes
+`arranging` as `$bindable`, forwards `layout` and `onLayoutChange`, and adds a
+`keydown` handler on the Stage region (`role="group"`, `tabindex="0"`) that maps
+`arrangeKeyAction` to the stage calls and prevents default only for handled keys;
+Tab uses `selectNext` and lets the browser move focus when it returns `'leave'`.
+The hidden per-Target buttons ignore Enter and Space while `arranging`. Key_Labels
+are hidden while arranging because play keys are suspended.
+
+**App.svelte** keeps `arranging` and `settings.layout`, passes them to
+`Stage3D`, saves `onLayoutChange` results into `settings.layout` (the existing
+`$effect` persists them), makes the key router's `resolve` return `undefined`
+while `arranging`, calls `router.releaseAll()` when it becomes true, and sets
+`arranging = false` when `mode !== 'play'` or the view falls back to 2D.
+
+### New and changed modules (Iteration 4)
+
+| File | Purpose | Tested by |
+|---|---|---|
+| `src/lib/ui/viewport.ts` | `isCompact`, `watchCompact` | example tests |
+| `src/lib/stage/layout.ts` (amended) | `layoutSlots(count, aspect)`, `SIZE_FLOOR` | Properties 35 (amended), 57 |
+| `src/lib/stage/arrange.ts` | placements, clamp, separate, settle, twist, snap, orbit, layout parse, key actions | Properties 49 to 56; example tests |
+| `src/lib/stage/builders/adungu-spec.ts` | `stringSpec`, `stringOffset`, `neckAt` | Properties 58, 59 |
+| `src/lib/stage/builders/adungu.ts` | tube neck, pegs, holder, thin strings with `userData.vibrate` | example test in `stage.test.ts` |
+| `src/lib/settings.ts` (amended) | `layout` field | Property 39 (amended) |
+| `src/lib/stage/scene.ts` | arrange input, placements, orbit camera, vibration loop | `stage-scene.test.ts` |
+| `Stage3D.svelte`, `InstrumentPicker.svelte`, `RecordBar.svelte`, `App.svelte` | toolbar, chips, compact bar, layout wiring | example tests, a11y script |
+
 ## Data Models
 
 `data/tunings.json` (Requirement 2.2, 2.5):
@@ -1511,6 +1812,19 @@ the two Wikipedia sources and the Membrane_Ratios caveat (Requirement
   with the file, role, or joint named; no partial output is left behind because
   files are written only after every check passes (Requirements 16.5, 16.6,
   16.13).
+- Stored `layout` missing, not JSON, or partly outside the allowed ranges →
+  `parseLayout` returns defaults for each bad field, clamps positions into the
+  Arrange_Area, keeps the valid fields, and never throws; storage that throws
+  behaves as in `loadSettings` (Requirement 22.14).
+- A drag, key move, or rotation that `settle` cannot satisfy (returns `null`) →
+  the previous placements stay, nothing is committed, no error is shown
+  (Requirement 22.12).
+- `layoutSlots` given a non-finite or non-positive `aspect` → uses
+  `DEFAULT_ASPECT`; a `count` outside 1..3 is clamped.
+- `watchCompact` without `matchMedia` → reports `false` (wide layout) once and
+  returns a no-op unsubscribe.
+- An adungu string whose `userData.vibrate` throws → the Stage drops that
+  vibration and keeps rendering; the string stays playable.
 - `fitCameraToBox` given a non-finite or non-positive `aspect` → treats it as 1;
   given an empty or inverted box → returns the frame for a unit box at the
   origin. It never throws.
@@ -1839,14 +2153,18 @@ in both calls.
 
 **Validates: Requirements 13.9, 7.7**
 
-### Property 35: Layout slots never overlap (amended)
+### Property 35: Layout slots never overlap (amended twice)
 
-For any `count` in `1..3`, `layoutSlots(count)` SHALL return exactly
-`count` slots, and for any two distinct slots the distance between their
-`x` positions SHALL be at least half the sum of their footprint widths
-plus `SLOT_GAP`, so no two slots overlap.
+For any `count` in `1..3` and any `aspect` (positive, finite, from 0.2 to 4,
+or omitted), `layoutSlots(count, aspect)` SHALL return exactly `count` slots,
+every `scale` SHALL equal 1, and for any two distinct slots either the `x`
+distance SHALL be at least half the sum of their footprint widths plus
+`SLOT_GAP`, or the `z` distance SHALL be at least half the sum of their
+footprint depths, so no two slots overlap. For `aspect >= 1` all slots SHALL
+share the row rule of Iteration 3; for `aspect < 1` the slots SHALL differ in
+`z` by `ROW_PITCH_Z`.
 
-**Validates: Requirements 12.3, 12.6, 17.3**
+**Validates: Requirements 12.3, 12.6, 17.3, 20.1, 20.3**
 
 ### Property 36: Clip choice tracks energy and quietness
 
@@ -1885,9 +2203,11 @@ SHALL equal `s`; and for any string that is not valid JSON, or valid JSON
 whose fields are partly or entirely outside the allowed values,
 `parseSettings` SHALL NOT throw, SHALL return `DEFAULT_SETTINGS` for every
 invalid or missing field, and SHALL keep every field that is present and
-valid.
+valid. *Amended in Iteration 4:* the generated `Settings` include a `layout`
+(any in-range `Layout`), the round trip covers it, and a missing `layout`
+field takes `DEFAULT_LAYOUT` while every other valid field is kept.
 
-**Validates: Requirements 15.3, 15.5**
+**Validates: Requirements 15.3, 15.5, 22.13, 22.14**
 
 ### Property 40: Dancer placement matches the requested count, stays separated, and stays behind the instruments
 
@@ -1976,6 +2296,121 @@ texture, `map`, pattern, emblem, or text field.
 
 **Validates: Requirements 15.13**
 
+### Property 49: clampToPlatform keeps the footprint inside the Arrange_Area
+
+For any `Placement` with finite `x`, `z`, `rotY` (coordinates from -50 to 50),
+`clampToPlatform(p)` SHALL return a placement whose rotated footprint
+(`footprintHalf`) lies inside `ARENA` on both axes, SHALL keep `rotY`
+unchanged, and SHALL return an equal placement when applied to its own result
+(idempotent); a placement already inside the area SHALL be returned unchanged.
+
+**Validates: Requirements 22.4, 22.14**
+
+### Property 50: settle keeps instruments apart and inside the area
+
+For any 1 to 3 placements inside `ARENA` with any `rotY`, `settle` SHALL NOT
+return `null`, and the placements it returns SHALL have the same length and
+order, every footprint SHALL lie inside `ARENA`, and every pair SHALL satisfy
+`|dx| >= hxA + hxB + MIN_GAP` or `|dz| >= hzA + hzB + MIN_GAP`.
+
+**Validates: Requirements 22.4, 22.12**
+
+### Property 51: separate is idempotent and leaves separated input alone
+
+For any 1 to 3 placements (coordinates from -10 to 10), applying `separate`
+twice SHALL give the same result as applying it once, and for any input whose
+pairs already satisfy the separation rule `separate` SHALL return it unchanged.
+
+**Validates: Requirements 22.4**
+
+### Property 52: snapRotation returns multiples of the step
+
+For any finite `deg` and any `step` in `{5, 15, 45, 90}`, `snapRotation(deg, step)`
+SHALL lie in `(-180, 180]`, SHALL be a multiple of `step` modulo 360, and SHALL
+differ from `deg` by at most `step / 2` modulo 360; `snapRotation` applied to
+its own result SHALL return the same value.
+
+**Validates: Requirements 22.6, 22.7**
+
+### Property 53: applyTwist adds the angle modulo a full turn
+
+For any finite `rotY` in `(-180, 180]` and any finite `angleDelta`,
+`applyTwist(rotY, angleDelta)` SHALL lie in `(-180, 180]` and SHALL equal
+`rotY + angleDelta` modulo 360, and `applyTwist(applyTwist(r, a), -a)` SHALL
+equal `r`.
+
+**Validates: Requirements 22.6**
+
+### Property 54: orbitClamp bounds the view and orbitPosition respects the zoom
+
+For any `CameraView` (fields finite or not), `orbitClamp(view)` SHALL return
+`yaw` in `[-60, 60]`, `pitch` in `[12, 60]`, and `zoom` in `[0.6, 1.6]`, SHALL
+equal its own input when the input is already in range (idempotent), and SHALL
+replace a non-finite field with its default. For any `CameraFrame` and any
+clamped view, the distance from `orbitPosition(frame, view)` to `frame.target`
+SHALL equal `frame.distance * view.zoom` within `1e-9` relative error, and for
+`DEFAULT_VIEW` the position SHALL equal `frame.position` within `1e-9`.
+
+**Validates: Requirements 22.5, 17.1**
+
+### Property 55: Layout round trip
+
+For any in-range `Layout` (items for any subset of picker ids with positions
+inside the Arrange_Area and `rotY` in `(-180, 180]`, camera in range, no
+negative zero), `parseLayout(JSON.parse(serialiseLayout(layout)))` SHALL equal
+`layout`.
+
+**Validates: Requirements 22.13, 22.15**
+
+### Property 56: parseLayout falls back to defaults per field and never throws
+
+For any JSON value (including `null`, arrays, strings, numbers, objects with
+wrong types, unknown picker ids, `NaN` or out-of-range numbers), `parseLayout`
+SHALL NOT throw, SHALL return only the six picker ids as `items` keys, SHALL
+clamp every kept position into the Arrange_Area, SHALL return a camera inside
+the `orbitClamp` ranges, SHALL use the default for every invalid or missing
+field, and SHALL keep every valid field unchanged.
+
+**Validates: Requirements 22.14**
+
+### Property 57: Instruments keep at least the Size_Floor of their alone width
+
+For any `count` in `2..3`, any `aspect` from 0.4 to 2.4, any model instrument
+box of width `BASE_FOOTPRINT`, height from 0.8 to 1.6, and depth from 0.3 to
+0.5, let `box(count)` be the union of the model boxes placed at
+`layoutSlots(count, aspect)` and let each instrument's projected width be the
+NDC x-range of its 8 corners under `fitCameraToBox(box(count), aspect)` and
+`projectToNdc`. The smallest projected width over the instruments SHALL be at
+least `SIZE_FLOOR[orientation][count]` times the projected width of the same
+box under `fitCameraToBox` alone, where `orientation` is `portrait` for
+`aspect < 1` and `landscape` otherwise. The measured model and tolerance are
+those of "Instrument size by aspect ratio"; the test also asserts that no value
+of `SIZE_FLOOR` is below the table in the design.
+
+**Validates: Requirements 20.2**
+
+### Property 58: Adungu string specs are thin, attached peg to holder, and in order
+
+For any `n` in `1..24`, any `i` in `0..n-1`, and any `innerScale` from 0.3 to 3,
+`stringSpec(i, n, innerScale)` SHALL satisfy `radius * innerScale` in
+`[0.004, 0.006]`; `peg` SHALL equal `neckAt(pegT)` with `pegT` in `[0, 1]`;
+`holder.y` SHALL equal the soundboard height and `holder.x` SHALL lie inside the
+soundboard's x range; `length` SHALL equal the peg to holder distance and be
+greater than 0; and for `i < j` the `pegT` of string `i` SHALL be greater than
+that of string `j` (strings keep the Tuning_Data order along the neck).
+
+**Validates: Requirements 21.1, 21.2, 21.4**
+
+### Property 59: String vibration is bounded, pinned at the ends, and finishes
+
+For any `u` in `[0, 1]` and any `ageMs` (including negative and very large
+values), `|stringOffset(u, ageMs, false)|` SHALL be at most `STRING_AMP`; the
+offset SHALL be `0` for `u` equal to 0 or 1 (within `1e-9`), for
+`ageMs >= STRING_VIB_MS`, and for `ageMs < 0`; and `stringOffset(u, ageMs, true)`
+SHALL be `0` for every `u` and `ageMs`.
+
+**Validates: Requirements 21.5, 21.6**
+
 ## Testing Strategy
 
 - **Unit tests** (Vitest): fixed instrument catalog counts (Requirement
@@ -2040,6 +2475,26 @@ texture, `map`, pattern, emblem, or text field.
   and 95th percentile (17.11); measured size of the three `.glb` files
   (16.5); instrument share of canvas width/height at 1, 2, and 3 active
   instruments, screenshots recorded in `docs/performance.md` (17.1).
+- **Tests added for Requirements 19 to 22**: Properties 49 to 59 above plus the
+  amended Properties 35 and 39 (placed next to `arrange.ts`, `layout.ts`,
+  `builders/adungu-spec.ts`, `settings.ts`, `numRuns >= 100`). Example tests:
+  `isCompact` at 699, 700, 699.9, `NaN`; `watchCompact` reports the initial value
+  and a mocked `change` event; the chip picker renders six chips of at least 44
+  by 44 px with TBC marks and no English subtitle; the wide picker keeps the
+  72 px cards; `arrangeKeyAction` maps arrows, brackets, Tab, Shift+Tab, Escape,
+  and nothing else; `nextSelection` returns `'leave'` after the last instrument;
+  `gestureDelta` returns 90 degrees for a quarter turn and scale 2 for doubled
+  distance; with the mocked renderer, a pointer on an instrument while arranging
+  plays nothing and moves it, a drag on empty space changes only the camera view,
+  a held Target is released when arranging turns on, a string hit under normal
+  motion starts a vibration and under reduced motion none, and the adungu builder
+  returns tube geometry for the neck and every string (no `BoxGeometry` string).
+- **Perf/integration checks, added for Iteration 4**: no page scroll at 465 px
+  wide in Play mode with the record bar visible (measured by hand on the
+  Reference_Device and in browser dev tools at 465 x 850, 360 x 640, and 320 x
+  568; screenshots in `docs/performance.md`); instrument share of canvas width at
+  1, 2, and 3 active instruments in portrait and landscape; frame time while an
+  adungu string vibrates and while dragging.
 - **Code audit checks, added**: the amended asset audit in `stage.test.ts`
   (model/addon allow-list, Requirement 16.11); no `fetch(` added to
   `src/lib` (dancer loading goes through `GLTFLoader.loadAsync`, Requirement

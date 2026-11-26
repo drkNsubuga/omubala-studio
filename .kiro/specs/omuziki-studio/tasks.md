@@ -687,8 +687,164 @@ Conventions for this iteration:
 - [x] 36. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
+## Iteration 4: Requirements 19 to 22
+
+Implements the updated `design.md` section "Iteration 4": mobile layout (19), instrument size by aspect ratio (20), realistic adungu strings (21), Arrange mode (22); amended 1.2, 7.3, 11.4, 12.3, 12.6, 14.4, 14.5, 14.9, 17.1, 17.2, 17.3, 17.6; amended Properties 35 and 39; new Properties 49 to 59. Tasks 1 to 36 above are unchanged. In this iteration no sub-task is optional: every task is required. Tasks are grouped by file ownership: no two sub-tasks in the same wave of the dependency graph edit the same file.
+
+Conventions for this iteration:
+- Property tests live in their own file `<module>.pNN.test.ts` next to the module, tagged `Feature: omuziki-studio, Property N: <title>`, `numRuns >= 100`.
+- Constants (`ARENA`, `MIN_GAP`, `ROTATE_STEP`, `STRING_RADIUS`, `SIZE_FLOOR`, `COMPACT_MAX_WIDTH`, and so on) are exported from the module the design names; tests import them and do not re-derive values.
+- If Property 57 fails, tune the layout constants (`ROW_PITCH_Z`, `STAGGER_X`) and never lower `SIZE_FLOOR`.
+- The Devpost sync hook keeps `docs/devpost-submission.md` current; no task edits that file.
+- Every new control needs an accessible label from `data/i18n.json` and a 44 px touch area.
+
+- [ ] 37. Layout and arrange logic (owner of `src/lib/stage/layout.ts`, `src/lib/stage/arrange.ts`, `src/lib/ui/viewport.ts`, and their tests)
+  - [ ] 37.1 Amend `src/lib/stage/layout.ts`
+    - Add `BASE_DEPTH = 0.5`, `ROW_PITCH_Z = 0.6`, `STAGGER_X = 0.15`, `DEFAULT_ASPECT = 1.6`, `SIZE_FLOOR` (portrait 1, 0.6, 0.5; landscape 1, 0.45, 0.27); `Slot` gains `rotY` (0) and `footprintDepth`; `layoutSlots(count, aspect = DEFAULT_ASPECT)` returns the Iteration 3 row for `aspect >= 1` and a front-to-back column with alternating `STAGGER_X` for `aspect < 1`; non-finite or non-positive aspect uses `DEFAULT_ASPECT`
+    - Keep existing callers compiling (`layoutSlots(count)` still works)
+    - _Requirements: 12.3, 12.6, 20.1, 20.3_
+  - [ ] 37.2 Create `src/lib/stage/arrange.ts`
+    - Types `Placement`, `CameraView`, `Layout`; constants `ARENA`, `MIN_GAP`, `ROTATE_STEP`, `MOVE_STEP`, `YAW_MAX`, `PITCH_MIN`, `PITCH_MAX`, `ZOOM_MIN`, `ZOOM_MAX`, `DEFAULT_VIEW`, `DEFAULT_LAYOUT`
+    - Functions `footprintHalf`, `normaliseDeg`, `clampToPlatform`, `separate`, `settle`, `applyTwist`, `snapRotation`, `orbitClamp`, `orbitPosition`, `gestureDelta`, `defaultPlacements`, `resolvePlacements`, `parseLayout`, `serialiseLayout`, `arrangeKeyAction`, `nextSelection` exactly as in the design; no three.js import; `parseLayout` and `settle` never throw
+    - _Requirements: 20.4, 22.4, 22.5, 22.6, 22.9, 22.12, 22.13, 22.14, 22.15_
+  - [ ] 37.3 Create `src/lib/ui/viewport.ts` and `src/lib/ui/viewport.test.ts`
+    - `COMPACT_MAX_WIDTH = 700`, `isCompact(widthPx)` (NaN and negative give false), `watchCompact(onChange)` over `matchMedia('(max-width: 699.98px)')` reporting the initial value, subscribing to `change`, returning an unsubscribe, and reporting `false` once when `matchMedia` is missing
+    - Unit tests: `isCompact` at 699, 700, 699.9, `NaN`; `watchCompact` initial value and a mocked `change` event
+    - _Requirements: 19.1, 19.8_
+  - [ ] 37.4 Update `src/lib/stage/layout.p35.test.ts` for the twice-amended Property 35
+    - **Property 35: Layout slots never overlap (amended twice)**
+    - Generate `count` 1..3 and aspect from 0.2 to 4 or omitted; assert count, scale 1, and the x or z separation rule; assert the `z` pitch `ROW_PITCH_Z` for aspect below 1
+    - **Validates: Requirements 12.3, 12.6, 17.3, 20.1, 20.3**
+  - [ ] 37.5 Write property test in `src/lib/stage/layout.p57.test.ts`
+    - **Property 57: Instruments keep at least the Size_Floor of their alone width**
+    - Use the model boxes of the design with `fitCameraToBox` and `projectToNdc` from `frame.ts`; also assert `SIZE_FLOOR` values are not below the design table
+    - **Validates: Requirements 20.2**
+  - [ ] 37.6 Write property test in `src/lib/stage/arrange.p49.test.ts`
+    - **Property 49: clampToPlatform keeps the footprint inside the Arrange_Area**
+    - **Validates: Requirements 22.4, 22.14**
+  - [ ] 37.7 Write property test in `src/lib/stage/arrange.p50.test.ts`
+    - **Property 50: settle keeps instruments apart and inside the area**
+    - **Validates: Requirements 22.4, 22.12**
+  - [ ] 37.8 Write property test in `src/lib/stage/arrange.p51.test.ts`
+    - **Property 51: separate is idempotent and leaves separated input alone**
+    - **Validates: Requirements 22.4**
+  - [ ] 37.9 Write property test in `src/lib/stage/arrange.p52.test.ts`
+    - **Property 52: snapRotation returns multiples of the step**
+    - **Validates: Requirements 22.6, 22.7**
+  - [ ] 37.10 Write property test in `src/lib/stage/arrange.p53.test.ts`
+    - **Property 53: applyTwist adds the angle modulo a full turn**
+    - **Validates: Requirements 22.6**
+  - [ ] 37.11 Write property test in `src/lib/stage/arrange.p54.test.ts`
+    - **Property 54: orbitClamp bounds the view and orbitPosition respects the zoom**
+    - **Validates: Requirements 22.5, 17.1**
+  - [ ] 37.12 Write property test in `src/lib/stage/arrange.p55.test.ts`
+    - **Property 55: Layout round trip**
+    - **Validates: Requirements 22.13, 22.15**
+  - [ ] 37.13 Write property test in `src/lib/stage/arrange.p56.test.ts`
+    - **Property 56: parseLayout falls back to defaults per field and never throws**
+    - **Validates: Requirements 22.14**
+  - [ ] 37.14 Write unit tests in `src/lib/stage/arrange.test.ts`
+    - `arrangeKeyAction` maps arrows, `BracketLeft`/`BracketRight`, Tab, Shift+Tab, Escape, and returns `null` otherwise; `nextSelection` returns `'leave'` after the last and before the first; `gestureDelta` gives 90 degrees for a quarter turn and scale 2 for doubled distance and scale 1 for zero distance; `resolvePlacements` uses a saved entry and a default slot otherwise
+    - _Requirements: 22.6, 22.9, 22.15_
+
+- [ ] 38. Settings layout field (owner of `src/lib/settings.ts` and its tests)
+  - [ ] 38.1 Add `layout` to `src/lib/settings.ts`
+    - `Settings.layout: Layout`, `DEFAULT_SETTINGS.layout = DEFAULT_LAYOUT`, `parseSettings` calls `parseLayout(obj.layout)`; key stays `omuziki.settings.v1`; nothing else changes
+    - _Requirements: 22.13, 22.14_
+  - [ ] 38.2 Update `src/lib/settings.test.ts`
+    - A record without `layout` keeps every other valid field and gets the default layout; a saved layout survives `saveSettings` then `loadSettings` with a fake storage; an out-of-range stored position is clamped
+    - _Requirements: 22.13, 22.14_
+  - [ ] 38.3 Update `src/lib/settings.p39.test.ts` for amended Property 39
+    - **Property 39: Settings round-trip and fall back to defaults (amended)**
+    - Add a `Layout` generator (in-range values) to the `Settings` generator
+    - **Validates: Requirements 15.3, 15.5, 22.13, 22.14**
+
+- [x] 39. Adungu strings (owner of `src/lib/stage/builders/adungu-spec.ts`, `adungu.ts`, their tests, and `src/lib/stage/stage.test.ts`)
+  - [x] 39.1 Create `src/lib/stage/builders/adungu-spec.ts`
+    - Constants `STRING_RADIUS`, `STRING_COLOR`, `STRING_ROUGHNESS`, `STRING_VIB_MS`, `STRING_VIB_HZ`, `STRING_AMP`; pure `neckAt`, `stringSpec`, `stringOffset` as in the design; no three.js import; `// TODO(cultural-review)` on shapes and colour
+    - _Requirements: 21.1, 21.2, 21.5, 21.6, 21.8_
+  - [x] 39.2 Rewrite the neck and strings in `src/lib/stage/builders/adungu.ts`
+    - One `TubeGeometry` neck along a `QuadraticBezierCurve3` (32 tubular, 8 radial segments, radius 0.03); a Tuning_Peg cylinder per string and one String_Holder bar (decorative); each string a thin `CylinderGeometry` from peg to holder with `stringSpec(i, n, s)` radius where `s` is the inner scale measured from the non-string parts before the strings are added, light colour, roughness 0.35, no texture, own emissive material, `userData.targetId`, and `userData.vibrate(ageMs, reduced)` that rewrites vertices from saved rest positions using `stringOffset`
+    - Keep one string per adungu Target in Tuning_Data order and `fit(inner, 1.6)` at the end
+    - _Requirements: 21.1, 21.2, 21.3, 21.4, 21.5, 21.7, 21.8_
+  - [x] 39.3 Write property test in `src/lib/stage/builders/adungu-spec.p58.test.ts`
+    - **Property 58: Adungu string specs are thin, attached peg to holder, and in order**
+    - **Validates: Requirements 21.1, 21.2, 21.4**
+  - [x] 39.4 Write property test in `src/lib/stage/builders/adungu-spec.p59.test.ts`
+    - **Property 59: String vibration is bounded, pinned at the ends, and finishes**
+    - **Validates: Requirements 21.5, 21.6**
+  - [x] 39.5 Update `src/lib/stage/stage.test.ts` for the new adungu
+    - Fix any assertion that assumed box strings; add: the adungu builder returns one playable mesh per string Target with a `TubeGeometry` neck and no `BoxGeometry` string, each string has `userData.vibrate`, and the string radius times the group's inner scale lies in `[0.004, 0.006]`
+    - _Requirements: 21.1, 21.3, 21.4_
+
+- [ ] 40. Stage scene (owner of `src/lib/stage/scene.ts` and `src/lib/stage/stage-scene.test.ts`)
+  - [ ] 40.1 Placements, orbit camera, and layout API in `scene.ts`
+    - `setInstruments` tags each group `userData.pickerId`, uses `resolvePlacements(ids, layout, aspect)` for position and `rotY`, and `resize` recomputes only the unsaved placements; `refit()` frames the arranged box then positions the camera with `orbitPosition` and the current view; add `StageOptions.onLayoutChange`, `setLayout`, `resetLayout`, `selected`; `setLayout` does not call `onLayoutChange`; `resetLayout` restores `DEFAULT_LAYOUT` and calls it; dancers re-placed on commit
+    - _Requirements: 17.1, 17.2, 20.4, 20.5, 22.8, 22.11, 22.15, 22.18, 14.9_
+  - [ ] 40.2 Arrange input in `scene.ts`
+    - `setArrangeMode(on)` (skips the PointerRouter, releases held Targets, shows a selection ring); one-pointer drag on an instrument moves it through `settle` (apply only when not `null`) with the grab offset on the floor plane; drag on empty space orbits (`orbitClamp`); two pointers feed `gestureDelta` to `applyTwist` for the selected instrument and to the zoom; wheel zooms; pointer up commits (snap rotation after a twist, `refit()`, `onLayoutChange`); orbit and zoom end call `onLayoutChange` without a refit; `rotateSelected`, `moveSelected`, `selectNext`; no easing under reduced motion
+    - _Requirements: 14.4, 14.5, 22.2, 22.3, 22.4, 22.5, 22.6, 22.9, 22.10, 22.11, 22.12, 22.16_
+  - [ ] 40.3 String vibration in `scene.ts`
+    - On a string Target hit with no reduced motion, start a vibration (`userData.vibrate` per frame until `STRING_VIB_MS`, then a final rest call); keep the render loop running while any vibration is active; drop a vibration whose callback throws
+    - _Requirements: 21.5, 21.6_
+  - [ ] 40.4 Update `src/lib/stage/stage-scene.test.ts`
+    - With the mocked renderer: a pointer on an instrument while arranging plays nothing and moves it, a drag on empty space changes only the camera view, entering Arrange releases a held Target, a committed move calls `onLayoutChange` once and refits, `resetLayout` restores defaults, a move that `settle` rejects keeps the old placement, a string hit starts a vibration and under reduced motion does not, `setLayout` does not call `onLayoutChange`
+    - _Requirements: 21.5, 21.6, 22.2, 22.4, 22.5, 22.8, 22.11, 22.12_
+
+- [ ] 41. Interface (owner of `data/i18n.json`, `src/lib/views/InstrumentPicker.svelte`, `RecordBar.svelte`, `Stage3D.svelte`, `src/lib/views/views.test.ts`, `src/App.svelte`, `src/app.css`)
+  - [x] 41.1 Add strings to `data/i18n.json`
+    - `en` and `lg` (Luganda marked TBC) keys for: Arrange toggle, Reset layout, rotate left, rotate right, Selected instrument announcement, Arrange help, and the chip strip label; keep `i18n.p17` passing
+    - _Requirements: 22.1, 22.7, 22.8, 22.10, 19.3_
+  - [ ] 41.2 Chips in `src/lib/views/InstrumentPicker.svelte`
+    - New `compact` prop: when true render the horizontal chip strip (icon, short name, TBC abbr, no subtitle, 44 px minimum, scroll-snap) and one `role="status"` note line below that takes no height while empty; the wide card grid is unchanged
+    - _Requirements: 19.3, 19.6, 19.7, 17.6, 17.8_
+  - [ ] 41.3 Compact record bar in `src/lib/views/RecordBar.svelte`
+    - Four buttons in one non-wrapping row from 320 px, safe-area bottom padding, one-line ellipsised status with the full text in the live region
+    - _Requirements: 19.5_
+  - [ ] 41.4 Arrange toolbar in `src/lib/views/Stage3D.svelte`
+    - Props `arranging` (`$bindable`), `layout`, `onLayoutChange`; Arrange toggle, rotate left and right, Reset layout (44 px, labelled, overlay at the bottom of the Stage, no layout height), polite live region for the selected instrument; Stage region `role="group"` with `tabindex="0"` and a `keydown` handler using `arrangeKeyAction` and `selectNext`; forward to `setArrangeMode`, `setLayout`, `rotateSelected`, `moveSelected`, `resetLayout`; hidden Target buttons and Key_Labels ignore play while arranging
+    - _Requirements: 22.1, 22.2, 22.7, 22.8, 22.9, 22.10, 22.16_
+  - [ ] 41.5 Update `src/lib/views/views.test.ts`
+    - Chip picker renders six chips of at least 44 by 44 px with TBC marks and no English subtitle; the wide picker keeps the 72 px cards; the picker note line is hidden while empty; the Arrange toggle has `aria-pressed` and a label, the rotate and Reset buttons appear only while arranging and are at least 44 px, Escape turns Arrange off, Tab after the last instrument does not call `preventDefault`
+    - _Requirements: 19.3, 19.7, 22.1, 22.7, 22.8, 22.9_
+  - [ ] 41.6 Compact layout in `src/App.svelte` and `src/app.css`
+    - `compact` rune from `watchCompact`; class `compact` on `.app`; in Play mode and compact: `height: 100dvh; overflow: hidden`, column of header row, picker strip, Stage (`flex: 1 1 0; min-height: 0`), sticky record bar with safe-area padding; remove the Stage `min-height` rules for the compact case only; header row holds the title (shrinks, hidden below 360 px), Play, Learn, About, and the settings gear without wrapping; Learn and About keep page scroll; pass `compact` to the picker
+    - _Requirements: 19.1, 19.2, 19.4, 19.5, 19.8, 19.9_
+  - [ ] 41.7 Arrange wiring in `src/App.svelte`
+    - `arranging` rune bound to `Stage3D`; pass `settings.layout` and an `onLayoutChange` that writes `settings.layout`; the key router's `resolve` returns `undefined` and `learnPress` is not used while arranging; `router.releaseAll()` when arranging turns on; `arranging = false` when `mode !== 'play'` or the view falls back to 2D; keep Arrange on across an Active_Set change
+    - _Requirements: 22.2, 22.3, 22.11, 22.17, 11.4, 7.3_
+
+- [ ] 42. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [ ] 43. Build, budget, and checks
+  - [ ] 43.1 Run `npm run test`, `npm run build`, `npm run check-budget`
+    - Fix any failure at its source; if the 3D chunk is over 250 KB gzip apply the design fallbacks and never raise the limit; record gzip sizes for the docs task
+    - _Requirements: 6.3, 14.6_
+  - [ ] 43.2 Run `node scripts/check-a11y.mjs` and `node scripts/validate-data.mjs`
+    - Fix any failure from the new controls (labels, 44 px, reduced motion)
+    - _Requirements: 7.2, 17.4, 22.7_
+
+- [ ] 44. Docs update
+  - [ ] 44.1 Update `docs/performance.md`
+    - Add the sizes from 43.1, the no-scroll check at 465 x 850, 360 x 640, 320 x 568, the Size_Floor measured table, and the frame time rows for a string vibration and a drag; leave device values as "not yet measured"
+    - _Requirements: 19.1, 20.2_
+  - [ ] 44.2 Update `docs/kiro-usage.md`
+    - Add this iteration: spec update, Properties 49 to 59, the finding that the 70% size claim was not reachable and was replaced by the Size_Floor table, bugs actually found; mark anything not done as "not used"
+    - _Requirements: 9.3_
+  - [ ] 44.3 Update `docs/demo-script.md`
+    - Add shots: one-screen phone layout with the record bar, three instruments keeping their size, adungu string vibration, Arrange mode (move, twist, orbit, reset); no unverified claims
+    - _Requirements: 9.4_
+  - [ ] 44.4 Update `docs/instrument-notes.md`
+    - List the adungu string, peg, holder, and neck shapes and colours as TBC pending cultural review
+    - _Requirements: 21.8_
+
+- [ ] 45. Final checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
 ## Notes
 
+- Iteration 4 (tasks 37 to 45) has no optional tasks; all of them are required.
 - Iteration 3 (tasks 25 to 36) has no optional tasks; all of them are required.
 - Iteration 2 (tasks 15 to 24) has no optional tasks; all of them are required.
 - Tasks marked with `*` are optional and can be skipped for a faster MVP.
@@ -732,7 +888,16 @@ Conventions for this iteration:
     { "id": 27, "tasks": ["32.3"] },
     { "id": 28, "tasks": ["34.1"] },
     { "id": 29, "tasks": ["34.2"] },
-    { "id": 30, "tasks": ["35.1", "35.2", "35.3", "35.4", "35.5"] }
+    { "id": 30, "tasks": ["35.1", "35.2", "35.3", "35.4", "35.5"] },
+    { "id": 31, "tasks": ["37.1", "37.3", "39.1", "41.1"] },
+    { "id": 32, "tasks": ["37.2", "37.4", "37.5", "39.2", "39.3", "39.4", "41.2", "41.3"] },
+    { "id": 33, "tasks": ["37.6", "37.7", "37.8", "37.9", "37.10", "37.11", "37.12", "37.13", "37.14", "38.1", "39.5", "40.1", "41.6"] },
+    { "id": 34, "tasks": ["38.2", "38.3", "40.2"] },
+    { "id": 35, "tasks": ["40.3", "41.4"] },
+    { "id": 36, "tasks": ["40.4", "41.5", "41.7"] },
+    { "id": 37, "tasks": ["43.1"] },
+    { "id": 38, "tasks": ["43.2"] },
+    { "id": 39, "tasks": ["44.1", "44.2", "44.3", "44.4"] }
   ]
 }
 ```

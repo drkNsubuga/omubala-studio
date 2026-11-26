@@ -30,6 +30,16 @@ export function buildCards(entries: readonly PickerEntry[]): Card[] {
   }));
 }
 
+/** Smallest chip edge in CSS px in the compact picker (Requirement 19.3). */
+export const MIN_CHIP_PX = 44;
+
+/** One note line for the compact picker: limit message, disabled reasons, drum note. Empty when none. */
+export function noteText(cards: readonly Card[], limitMsg: string, drumNote: string): string {
+  const parts = [limitMsg, ...cards.filter((c) => c.disabled && c.reason).map((c) => c.reason ?? '')];
+  if (drumNote && cards.some((c) => c.id === 'drums')) parts.push(drumNote);
+  return parts.filter(Boolean).join(' ');
+}
+
 /** Translate with a fallback when a key is missing (t returns empty or the key itself). */
 export function labelOr(tr: (key: string) => string, key: string, fallback: string): string {
   const v = tr(key);
