@@ -36,6 +36,7 @@
   let settings = $state<Settings>(loadSettings());
   let active = $state<PickerId[]>([firstEnabled(entries)]);
   let limitMsg = $state('');
+  let limitTimer: ReturnType<typeof setTimeout> | undefined;
   const tr = (key: string) => t(dictionary, settings.locale, key);
   $effect(() => saveSettings($state.snapshot(settings) as Settings));
 
@@ -170,6 +171,8 @@
     const r = toggleActive(active, id);
     active = r.set;
     limitMsg = r.messageKey ? tr(r.messageKey) : '';
+    clearTimeout(limitTimer);
+    if (limitMsg) limitTimer = setTimeout(() => (limitMsg = ''), 3500);
   }
 
   // One window key handler for every view (Requirement 11).

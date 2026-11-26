@@ -24,7 +24,7 @@ import { buildGarment, type GarmentPart } from './garments';
 import { applySway, springStep, type Spring, type SwayData } from './cloth-sway';
 import { skinBumpTexture, stripeTexture, weaveTexture } from './textures';
 import { intensityScale, separateFrom, walkStart, walkStep, type WalkState } from './dance-walk';
-import { CLOTH_REST, DANCE_START, clothStep, dancePose, liftFlex, stepState, type ClothState, type DanceState } from './dance-motion';
+import { CLOTH_REST, DANCE_START, clothStep, dancePose, jiggleDrive, liftFlex, stepState, type ClothState, type DanceState } from './dance-motion';
 
 import type { DancerMode, DancerWho } from '../settings';
 export type { DancerMode, DancerWho };
@@ -377,14 +377,27 @@ const LEG_BONE = /^(thigh|calf|foot|ball)/i;
  * Removes triangles whose three corners are all weighted mainly to a leg bone. Returns how many were removed.
  * Does nothing when the attributes are missing, when no triangle matches, or when every triangle would go.
  */
+export const LEG_KEEP_FRACTION = 0.17; // leg skin below this share of the body height stays, so the lower legs show under the hem
 export function removeLegTriangles(
   geo: {
-    getAttribute(n: string): { getComponent(i: number, k: number): number } | undefined;
+    getAttribute(n: string): { getComponent(i: number, k: number): number; count?: number } | undefined;
     getIndex(): { count: number; getX(i: number): number } | null;
     setIndex(a: number[]): unknown;
   },
   boneNames: readonly string[],
+  keepBelowFraction: number = LEG_KEEP_FRACTION,
 ): number {
+  const pos = geo.getAttribute('position');
+  let minY = Infinity;
+  let maxY = -Infinity;
+  if (pos && typeof pos.count === 'number') {
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getComponent(i, 1);
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+  }
+  const cutY = Number.isFinite(minY) && maxY > minY ? minY + keepBelowFraction * (maxY - minY) : -Infinity;
   const skinIndex = geo.getAttribute('skinIndex');
   const skinWeight = geo.getAttribute('skinWeight');
   const index = geo.getIndex();
@@ -407,7 +420,8 @@ export function removeLegTriangles(
     const a = index.getX(t);
     const b = index.getX(t + 1);
     const c = index.getX(t + 2);
-    if (!(legVertex(a) && legVertex(b) && legVertex(c))) kept.push(a, b, c);
+    const above = !pos || (pos.getComponent(a, 1) >= cutY && pos.getComponent(b, 1) >= cutY && pos.getComponent(c, 1) >= cutY);
+    if (!(above && legVertex(a) && legVertex(b) && legVertex(c))) kept.push(a, b, c);
   }
   const removed = (index.count - kept.length) / 3;
   if (kept.length === 0 || removed === 0) return 0;
@@ -456,6 +470,8 @@ interface Rig {
   model: Object3D;
   baseY: number;
   dance: DanceState;
+  /** Soft hip shake spring (female dancers). */
+  jig: Spring;
   walk: WalkState;
   cloth: { mesh: ThreeMesh; p: ThreeVector3; q: ThreeQuaternion; swing: number; st: ClothState; sway: SwayData | null; heavy: boolean; soft: boolean; sx: Spring; sz: Spring }[];
   bones: DanceBones | null;
@@ -542,7 +558,7 @@ export function createDancers(
     rigs = [];
   };
 
-  // The outfits cover the legs to the floor, so the leg skin is never needed (once per source mesh, which clones share).
+  // The outfits cover the legs down to the lower calf, so the leg skin above that is never needed (once per source mesh, which clones share).
   const hideLegs = (model: Object3D) => {
     model.traverse((o) => {
       const sm = o as InstanceType<typeof Mesh> & { skeleton?: { bones: { name: string }[] } };
@@ -619,7 +635,12 @@ export function createDancers(
     r.model.position.y = r.baseY - p.drop * b.legLen;
     const hips = R(0, p.hipsYaw, p.hipsTilt);
     const hipsInv = hips.clone().invert();
-    rotate(b.pelvis, hips);
+    // Female dancers: a quick damped hip shake after each accent. Loose underdamped spring, so it wobbles twice and settles.
+    if (r.slot.sex === 'female') {
+      r.jig = springStep(r.jig, jiggleDrive(p, r.dance.intensity), dtMs, 260, 7);
+    } else r.jig = { x: 0, v: 0 };
+    const jig = r.jig.x;
+    rotate(b.pelvis, R(jig * 0.05, 0, jig * 0.035).multiply(hips));
     rotate(b.spine1, R(0, p.spineYaw, p.spineTilt));
     rotate(b.spine2, R(0, p.chestYaw * 0.5, p.chestTilt * 0.5));
     rotate(b.spine3, R(0, p.chestYaw * 0.5, p.chestTilt * 0.5));
@@ -653,11 +674,11 @@ export function createDancers(
         const k = c.heavy ? 55 : c.soft ? 75 : 110;
         const damp = c.heavy ? 6 : c.soft ? 7.5 : 8;
         const reach = c.heavy ? 0.6 : c.soft ? 0.55 : 1;
-        c.sx = springStep(c.sx, -(2.0 * p.hipsTilt + 1.3 * p.hipsYaw) * reach, dtMs, k, damp);
-        c.sz = springStep(c.sz, (0.9 * p.accent + 4 * (p.footLift[0] + p.footLift[1])) * reach, dtMs, k, damp);
+        c.sx = springStep(c.sx, (-(2.0 * p.hipsTilt + 1.3 * p.hipsYaw) + jig * 0.9) * reach, dtMs, k, damp);
+        c.sz = springStep(c.sz, (0.9 * p.accent + 4 * (p.footLift[0] + p.footLift[1]) + jig * 0.7) * reach, dtMs, k, damp);
         const geo = c.mesh.geometry;
         const attr = geo.getAttribute('position');
-        applySway(attr.array as Float32Array, c.sway, { x: c.sx.x, z: c.sz.x, flare: f, t: r.dance.cycle * Math.PI * 2, ripple: 0.4 + 0.6 * r.dance.intensity });
+        applySway(attr.array as Float32Array, c.sway, { x: c.sx.x, z: c.sz.x, flare: f, t: r.dance.cycle * Math.PI * 2, ripple: Math.min(1, 0.4 + 0.6 * r.dance.intensity + Math.abs(jig) * 0.5) });
         attr.needsUpdate = true;
         if (c.mesh.userData.recomputeNormals) geo.computeVertexNormals(); // folds light correctly as they move
         c.mesh.scale.set(1, 1, 1);
@@ -717,6 +738,7 @@ export function createDancers(
       baseY: model.position.y,
       dance: { ...DANCE_START, cycle: slot.phase, beat: slot.phase },
       cloth,
+      jig: { x: 0, v: 0 },
       walk: walkStart(1000 + Math.round(slot.phase * 1000) + slot.rank * 17 + (slot.sex === 'male' ? 0 : 5)),
       bones,
       holder,
@@ -823,6 +845,7 @@ export function createDancers(
           r.model.position.y = r.baseY; // no dance overlay: stand tall on the floor
           r.holder.position.set(r.slot.x, 0, r.slot.z);
           r.holder.rotation.y = 0;
+          r.jig = { x: 0, v: 0 };
           for (const c of r.cloth) {
             c.mesh.quaternion.copy(c.q);
             c.mesh.position.copy(c.p);

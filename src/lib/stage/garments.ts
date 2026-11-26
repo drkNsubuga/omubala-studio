@@ -12,7 +12,9 @@ export type Sex = 'male' | 'female';
 
 /** Fractions of character height. Property 48 checks the spec against these. */
 export const SHOULDER_FRACTION = 0.82;
-export const ANKLE_FRACTION = 0.06;
+/** The hem stops here (fraction of height): the lower legs and feet show below it. */
+export const ANKLE_FRACTION = 0.16;
+export const HEM_FRACTION = 0.14;
 
 export interface GarmentPart {
   kind: 'body' | 'skirt' | 'sleeve' | 'shoulderPuff' | 'sash' | 'trim' | 'tail' | 'fringe' | 'pelt';
@@ -85,7 +87,7 @@ export function garmentSpec(sex: Sex): GarmentSpec {
     return {
       sex,
       top: 0.862,
-      bottom: 0.04,
+      bottom: HEM_FRACTION,
       status: 'TBC',
       parts: [
         // Fitted tunic (shirt) to the hips.
@@ -113,8 +115,7 @@ export function garmentSpec(sex: Sex): GarmentSpec {
           fabric: 'stripe',
           swing: 0.8,
           profile: [
-            { r: 0.185, y: 0.04 },
-            { r: 0.172, y: 0.12 },
+            { r: 0.172, y: 0.14 },
             { r: 0.157, y: 0.24 },
             { r: 0.143, y: 0.36 },
             { r: 0.132, y: 0.46 },
@@ -130,9 +131,9 @@ export function garmentSpec(sex: Sex): GarmentSpec {
           fabric: 'plain',
           swing: 0.8,
           profile: [
-            { r: 0.19, y: 0.04 },
-            { r: 0.187, y: 0.07 },
-            { r: 0.18, y: 0.095 },
+            { r: 0.178, y: 0.14 },
+            { r: 0.176, y: 0.17 },
+            { r: 0.171, y: 0.195 },
           ],
         },
         // Waist band holding the wrap.
@@ -160,7 +161,7 @@ export function garmentSpec(sex: Sex): GarmentSpec {
   return {
     sex,
     top: 0.862,
-    bottom: 0.04,
+    bottom: HEM_FRACTION,
     status: 'TBC',
     parts: [
       // Structured bodice.
@@ -188,8 +189,7 @@ export function garmentSpec(sex: Sex): GarmentSpec {
         fabric: 'weave',
         swing: 1,
         profile: [
-          { r: 0.235, y: 0.04 },
-          { r: 0.218, y: 0.12 },
+          { r: 0.215, y: 0.14 },
           { r: 0.192, y: 0.24 },
           { r: 0.163, y: 0.36 },
           { r: 0.138, y: 0.46 },
@@ -206,9 +206,9 @@ export function garmentSpec(sex: Sex): GarmentSpec {
         fabric: 'stripe',
         swing: 1,
         profile: [
-          { r: 0.24, y: 0.04 },
-          { r: 0.236, y: 0.075 },
-          { r: 0.226, y: 0.1 },
+          { r: 0.222, y: 0.14 },
+          { r: 0.219, y: 0.175 },
+          { r: 0.21, y: 0.2 },
         ],
       },
       // Wide contrast sash tied at the waist.
@@ -255,7 +255,7 @@ function rngOf(seed: number): () => number {
 
 /** Waist height and hem height (fractions) the skirt-like parts hang between; the swing is measured along this. */
 export const SKIRT_TOP = 0.6;
-export const SKIRT_BOTTOM = 0.04;
+export const SKIRT_BOTTOM = HEM_FRACTION;
 export const SKIRT_HANG = SKIRT_TOP - SKIRT_BOTTOM;
 
 /**

@@ -177,3 +177,16 @@ export function clothStep(c: ClothState, pose: DancePose, swing: number, dtMs: n
     flare: c.flare + (flareT - c.flare) * k,
   };
 }
+
+// ---- Soft hip shake (the female dancers' hips and the cloth on them jiggle after every accent) ----
+export const JIGGLE_MAX = 1.2;
+/**
+ * What drives the shake: the beat accent and the hip swing, stronger with intensity. Returns 0..JIGGLE_MAX.
+ * A spring in the caller turns this into a quick, damped wobble that carries into the waist attire.
+ * TODO(cultural-review): amounts are TBC.
+ */
+export function jiggleDrive(pose: DancePose, intensity: number): number {
+  const i = clamp(finite(intensity, 0), 0, 1);
+  const swing = Math.abs(pose.hipsYaw) / (LIMITS.hipsYaw * DEG);
+  return clamp(pose.accent * (0.5 + 0.7 * i) + 0.25 * i * swing, 0, JIGGLE_MAX);
+}

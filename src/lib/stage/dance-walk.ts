@@ -4,8 +4,11 @@
 // any community dances. TODO(cultural-review): timings, radius and turning are TBC.
 export const WALK_RADIUS = 0.35; // metres from home
 export const WALK_SPEED = 0.32; // metres per second at most
-export const FACE_LIMIT = 50 * (Math.PI / 180); // never turns further than this from the audience
-export const TURN_TAU_MS = 450;
+export const FACE_LIMIT = 50 * (Math.PI / 180); // while facing front, never turns further than this from the audience
+export const TURN_TAU_MS = 380;
+/** Now and then a dancer turns right round, dances facing away for a while, then turns back. */
+export const TURN_CHANCE = 0.3;
+export const AWAY_MS = [3500, 7000] as const;
 export const MAX_DT_MS = 100;
 export const PAUSE_INTENSITY = 0.12; // share of the intensity kept during a pause
 export const DURATIONS_MS = {
@@ -24,8 +27,12 @@ export interface WalkState {
   z: number;
   tx: number;
   tz: number;
-  /** Yaw of the whole body in radians (0 = facing the audience). */
+  /** Yaw of the whole body in radians (0 = facing the audience, +-PI = back to the audience). */
   heading: number;
+  /** Where the dancer wants to face: 0, PI or -PI (the sign picks which way round the turn goes). */
+  face: number;
+  /** Time left facing away; 0 when facing the audience. */
+  awayMs: number;
   /** Seed of the generator; advances as it is used. */
   seed: number;
 }
@@ -48,7 +55,7 @@ function duration(mode: WalkMode, r: number): number {
 
 export function walkStart(seed: number): WalkState {
   const [r, s] = nextRand(Math.floor(finite(seed, 1)) >>> 0);
-  return { mode: 'dance', leftMs: duration('dance', r), x: 0, z: 0, tx: 0, tz: 0, heading: 0, seed: s };
+  return { mode: 'dance', leftMs: duration('dance', r), x: 0, z: 0, tx: 0, tz: 0, heading: 0, face: 0, awayMs: 0, seed: s };
 }
 
 /** Intensity multiplier for the current mode (smoothed later by the dance state). */
@@ -59,8 +66,17 @@ export function intensityScale(mode: WalkMode): number {
 /** Advances the walk. Pure; never throws; the offset always stays inside WALK_RADIUS. */
 export function walkStep(s: WalkState, dtMs: number): WalkState {
   const dt = clamp(finite(dtMs, 0), 0, MAX_DT_MS);
-  let { mode, leftMs, x, z, tx, tz, heading, seed } = s;
+  let { mode, leftMs, x, z, tx, tz, heading, face, awayMs, seed } = s;
   leftMs -= dt;
+  let returned = false;
+  if (face !== 0) {
+    awayMs -= dt;
+    if (awayMs <= 0) {
+      face = 0; // turn back to the audience
+      awayMs = 0;
+      returned = true;
+    }
+  }
   if (leftMs <= 0) {
     // Choose what comes next: mostly alternate dance and walk, with a pause now and then.
     let r: number;
@@ -71,6 +87,18 @@ export function walkStep(s: WalkState, dtMs: number): WalkState {
     let r2: number;
     [r2, seed] = nextRand(seed);
     leftMs = duration(mode, r2);
+    if (face === 0 && !returned && mode === 'dance') {
+      let r3: number;
+      [r3, seed] = nextRand(seed);
+      if (r3 < TURN_CHANCE) {
+        let r4: number;
+        let r5: number;
+        [r4, seed] = nextRand(seed);
+        [r5, seed] = nextRand(seed);
+        face = r4 < 0.5 ? Math.PI : -Math.PI;
+        awayMs = AWAY_MS[0] + (AWAY_MS[1] - AWAY_MS[0]) * r5;
+      }
+    }
     if (mode === 'walk') {
       let a: number;
       let b: number;
@@ -105,10 +133,10 @@ export function walkStep(s: WalkState, dtMs: number): WalkState {
     z = (z / r) * WALK_RADIUS;
   }
   // Turn toward the walking direction (left or right of the audience), otherwise back to the front.
-  const wanted = moving ? clamp(dirX, -1, 1) * FACE_LIMIT : 0;
+  const wanted = face !== 0 ? face : moving ? clamp(dirX, -1, 1) * FACE_LIMIT : 0;
   heading += (wanted - heading) * (1 - Math.exp(-dt / TURN_TAU_MS));
-  heading = clamp(heading, -FACE_LIMIT, FACE_LIMIT);
-  return { mode, leftMs, x, z, tx, tz, heading, seed };
+  heading = clamp(heading, -Math.PI, Math.PI);
+  return { mode, leftMs, x, z, tx, tz, heading, face, awayMs, seed };
 }
 
 /** Pushes two positions apart until they are at least `minDist` from each other. Returns the new first position. */

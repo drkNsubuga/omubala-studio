@@ -31,3 +31,16 @@ describe('removeLegTriangles', () => {
     expect(removeLegTriangles(g, ['calf_l'])).toBe(0);
   });
 });
+
+describe('removeLegTriangles keeps the lower legs', () => {
+  it('keeps leg triangles below the cut height and removes the ones above it', () => {
+    const g = new BufferGeometry();
+    // vertices 0-2 are high (y=1), vertices 3-5 are low (y=0); all weighted to a calf bone; body spans 0..1
+    g.setAttribute('position', new Float32BufferAttribute([0,1,0, 1,1,0, 0,1,1, 0,0,0, 1,0,0, 0,0,1], 3));
+    g.setAttribute('skinIndex', new Uint16BufferAttribute(new Array(6).fill([0,0,0,0]).flat(), 4));
+    g.setAttribute('skinWeight', new Float32BufferAttribute(new Array(6).fill([1,0,0,0]).flat(), 4));
+    g.setIndex([0, 1, 2, 3, 4, 5, 0, 1, 3]);
+    expect(removeLegTriangles(g, ['calf_l'], 0.17)).toBe(1);
+    expect(Array.from(g.getIndex()!.array)).toEqual([3, 4, 5, 0, 1, 3]);
+  });
+});

@@ -30,7 +30,8 @@
 
   const cards = $derived(buildCards(entries));
   const tbc = $derived(labelOr(tr, 'ui.tbc', 'To be confirmed'));
-  const note = $derived(noteText(cards, limitMsg, drumNote));
+  // The limit warning is a toast; the note line keeps only the other messages.
+  const note = $derived(noteText(cards, '', drumNote));
   const stripLabel = $derived(labelOr(tr, 'picker.strip', 'Choose instruments'));
 </script>
 
@@ -59,6 +60,12 @@
       {/each}
     </ul>
     <p class="note" role="status">{note}</p>
+    {#if limitMsg}
+      <div class="toast" role="alert">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="M12 2 1 21h22zM11 9h2v6h-2zm0 8h2v2h-2z" /></svg>
+        <span>{limitMsg}</span>
+      </div>
+    {/if}
   </section>
 {:else}
 <section class="picker-wrap" class:still={reducedMotion}>
@@ -91,12 +98,76 @@
     {/each}
   </ul>
   {#if limitMsg}
-    <p class="reason" role="status">{limitMsg}</p>
+    <div class="toast" role="alert">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="M12 2 1 21h22zM11 9h2v6h-2zm0 8h2v2h-2z" /></svg>
+      <span>{limitMsg}</span>
+    </div>
   {/if}
 </section>
 {/if}
 
 <style>
+  .chip-wrap,
+  .picker-wrap {
+    position: relative;
+  }
+  /* Warning toast: floats under the picker so nothing below it moves. */
+  .toast {
+    position: absolute;
+    left: 0.5rem;
+    top: calc(100% - 0.1rem);
+    z-index: 6;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: calc(100% - 1rem);
+    padding: 0.5rem 0.9rem 0.5rem 0.7rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--fg);
+    background: linear-gradient(160deg, rgba(255, 200, 87, 0.22), var(--bg-elev));
+    border: 1px solid var(--accent-hit);
+    border-radius: 999px;
+    box-shadow: 0 0 14px 2px rgba(255, 200, 87, 0.35);
+    animation: toast-in 180ms ease-out;
+  }
+  .toast svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    flex: none;
+    color: var(--accent-hit);
+  }
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .still .toast {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .toast {
+      animation: none;
+    }
+  }
+  /* Instruments that are not in the Active_Set are shown in grayscale; active ones keep their colour. */
+  .chip:not(.on):not(:disabled),
+  .card:not(.on):not(:disabled) {
+    filter: grayscale(1);
+    opacity: 0.72;
+  }
+  .chip:not(.on):not(:disabled):hover,
+  .card:not(.on):not(:disabled):hover,
+  .chip:not(.on):not(:disabled):focus-visible,
+  .card:not(.on):not(:disabled):focus-visible {
+    filter: grayscale(0.35);
+    opacity: 1;
+  }
   .chips {
     list-style: none;
     margin: 0;

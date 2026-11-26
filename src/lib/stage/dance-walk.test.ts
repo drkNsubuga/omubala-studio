@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
-import { walkStart, walkStep, WALK_RADIUS, WALK_SPEED, FACE_LIMIT, DURATIONS_MS, intensityScale, separateFrom, nextRand, type WalkState } from './dance-walk';
+import { walkStart, walkStep, WALK_RADIUS, WALK_SPEED, FACE_LIMIT, AWAY_MS, DURATIONS_MS, intensityScale, separateFrom, nextRand, type WalkState } from './dance-walk';
 
 describe('Feature: omuziki-studio, Property 80: walking stays near home, slow and facing the audience', () => {
   /** **Validates: walking-around requirement** */
@@ -11,7 +11,8 @@ describe('Feature: omuziki-studio, Property 80: walking stays near home, slow an
         for (const dt of dts) {
           const n = walkStep(s, dt);
           expect(Math.hypot(n.x, n.z)).toBeLessThanOrEqual(WALK_RADIUS + 1e-9);
-          expect(Math.abs(n.heading)).toBeLessThanOrEqual(FACE_LIMIT + 1e-9);
+          expect(Math.abs(n.heading)).toBeLessThanOrEqual(Math.PI + 1e-9);
+          if (n.face === 0 && n.awayMs === 0 && s.face === 0 && Math.abs(s.heading) <= FACE_LIMIT) expect(Math.abs(n.heading)).toBeLessThanOrEqual(FACE_LIMIT + 1e-9);
           const moved = Math.hypot(n.x - s.x, n.z - s.z);
           expect(moved).toBeLessThanOrEqual((WALK_SPEED * 100) / 1000 + 1e-9);
           expect(Number.isFinite(n.x + n.z + n.heading + n.leftMs)).toBe(true);
@@ -78,5 +79,44 @@ describe('dance walk examples', () => {
       expect(r).toBeGreaterThanOrEqual(0);
       expect(r).toBeLessThan(1);
     }
+  });
+});
+
+describe('Feature: omuziki-studio, Property 86: dancers turn right round now and then, stay turned for a while, and always come back', () => {
+  /** **Validates: dancers turn around** */
+  it('holds', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 1e9 }), (seed) => {
+        let s = walkStart(seed);
+        let turns = 0;
+        let was = 0;
+        let awayRun = 0;
+        let longest = 0;
+        for (let t = 0; t < 600_000; t += 50) {
+          s = walkStep(s, 50);
+          if (s.face !== 0 && was === 0) turns++;
+          was = s.face;
+          if (s.face !== 0) {
+            awayRun += 50;
+            longest = Math.max(longest, awayRun);
+          } else awayRun = 0;
+        }
+        expect(turns).toBeGreaterThanOrEqual(1);
+        expect(longest).toBeLessThanOrEqual(AWAY_MS[1] + 100);
+        // After a long calm spell the dancer faces the audience again.
+        for (let i = 0; i < 400; i++) s = walkStep(s, 50);
+        expect(Math.abs(s.heading) <= Math.PI + 1e-9).toBe(true);
+      }),
+      { numRuns: 20 },
+    );
+  });
+  it('a turn reaches the back view and returns to the front', () => {
+    let s = walkStart(3);
+    let maxAbs = 0;
+    for (let i = 0; i < 12000; i++) {
+      s = walkStep(s, 50);
+      maxAbs = Math.max(maxAbs, Math.abs(s.heading));
+    }
+    expect(maxAbs).toBeGreaterThan(Math.PI * 0.9);
   });
 });

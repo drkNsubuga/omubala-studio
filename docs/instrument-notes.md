@@ -94,3 +94,10 @@ The shaker is still synthesised noise, with no recorded audio. One hit is now a 
 - **Material.** Cloth is matt (roughness 0.97), and the woven texture also acts as a bump map so the weave catches the light. Skin and hair get a fine grain bump map, so skin is less like flat plastic. The shipped dancer files carry no normal or roughness maps, so the app cannot restore a scanned skin detail, and the dancers keep the violet spirit look on purpose.
 - **Cost.** A pleated skirt is about 1,600 triangles, and one dancer about 4,700, so four dancers are under 20,000 triangles. Not measured on a phone yet.
 - **Limit.** These are folds drawn from waves, not a cloth simulation, so cloth does not collide with the body or itself.
+
+## Turning, hip shake, visible lower legs, chorus, picker (TBC)
+- **Turning.** About 3 in 10 dance phases now end with a full turn: the dancer turns round, dances facing away for 3.5 to 7 s, then turns back. Direction is random. A test checks that turns happen and always end.
+- **Hip shake (female dancers).** A loose spring turns each beat accent and hip swing into a quick wobble of the pelvis that settles after about two swings. The same shake drives the raffia, pelt and skirt springs, so the waist attire shakes with the hips. Amounts are TBC.
+- **Legs.** Skirt and wrap now stop at about 14% of body height. Leg skin above the lowest 17% of the body is still removed, so the lower legs and feet show under the hem and nothing shows through the cloth.
+- **Chorus.** Each background-singer phrase is now five different people, with about one in three a man an octave lower. They start up to 90 ms apart and are slightly out of tune with each other (up to 14 cents). Each has its own vibrato rate and depth, a slow pitch drift, a scoop up into the note, breath noise and a body size (formant scale). It is still synthesised, wordless sound design, not a traditional song or a recording.
+- **Picker.** Instruments that are not active are shown in grayscale; hover or focus brings the colour back. The "up to 3 instruments" warning is now a pill toast under the picker that matches the glowing UI and disappears after 3.5 s.
