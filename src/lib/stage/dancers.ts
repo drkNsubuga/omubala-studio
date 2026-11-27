@@ -688,7 +688,7 @@ export function createDancers(
         const attr = geo.getAttribute('position');
         applySway(attr.array as Float32Array, c.sway, { x: c.sx.x, z: c.sz.x, flare: f, t: r.dance.cycle * Math.PI * 2, ripple: Math.min(1, 0.4 + 0.6 * r.dance.intensity + Math.abs(jig) * 0.5) });
         attr.needsUpdate = true;
-        if (c.mesh.userData.recomputeNormals) geo.computeVertexNormals(); // folds light correctly as they move
+        if (detail.clothNormals && c.mesh.userData.recomputeNormals) geo.computeVertexNormals(); // folds light correctly as they move
         c.mesh.scale.set(1, 1, 1);
       } else c.mesh.scale.set(f, 1, f);
     }

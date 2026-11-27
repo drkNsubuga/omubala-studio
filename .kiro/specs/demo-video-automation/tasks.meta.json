@@ -1,0 +1,171 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Set up pipeline scaffolding": [
+      {
+        "executionId": "e2eddd88-cf44-4eb3-9300-81e12e69838e",
+        "chatSessionId": "sess_017c65bd-db75-4859-8190-0cc8e5eb603a",
+        "timestamp": 1795778580112
+      },
+      {
+        "executionId": "e2eddd88-cf44-4eb3-9300-81e12e69838e",
+        "chatSessionId": "sess_017c65bd-db75-4859-8190-0cc8e5eb603a",
+        "timestamp": 1795778598675
+      }
+    ],
+    "1.2 Implement `story-schema.ts`": [
+      {
+        "executionId": "e2eddd88-cf44-4eb3-9300-81e12e69838e",
+        "chatSessionId": "sess_017c65bd-db75-4859-8190-0cc8e5eb603a",
+        "timestamp": 1795778582558
+      }
+    ],
+    "2.1 Implement `script-linter.ts`": [
+      {
+        "executionId": "e2eddd88-cf44-4eb3-9300-81e12e69838e",
+        "chatSessionId": "sess_017c65bd-db75-4859-8190-0cc8e5eb603a",
+        "timestamp": 1795778582741
+      }
+    ],
+    "2.4 Author `docs/demo-story.json`": [
+      {
+        "executionId": "e2eddd88-cf44-4eb3-9300-81e12e69838e",
+        "chatSessionId": "sess_017c65bd-db75-4859-8190-0cc8e5eb603a",
+        "timestamp": 1795778582837
+      }
+    ],
+    "3.1 Implement `tts-provider.ts`": [
+      {
+        "executionId": "e2eddd88-cf44-4eb3-9300-81e12e69838e",
+        "chatSessionId": "sess_017c65bd-db75-4859-8190-0cc8e5eb603a",
+        "timestamp": 1795778582917
+      }
+    ],
+    "3.2 Implement `tts-cache.ts`": [
+      {
+        "executionId": "e2eddd88-cf44-4eb3-9300-81e12e69838e",
+        "chatSessionId": "sess_017c65bd-db75-4859-8190-0cc8e5eb603a",
+        "timestamp": 1795778583077
+      }
+    ],
+    "4.1 Implement `timeline.ts`": [
+      {
+        "executionId": "e2eddd88-cf44-4eb3-9300-81e12e69838e",
+        "chatSessionId": "sess_017c65bd-db75-4859-8190-0cc8e5eb603a",
+        "timestamp": 1795778583324
+      }
+    ],
+    "5. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "e2eddd88-cf44-4eb3-9300-81e12e69838e",
+        "chatSessionId": "sess_017c65bd-db75-4859-8190-0cc8e5eb603a",
+        "timestamp": 1795778583537
+      }
+    ],
+    "6.1 Implement `shot-manifest.ts`": [
+      {
+        "executionId": "e2eddd88-cf44-4eb3-9300-81e12e69838e",
+        "chatSessionId": "sess_017c65bd-db75-4859-8190-0cc8e5eb603a",
+        "timestamp": 1795778583667
+      }
+    ],
+    "6.3 Implement `audio-capture.ts`": [
+      {
+        "executionId": "e2eddd88-cf44-4eb3-9300-81e12e69838e",
+        "chatSessionId": "sess_017c65bd-db75-4859-8190-0cc8e5eb603a",
+        "timestamp": 1795778583821
+      }
+    ],
+    "6.6 Implement shot definitions and `shot-runner.ts`": [
+      {
+        "executionId": "e2eddd88-cf44-4eb3-9300-81e12e69838e",
+        "chatSessionId": "sess_017c65bd-db75-4859-8190-0cc8e5eb603a",
+        "timestamp": 1795778583910
+      }
+    ],
+    "7.1 Implement `caption-builder.ts`": [
+      {
+        "executionId": "e2eddd88-cf44-4eb3-9300-81e12e69838e",
+        "chatSessionId": "sess_017c65bd-db75-4859-8190-0cc8e5eb603a",
+        "timestamp": 1795778584012
+      }
+    ],
+    "8.1 Implement `mix.ts`": [
+      {
+        "executionId": "e2eddd88-cf44-4eb3-9300-81e12e69838e",
+        "chatSessionId": "sess_017c65bd-db75-4859-8190-0cc8e5eb603a",
+        "timestamp": 1795778584133
+      }
+    ],
+    "8.4 Implement `retry-budget.ts`": [
+      {
+        "executionId": "e2eddd88-cf44-4eb3-9300-81e12e69838e",
+        "chatSessionId": "sess_017c65bd-db75-4859-8190-0cc8e5eb603a",
+        "timestamp": 1795778584242
+      }
+    ],
+    "9. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "e2eddd88-cf44-4eb3-9300-81e12e69838e",
+        "chatSessionId": "sess_017c65bd-db75-4859-8190-0cc8e5eb603a",
+        "timestamp": 1795778584346
+      }
+    ],
+    "10.1 Implement pure planning helpers in `assembler-plan.ts`": [
+      {
+        "executionId": "e2eddd88-cf44-4eb3-9300-81e12e69838e",
+        "chatSessionId": "sess_017c65bd-db75-4859-8190-0cc8e5eb603a",
+        "timestamp": 1795778584456
+      }
+    ],
+    "10.5 Implement `assembler.ts`": [
+      {
+        "executionId": "e2eddd88-cf44-4eb3-9300-81e12e69838e",
+        "chatSessionId": "sess_017c65bd-db75-4859-8190-0cc8e5eb603a",
+        "timestamp": 1795778584645
+      }
+    ],
+    "11.1 Implement `media-checker.ts`": [
+      {
+        "executionId": "e2eddd88-cf44-4eb3-9300-81e12e69838e",
+        "chatSessionId": "sess_017c65bd-db75-4859-8190-0cc8e5eb603a",
+        "timestamp": 1795778584775
+      }
+    ],
+    "11.3 Implement `cost-report.ts`": [
+      {
+        "executionId": "e2eddd88-cf44-4eb3-9300-81e12e69838e",
+        "chatSessionId": "sess_017c65bd-db75-4859-8190-0cc8e5eb603a",
+        "timestamp": 1795778584905
+      }
+    ],
+    "12.1 Implement `cli.ts`": [
+      {
+        "executionId": "e2eddd88-cf44-4eb3-9300-81e12e69838e",
+        "chatSessionId": "sess_017c65bd-db75-4859-8190-0cc8e5eb603a",
+        "timestamp": 1795778585021
+      }
+    ],
+    "12.3 Add npm scripts": [
+      {
+        "executionId": "e2eddd88-cf44-4eb3-9300-81e12e69838e",
+        "chatSessionId": "sess_017c65bd-db75-4859-8190-0cc8e5eb603a",
+        "timestamp": 1795778585134
+      }
+    ],
+    "12.4 Write `docs/demo-automation.md`": [
+      {
+        "executionId": "e2eddd88-cf44-4eb3-9300-81e12e69838e",
+        "chatSessionId": "sess_017c65bd-db75-4859-8190-0cc8e5eb603a",
+        "timestamp": 1795778585259
+      }
+    ],
+    "13. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "e2eddd88-cf44-4eb3-9300-81e12e69838e",
+        "chatSessionId": "sess_017c65bd-db75-4859-8190-0cc8e5eb603a",
+        "timestamp": 1795778585443
+      }
+    ]
+  }
+}

@@ -70,7 +70,7 @@ import {
   snapRotation,
 } from './arrange';
 import type { CameraView, Layout, Placement, Pt } from './arrange';
-import { detailOf, pixelRatioFor, qualityFor, type Quality, type QualityInput } from './quality';
+import { detailOf, pixelRatioFor, qualityFor, shouldFallBack, type Quality, type QualityInput } from './quality';
 import { DANCER_LIMIT } from './arrange';
 import { STRING_VIB_MS } from './builders/adungu-spec';
 import { disposeTextures } from './textures';
@@ -84,6 +84,8 @@ export interface StageOptions {
   transparent?: boolean;
   /** Device facts for the quality profile. The Stage steps the level down by itself when frames are slow. */
   quality?: QualityInput;
+  /** Called once when the lowest 3D level is still too slow; the app then switches to the 2D view. */
+  onTooSlow?(): void;
   /** Called once when the dancers cannot be loaded or built; the instruments keep working. */
   onDancerFail?(): void;
   /** Called after the camera frame changed (instruments or dancers moved or loaded), so overlays can follow. */
@@ -461,6 +463,31 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     return sparks.length > 0 || rippleActive || pulse > 0;
   }
 
+  // Last resort: if even the low level is too slow, ask the app to use the 2D view (once).
+  let fbSum = 0;
+  let fbCount = 0;
+  let qChangedAt = typeof performance !== 'undefined' ? performance.now() : 0;
+  let fellBack = false;
+  function sampleFallback(now: number, cap: 30 | 60): void {
+    if (fellBack || lastRenderT === null || q.level !== 'low') return;
+    const gap = now - lastRenderT;
+    if (gap <= 0 || gap > MAX_SAMPLE_GAP_MS) return; // only while the Stage is running continuously
+    fbSum += gap;
+    fbCount++;
+    if (fbCount < 90) return;
+    const avg = fbSum / fbCount;
+    fbSum = 0;
+    fbCount = 0;
+    if (shouldFallBack({ level: q.level, avgFrameMs: avg, samples: 90, msSinceChange: now - qChangedAt, cap })) {
+      fellBack = true;
+      try {
+        opts.onTooSlow?.();
+      } catch {
+        /* the app decides what to do */
+      }
+    }
+  }
+
   /** Tracks the 60-frame average while the cap is 60; once slow, stays slow. */
   function sampleFrameTime(now: number, cap: number): void {
     if (slow || cap !== 60 || lastRenderT === null) return;
@@ -480,6 +507,9 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   function applyQuality(input: QualityInput): void {
     qIn = input;
     q = qualityFor(qIn);
+    qChangedAt = typeof performance !== 'undefined' ? performance.now() : 0;
+    fbSum = 0;
+    fbCount = 0;
     renderer.setPixelRatio(clampPixelRatio(pixelRatioFor(q, width, height, qIn.dpr)));
     if (width > 1 && height > 1) renderer.setSize(width, height, false);
     renderer.shadowMap.enabled = q.shadows;
@@ -513,12 +543,13 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   function frame(now: number): void {
     rafId = 0;
     if (disposed || contextLost) return;
-    const cap = frameCapFor(batterySaver, slow, quiet);
+    const cap: 30 | 60 = q.fpsCap === 30 ? 30 : frameCapFor(batterySaver, slow, quiet);
     if (!shouldRenderFrame(now, lastRenderT, cap)) {
       rafId = requestAnimationFrame(frame); // between capped frames; the loop was already needed
       return;
     }
     sampleFrameTime(now, cap);
+    sampleFallback(now, cap);
     const dtMs = lastRenderT === null ? 0 : Math.min(MAX_STEP_MS, now - lastRenderT);
     lastRenderT = now;
 

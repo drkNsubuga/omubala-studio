@@ -117,3 +117,9 @@ One pure module, `src/lib/stage/quality.ts`, turns the device tier (cores, memor
 - The pixel ratio is recalculated whenever the canvas is resized or rotated, so a big tablet does not draw millions of extra pixels.
 - Page-level phone settings added: `viewport-fit=cover`, no double-tap zoom or pull-to-refresh, no tap flash, safe-area padding, steady text size.
 - Not yet measured: frame time on real low, mid and high phones. Check the profile table against the real numbers and change the one value that is wrong. Property 88 checks that cost never grows from low to high and that saver or slow only lower it. Property 89 checks the pixel ratio stays between 0.75 and the device ratio and inside the budget.
+
+## Last-resort switch to the 2D view, and phone defaults
+- `shouldFallBack` in `stage/quality.ts`: only at the low level, after 90 frames of continuous running and 3 s after the last quality change, when the average frame is over 1.6 times the frame budget of the cap (about 19 fps at a 30 fps cap). Then the Stage asks the app once to switch to the 2D view for the session.
+- Phones start with the dancers off (`defaultSettingsFor` in `settings.ts`, `detectPhone` in `view-mode.ts`). Background singers start off everywhere. Both are one tap in Settings.
+- Extra cost cuts by level: frame cap 30 at low; cloth lighting fixed at mid and low; voices 8, 12, 16; chorus 2, 3, 5.
+- Still to check on a real phone: does the 2D switch ever fire on a mid-range phone with dancers on? It should not.

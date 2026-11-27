@@ -47,6 +47,8 @@
             data-instrument={c.id}
             style="--hue: {c.hue}"
             aria-pressed={active.includes(c.id)}
+            aria-label={tr(c.labelKey) + ' ' + tbc}
+            title={tr(c.labelKey)}
             disabled={c.disabled}
             onclick={() => onToggle(c.id)}
           >
@@ -121,13 +123,14 @@
     align-items: center;
     gap: 0.5rem;
     max-width: calc(100% - 1rem);
-    padding: 0.5rem 0.9rem 0.5rem 0.7rem;
-    font-size: 0.9rem;
+    padding: 0.4rem 0.8rem 0.4rem 0.6rem;
+    font-size: 0.82rem;
+    line-height: 1.25;
+    border-radius: 18px;
     font-weight: 600;
     color: var(--fg);
     background: linear-gradient(160deg, rgba(255, 200, 87, 0.22), var(--bg-elev));
     border: 1px solid var(--accent-hit);
-    border-radius: 999px;
     box-shadow: 0 0 14px 2px rgba(255, 200, 87, 0.35);
     animation: toast-in 180ms ease-out;
   }
@@ -235,6 +238,27 @@
   .chip .name {
     font-weight: 600;
     font-size: 0.85rem;
+  }
+  /* Narrow screens: a chip is just its icon until it is active; then it also shows its name. */
+  .chip:not(.on) .name,
+  .chip:not(.on) abbr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .chip:not(.on) {
+    padding: 0 0.55rem;
+  }
+  .chip.on .name {
+    max-width: 7.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .chip .icon {
+    position: relative;
   }
   .note {
     margin: 0.1rem 0.5rem 0;

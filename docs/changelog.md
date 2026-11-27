@@ -39,3 +39,9 @@ Phone test and measurements, a named cultural consultant, user feedback, final v
 
 ## Mobile performance scaling
 Added `stage/quality.ts`: one quality profile (low, mid, high) from the device tier, pixel ratio, battery saver, Save-Data and measured slowness. It sets the pixel ratio (and a pixel budget), shadows, dancer count, skirt fold detail, raffia and pelt counts, cloth update rate and sparks. The Stage steps down by itself if frames are slow. Page settings for phones were added (safe areas, no double-tap zoom, no pull-to-refresh). Properties 88 and 89. Not yet measured on real phones.
+
+## Mobile layout, cheaper phones, new defaults
+- **Narrow screens.** Record bar buttons are icons (record, play or pause, stop, download, more); the words stay as tooltips and for screen readers, and status messages float above the bar. Inactive instrument chips show only their icon; active ones show the name, cut short if long. The Settings drawer fits the screen and scrolls inside. Lesson filters scroll sideways and long notes are cut to two lines.
+- **Cheaper on weaker phones.** The quality profile also sets the frame cap (30 fps at low), turns off cloth lighting recalculation (mid and low), updates cloth every 4th frame at low, and limits sound voices (8, 12 or 16) and chorus size (2, 3 or 5).
+- **Automatic 2D view.** If the lowest 3D level is still too slow (average frame over 1.6 times the frame budget for 90 running frames, 3 s after the last quality change), the app switches to the 2D view for the session and says "Switched to the simple view to keep it smooth". Property 90.
+- **Defaults.** Background singers are off by default on every device. Phones (touch as the main input and a short side under 700 px) start with the dancers off. A saved choice always wins, so anyone who already turned them on keeps them on.

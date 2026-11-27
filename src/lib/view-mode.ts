@@ -26,7 +26,7 @@ export function chooseViewMode(tier: Tier, webglAvailable: boolean): ViewMode {
 }
 
 /** Stage events that can end a 3D session (Requirement 14.9). */
-export type StageEvent = 'create-failed' | 'context-lost' | 'context-restored';
+export type StageEvent = 'create-failed' | 'context-lost' | 'context-restored' | 'too-slow';
 
 /**
  * Stage3D fallback decision. A failed creation or an unrecovered context loss
@@ -37,6 +37,22 @@ export function nextViewMode(current: ViewMode, event: StageEvent): ViewMode {
   return event === 'context-restored' ? current : 'fallback';
 }
 
+/** A phone: touch is the main input and the short side of the screen is under 700 CSS px. */
+export function isPhoneLike(i: { coarsePointer: boolean; shortSidePx: number }): boolean {
+  return i.coarsePointer && Number.isFinite(i.shortSidePx) && i.shortSidePx > 0 && i.shortSidePx < 700;
+}
+/** Reads the pointer type and screen size. Missing APIs count as not a phone. */
+export function detectPhone(): boolean {
+  try {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    const s = window.screen;
+    const short = s ? Math.min(s.width, s.height) : Math.min(window.innerWidth, window.innerHeight);
+    return isPhoneLike({ coarsePointer: coarse, shortSidePx: short });
+  } catch {
+    return false;
+  }
+}
 /** Probes for a WebGL2 context. Returns false outside a browser or on any failure. */
 export function probeWebGL2(): boolean {
   try {

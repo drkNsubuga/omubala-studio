@@ -19,7 +19,7 @@
     onPlay: (id: string) => void;
     onRelease: (id: string) => void;
     /** Called once when the Stage cannot be created or its WebGL context is not restored. */
-    onFail: (event: Extract<StageEvent, 'create-failed' | 'context-lost'>) => void;
+    onFail: (event: Extract<StageEvent, 'create-failed' | 'context-lost' | 'too-slow'>) => void;
     /** Targets held down by the keyboard (App owns key handling). */
     lit?: Record<string, boolean>;
     /** Dancer settings; assets load only when the mode is not off. */
@@ -109,6 +109,7 @@
           onRelease,
           transparent: true,
           quality,
+          onTooSlow: () => onFail('too-slow'),
           onDancerFail: () => onDancerFail?.(),
           onRefit: () => queueMicrotask(refreshLabels),
           onLayoutChange: (l) => {

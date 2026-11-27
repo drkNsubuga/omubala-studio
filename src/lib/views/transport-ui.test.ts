@@ -61,3 +61,13 @@ describe('Download in the main row', () => {
     expect(i18n.en['ui.download']).toBeTruthy();
   });
 });
+
+describe('narrow screens show icons, with the words kept for assistive tools', () => {
+  it('every transport button has an icon and a label span that is hidden visually in the compact layout', () => {
+    const row = bar.slice(bar.indexOf('<div class="row">'), bar.indexOf('role="timer"'));
+    expect((row.match(/<svg/g) ?? []).length).toBeGreaterThanOrEqual(5);
+    expect((row.match(/class="lbl"/g) ?? []).length).toBeGreaterThanOrEqual(5);
+    expect(bar).toMatch(/\.compact \.lbl[\s\S]*clip-path: inset\(50%\)/);
+    expect(bar).toMatch(/\.compact \.status[\s\S]*position: absolute/);
+  });
+});

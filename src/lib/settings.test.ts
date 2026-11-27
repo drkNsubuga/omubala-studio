@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_VIEW } from './stage/arrange';
 import {
   DEFAULT_SETTINGS,
+  defaultSettingsFor,
   SETTINGS_KEY,
   effectiveReducedMotion,
   loadSettings,
@@ -14,7 +15,7 @@ describe('settings', () => {
   it('defaults match the design', () => {
     expect(DEFAULT_SETTINGS).toEqual({
       dancers: { mode: 'lead', who: 'both' },
-      singers: true,
+      singers: false,
       motion: 'system',
       locale: 'en',
       batterySaver: false,
@@ -42,7 +43,7 @@ describe('settings', () => {
   it('keeps valid fields and defaults invalid ones', () => {
     const s = parseSettings('{"dancers":{"mode":"group","who":"x"},"singers":"yes","motion":"reduce","extra":1}');
     expect(s.dancers).toEqual({ mode: 'group', who: 'both' });
-    expect(s.singers).toBe(true);
+    expect(s.singers).toBe(false); // an invalid value falls back to the default (off)
     expect(s.motion).toBe('reduce');
     expect(s).not.toHaveProperty('extra');
   });
@@ -73,5 +74,21 @@ describe('settings', () => {
     expect(effectiveReducedMotion(DEFAULT_SETTINGS, true)).toBe(true);
     expect(effectiveReducedMotion(DEFAULT_SETTINGS, false)).toBe(false);
     expect(effectiveReducedMotion({ ...DEFAULT_SETTINGS, motion: 'reduce' }, false)).toBe(true);
+  });
+});
+
+describe('device defaults', () => {
+  it('singers are off everywhere; phones also start with the dancers off', () => {
+    expect(DEFAULT_SETTINGS.singers).toBe(false);
+    expect(defaultSettingsFor(false).dancers.mode).toBe('lead');
+    expect(defaultSettingsFor(true).dancers.mode).toBe('off');
+    expect(defaultSettingsFor(true).singers).toBe(false);
+  });
+  it('a saved choice wins over the phone defaults', () => {
+    const saved = { getItem: () => JSON.stringify({ dancers: { mode: 'group', who: 'female' }, singers: true }) };
+    const s = loadSettings(saved, defaultSettingsFor(true));
+    expect(s.dancers).toEqual({ mode: 'group', who: 'female' });
+    expect(s.singers).toBe(true);
+    expect(loadSettings({ getItem: () => null }, defaultSettingsFor(true)).dancers.mode).toBe('off');
   });
 });

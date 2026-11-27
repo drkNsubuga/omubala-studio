@@ -80,12 +80,12 @@ describe('Background_Singers wiring', () => {
     vi.unstubAllGlobals();
   });
 
-  it('singers default to on', () => {
-    expect(SINGERS_DEFAULT).toBe(true);
+  it('singers default to off and can be turned on', () => {
+    expect(SINGERS_DEFAULT).toBe(false);
     const e = createEngine([drumTarget]);
-    expect(e.singersEnabled).toBe(true);
-    e.setSingers(false);
     expect(e.singersEnabled).toBe(false);
+    e.setSingers(true);
+    expect(e.singersEnabled).toBe(true);
   });
 
   it('planResponseTimer returns null without a drum groove', () => {
@@ -94,6 +94,7 @@ describe('Background_Singers wiring', () => {
 
   it('a response fires after the gap and its voice connects to masterGain', () => {
     const e = createEngine([drumTarget]);
+    e.setSingers(true);
     playGroove(e);
     const before = env.log.filter((l) => l.to === e.masterGain).length;
     vi.advanceTimersByTime(249);
@@ -104,6 +105,7 @@ describe('Background_Singers wiring', () => {
 
   it('a new drum hit cancels the pending response', () => {
     const e = createEngine([drumTarget]);
+    e.setSingers(true);
     playGroove(e);
     const before = env.log.filter((l) => l.to === e.masterGain).length;
     vi.advanceTimersByTime(100);
@@ -116,6 +118,7 @@ describe('Background_Singers wiring', () => {
 
   it('turning singers off cancels the pending response', () => {
     const e = createEngine([drumTarget]);
+    e.setSingers(true);
     playGroove(e);
     e.setSingers(false);
     const n = env.log.length;

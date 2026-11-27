@@ -1025,6 +1025,7 @@ Conventions for this iteration:
 - [x] 63. Chorus of five voices, Property 85; endingidi third pass, Property 87 _Requirements: 31.1, 31.2, 26.3_
 - [x] 65. Time-stamped file names and a main-row Download button _Requirements: 33.1, 33.2_
 - [x] 66. Quality profile from the device (quality.ts, scene, dancers, garments, App, page settings), Properties 88 and 89 _Requirements: 34.1 to 34.4_
+- [x] 67. Icon-only compact bar and chips, extra quality cuts, automatic 2D fallback, singers off everywhere, dancers off on phones, Property 90 _Requirements: 35.1 to 35.4_
 - [x] 64. Rename to Omubala Studio; docs and changelog updated _Requirements: 32.1_
 ## Notes
 

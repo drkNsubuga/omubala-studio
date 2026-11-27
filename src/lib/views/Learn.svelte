@@ -383,7 +383,17 @@
   .summary h3 { margin: 0 0 0.25rem; }
   .real { position: relative; min-height: 46dvh; display: flex; flex-direction: column; }
   .real > :global(*) { flex: 1 1 auto; min-height: 46dvh; }
-  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .chips { display: flex; flex-wrap: nowrap; gap: 0.4rem; overflow-x: auto; padding-bottom: 0.2rem; }
+  .chips .btn { flex: 0 0 auto; }
+  .lesson-card > div { min-width: 0; }
+  .lesson-card .dim { overflow-wrap: anywhere; }
+  /* Narrow screens: the long note shows two lines, the full text is the tooltip. */
+  @media (max-width: 700px) {
+    .learn { padding: 0.5rem; }
+    .lesson-card { padding: 0.6rem 0.7rem; gap: 0.6rem; }
+    .lesson-card .dim:nth-of-type(2) { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .speed { flex-wrap: wrap; }
+  }
   .chip[aria-pressed='true'], .speed .btn[aria-pressed='true'] { border-color: var(--accent-hit); background: rgba(255, 200, 87, 0.15); }
   .hint { margin: 0; }
   .level { margin-left: 0.5rem; font-size: 0.7rem; padding: 0 0.45rem; border-radius: 0.5rem; border: 1px solid var(--accent); color: var(--accent); }

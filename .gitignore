@@ -6,3 +6,8 @@ assets-src/
 screenshots/
 notes.txt
 recordings
+
+# Demo_Pipeline outputs and author-supplied inputs (never committed, never edited at run time)
+.demo-cache/
+dist-media/
+assets-src/manual/

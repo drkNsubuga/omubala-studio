@@ -1,12 +1,12 @@
 <script lang="ts">
   import { onMount, type Component } from 'svelte';
   import { loadTargets, tunings } from './lib/instruments';
-  import { readEnvironment, type QualityInput } from './lib/stage/quality';
-  import { chooseViewMode, classifyTier, detectDeviceInfo, nextViewMode, type StageEvent, type ViewMode } from './lib/view-mode';
+  import { qualityFor, readEnvironment, type QualityInput } from './lib/stage/quality';
+  import { chooseViewMode, classifyTier, detectDeviceInfo, detectPhone, nextViewMode, type StageEvent, type ViewMode } from './lib/view-mode';
   import { watchCompact } from './lib/ui/viewport';
   import { presentationFor, watchReducedMotion } from './lib/motion';
   import { dictionary, t } from './lib/i18n';
-  import { effectiveReducedMotion, loadSettings, saveSettings, type Settings } from './lib/settings';
+  import { defaultSettingsFor, effectiveReducedMotion, loadSettings, saveSettings, type Settings } from './lib/settings';
   import type { Layout } from './lib/stage/arrange';
   import type { GrooveSample } from './lib/stage/scene';
   import InstrumentPicker from './lib/views/InstrumentPicker.svelte';
@@ -34,7 +34,8 @@
   const entries = pickerEntries(targets, errors);
 
   let mode = $state<Mode>('play');
-  let settings = $state<Settings>(loadSettings());
+  // Phones start with the dancers off; a saved choice always wins.
+  let settings = $state<Settings>(loadSettings(undefined, defaultSettingsFor(detectPhone())));
   let active = $state<PickerId[]>([firstEnabled(entries)]);
   let limitMsg = $state('');
   let limitTimer: ReturnType<typeof setTimeout> | undefined;
@@ -76,7 +77,11 @@
   let viewMode = $state<ViewMode>(chooseViewMode(classifyTier(info), info.hasWebGL2));
   // The Stage scales pixel ratio, shadows, dancer detail and cloth rate from the device tier, battery saver and Save-Data.
   const quality = $derived<QualityInput>({ tier: classifyTier(info), dpr: env.dpr, saver: settings.batterySaver || env.saveData, slow: false });
-  const onStageFail = (ev: StageEvent) => (viewMode = nextViewMode(viewMode, ev));
+  let simpleNote = $state(false);
+  const onStageFail = (ev: StageEvent) => {
+    if (ev === 'too-slow' && viewMode === 'stage3d') simpleNote = true;
+    viewMode = nextViewMode(viewMode, ev);
+  };
   $effect(() => {
     if (mode !== 'play' || viewMode !== 'stage3d') arranging = false;
   });
@@ -108,7 +113,8 @@
 
   async function start() {
     if (!engine) {
-      const e = createEngine(targets);
+      const qp = qualityFor({ ...quality, slow: false });
+      const e = createEngine(targets, { maxVoices: qp.maxVoices, chorusSize: qp.chorusSize });
       e.onStateChange((s) => (audioState = s));
       engine = e;
     }
@@ -265,7 +271,7 @@
   {#if mode === 'play'}
     <InstrumentPicker {entries} {active} {tr} onToggle={toggle} {limitMsg} {drumNote} {reducedMotion} {compact} />
 
-    <p class="sr-note" role="status" aria-live="polite">{dancerFailed ? tr('dancer.fallback') : ''}</p>
+    <p class="sr-note" role="status" aria-live="polite">{simpleNote ? tr('view.simple') : dancerFailed ? tr('dancer.fallback') : ''}</p>
 
     <main class="stage">
       {#if showGhost}

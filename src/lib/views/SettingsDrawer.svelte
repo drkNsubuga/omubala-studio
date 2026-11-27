@@ -217,8 +217,9 @@
     right: 0;
     z-index: 20;
     width: min(20rem, calc(100vw - 1rem));
-    max-height: 80vh;
+    max-height: min(80vh, calc(100dvh - 4.5rem));
     overflow: auto;
+    overscroll-behavior: contain;
     display: flex;
     flex-direction: column;
     gap: 0.7rem;
@@ -258,6 +259,9 @@
     gap: 0.35rem;
   }
   .seg button {
+    min-width: 0;
+    padding: 0 0.3rem;
+    overflow-wrap: anywhere;
     flex: 1 1 0;
     min-width: 44px;
     min-height: 44px;

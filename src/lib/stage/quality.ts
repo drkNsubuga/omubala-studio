@@ -35,12 +35,19 @@ export interface Quality {
   clothEvery: number;
   /** Share of the spark particles per hit. */
   sparkScale: number;
+  /** Cloth normals are recomputed with the vertices; off on weaker phones (the lighting of the folds is then fixed). */
+  clothNormals: boolean;
+  /** Highest frame rate of the Stage. */
+  fpsCap: 30 | 60;
+  /** Background-singer voices and the polyphony limit of the sound engine. */
+  chorusSize: number;
+  maxVoices: number;
 }
 
 const PROFILES: Record<QualityLevel, Omit<Quality, 'level'>> = {
-  high: { maxPixelRatio: 2, pixelBudget: 2_600_000, shadows: true, shadowMapSize: 512, maxDancers: 4, foldSegments: 36, foldRings: 1, strandScale: 1, hairScale: 1, clothEvery: 1, sparkScale: 1 },
-  mid: { maxPixelRatio: 1.5, pixelBudget: 1_100_000, shadows: true, shadowMapSize: 256, maxDancers: 2, foldSegments: 24, foldRings: 0.75, strandScale: 0.6, hairScale: 0.6, clothEvery: 2, sparkScale: 0.7 },
-  low: { maxPixelRatio: 1, pixelBudget: 600_000, shadows: false, shadowMapSize: 256, maxDancers: 2, foldSegments: 16, foldRings: 0.55, strandScale: 0.35, hairScale: 0.3, clothEvery: 3, sparkScale: 0.5 },
+  high: { maxPixelRatio: 2, pixelBudget: 2_600_000, shadows: true, shadowMapSize: 512, maxDancers: 4, foldSegments: 36, foldRings: 1, strandScale: 1, hairScale: 1, clothEvery: 1, sparkScale: 1, clothNormals: true, fpsCap: 60, chorusSize: 5, maxVoices: 16 },
+  mid: { maxPixelRatio: 1.5, pixelBudget: 1_100_000, shadows: true, shadowMapSize: 256, maxDancers: 2, foldSegments: 24, foldRings: 0.75, strandScale: 0.6, hairScale: 0.6, clothEvery: 2, sparkScale: 0.7, clothNormals: false, fpsCap: 60, chorusSize: 3, maxVoices: 12 },
+  low: { maxPixelRatio: 1, pixelBudget: 600_000, shadows: false, shadowMapSize: 256, maxDancers: 2, foldSegments: 16, foldRings: 0.55, strandScale: 0.35, hairScale: 0.3, clothEvery: 4, sparkScale: 0.5, clothNormals: false, fpsCap: 30, chorusSize: 2, maxVoices: 8 },
 };
 
 /** Level for the tier, one step lower when saving power or when frames are slow, never below low. */
@@ -75,8 +82,9 @@ export interface Detail {
   hairScale: number;
   clothEvery: number;
   maxDancers: number;
+  clothNormals: boolean;
 }
-export const FULL_DETAIL: Detail = { foldSegments: 36, foldRings: 1, strandScale: 1, hairScale: 1, clothEvery: 1, maxDancers: 4 };
+export const FULL_DETAIL: Detail = { foldSegments: 36, foldRings: 1, strandScale: 1, hairScale: 1, clothEvery: 1, maxDancers: 4, clothNormals: true };
 export function detailOf(q: Quality): Detail {
   return {
     foldSegments: q.foldSegments,
@@ -85,6 +93,7 @@ export function detailOf(q: Quality): Detail {
     hairScale: q.hairScale,
     clothEvery: q.clothEvery,
     maxDancers: q.maxDancers,
+    clothNormals: q.clothNormals,
   };
 }
 
@@ -95,4 +104,20 @@ export function readEnvironment(): { dpr: number; saveData: boolean } {
     dpr: typeof devicePixelRatio === 'number' && devicePixelRatio > 0 ? devicePixelRatio : 1,
     saveData: nav?.connection?.saveData === true,
   };
+}
+
+/** Frames measured before deciding, and the wait after a quality change so the new level can settle. */
+export const FALLBACK_SAMPLES = 90;
+export const FALLBACK_SETTLE_MS = 3000;
+/** Too slow means the average frame takes over 1.6 times the frame budget of the cap (under about 19 fps at 30). */
+export const FALLBACK_FACTOR = 1.6;
+/**
+ * True when even the lowest 3D level cannot keep up and the app should switch to the 2D view for the session.
+ * Only decides at the low level, after enough frames and after the last quality change has settled.
+ */
+export function shouldFallBack(i: { level: QualityLevel; avgFrameMs: number; samples: number; msSinceChange: number; cap: 30 | 60 }): boolean {
+  if (i.level !== 'low') return false;
+  if (!(i.samples >= FALLBACK_SAMPLES) || !(i.msSinceChange >= FALLBACK_SETTLE_MS)) return false;
+  if (!Number.isFinite(i.avgFrameMs)) return false;
+  return i.avgFrameMs > (1000 / i.cap) * FALLBACK_FACTOR;
 }

@@ -55,11 +55,12 @@ function rng(seed: number): () => number {
 }
 
 /** Voices of one chorus. Pure and repeatable for a seed; always CHORUS_SIZE voices, first one on time. */
-export function chorusPlan(seed: number): ChorusVoice[] {
+export function chorusPlan(seed: number, size: number = CHORUS_SIZE): ChorusVoice[] {
   const r = rng(Number.isFinite(seed) ? Math.floor(seed) : 1);
   const between = (lo: number, hi: number) => lo + (hi - lo) * r();
   const out: ChorusVoice[] = [];
-  for (let i = 0; i < CHORUS_SIZE; i++) {
+  const n = Math.max(2, Math.min(CHORUS_SIZE, Math.floor(Number.isFinite(size) ? size : CHORUS_SIZE)));
+  for (let i = 0; i < n; i++) {
     const man = i % 3 === 2; // roughly one voice in three is a man, an octave below
     out.push({
       pitchRatio: man ? 0.5 : 1,
@@ -174,16 +175,17 @@ export function createSingerVoice(
   dest: AudioNode,
   plan: SingerPlan,
   startAt: number = ctx.currentTime,
+  size: number = CHORUS_SIZE,
 ): Voice {
   const t0 = startAt;
   const dur = Math.max(MIN_PHRASE_S, plan.durMs / 1000);
   const out = ctx.createGain();
-  out.gain.value = PEAK_GAIN / Math.sqrt(CHORUS_SIZE);
+  out.gain.value = PEAK_GAIN / Math.sqrt(Math.max(2, Math.min(CHORUS_SIZE, size)));
   out.connect(dest);
   const noise = noiseBuffer(ctx, 1);
   const seed = (Math.round(plan.pitchHz * 100) ^ Math.floor(t0 * 1000)) >>> 0;
   const sources: AudioScheduledSourceNode[] = [];
-  for (const v of chorusPlan(seed)) sources.push(...person(ctx, out, v, plan, t0, dur, noise));
+  for (const v of chorusPlan(seed, size)) sources.push(...person(ctx, out, v, plan, t0, dur, noise));
   let stopped = false;
   return {
     id: `singer-${plan.vowel}-${Math.round(plan.pitchHz)}`,

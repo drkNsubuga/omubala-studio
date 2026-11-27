@@ -156,7 +156,7 @@ describe('detail scaling for weaker phones', () => {
   it('lower detail gives fewer triangles, and the strands and hair stay present', () => {
     const tri2 = (ms: THREE.Mesh[]) => ms.reduce((n, m) => n + tri(m), 0);
     const full = buildGarment('female', rig(), new THREE.MeshStandardMaterial(), THREE);
-    const low = buildGarment('female', rig(), new THREE.MeshStandardMaterial(), THREE, { foldSegments: 16, foldRings: 0.55, strandScale: 0.35, hairScale: 0.3, clothEvery: 3, maxDancers: 2 });
+    const low = buildGarment('female', rig(), new THREE.MeshStandardMaterial(), THREE, { foldSegments: 16, foldRings: 0.55, strandScale: 0.35, hairScale: 0.3, clothEvery: 3, maxDancers: 2, clothNormals: false });
     expect(tri2(low)).toBeLessThan(tri2(full) * 0.6);
     expect(low.some((m) => m.name.endsWith('fringe'))).toBe(true);
     expect(low.some((m) => m.name.endsWith('pelt'))).toBe(true);

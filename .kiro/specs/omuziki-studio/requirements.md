@@ -583,3 +583,9 @@ A fifth iteration turns the record bar into a small looper pedal. While the user
 2. THE canvas pixel ratio SHALL be at least 0.75, at most the device ratio and the level's ceiling, and SHALL keep the drawn pixel count within the level's budget, recalculated on every resize.
 3. WHEN the average frame time exceeds 24 ms, THE Stage SHALL step the level down once and keep it there.
 4. THE page SHALL not zoom on double tap, pull to refresh, flash on tap, or draw under notches.
+
+### Requirement 35: Small screens, slow phones and defaults
+1. WHILE the Compact_Layout is in effect, THE record bar SHALL show icon buttons with their words kept as tooltips and accessible names, and inactive instrument chips SHALL show only their icon.
+2. WHEN the lowest 3D quality level still averages more than 1.6 times the frame budget over 90 running frames, at least 3 s after the last quality change, THE Studio SHALL switch to the Fallback_View for the session and say so.
+3. THE Background_Singers SHALL be off by default on every device, and ON a phone (touch as the main input and a short side under 700 CSS px) THE dancers SHALL be off by default; a saved setting SHALL always win over these defaults.
+4. THE quality level SHALL also set the frame cap, cloth lighting updates, the polyphony limit and the chorus size.

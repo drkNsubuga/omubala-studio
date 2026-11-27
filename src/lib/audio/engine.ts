@@ -46,8 +46,8 @@ export interface Engine {
   readonly singersEnabled: boolean;
 }
 
-/** Background_Singers are on unless the user turns them off. */
-export const SINGERS_DEFAULT = true;
+/** Background_Singers start off; the user turns them on in Settings. */
+export const SINGERS_DEFAULT = false;
 
 /** Pure timer decision: delay in ms until the response starts, with its plan, or null. */
 export function planResponseTimer(
@@ -58,7 +58,13 @@ export function planResponseTimer(
   return plan ? { delayMs: Math.max(0, plan.startT - nowMs), plan } : null;
 }
 
-export function createEngine(targets?: readonly Target[]): Engine {
+export interface EngineOptions {
+  /** Polyphony limit (default 16). Weaker phones use fewer voices. */
+  maxVoices?: number;
+  /** Background-singer voices per phrase (default 5). */
+  chorusSize?: number;
+}
+export function createEngine(targets?: readonly Target[], options: EngineOptions = {}): Engine {
   const ctx = new AudioContext({ latencyHint: 'interactive' });
   const masterGain = ctx.createGain();
   masterGain.gain.value = 0.8;
@@ -67,7 +73,7 @@ export function createEngine(targets?: readonly Target[]): Engine {
   const byId = new Map<string, Target>(
     (targets ?? loadTargets(tunings).targets).map((t) => [t.id, t]),
   );
-  const pool = new VoicePool();
+  const pool = new VoicePool(options.maxVoices ?? 16);
   const held = new Map<string, Voice>();
   let bowed: { hz: number; t: number } | null = null;
   const singerPool = createSingerPool();
@@ -98,7 +104,7 @@ export function createEngine(targets?: readonly Target[]): Engine {
     responseTimer = setTimeout(() => {
       responseTimer = undefined;
       if (!singersOn) return;
-      singerPool.trigger('singer', () => createSingerVoice(ctx, masterGain, plan, ctx.currentTime));
+      singerPool.trigger('singer', () => createSingerVoice(ctx, masterGain, plan, ctx.currentTime, options.chorusSize));
     }, r.delayMs);
   }
 

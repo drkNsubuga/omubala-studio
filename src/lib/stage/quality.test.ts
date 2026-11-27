@@ -64,3 +64,48 @@ describe('Feature: omuziki-studio, Property 89: pixel ratio fits the budget and 
     expect(pixelRatioFor(qualityFor({ tier: 'mid', dpr: Number.NaN, saver: false, slow: false }), Number.NaN, -5, Number.NaN)).toBeGreaterThanOrEqual(0.75);
   });
 });
+
+describe('device cost fields', () => {
+  it('weaker levels use fewer voices, a smaller chorus and a lower frame cap, and drop cloth normals', () => {
+    const at = (tier: 'low' | 'mid' | 'high') => qualityFor({ tier, dpr: 2, saver: false, slow: false });
+    expect(at('low').maxVoices).toBeLessThan(at('mid').maxVoices);
+    expect(at('mid').maxVoices).toBeLessThan(at('high').maxVoices);
+    expect(at('low').chorusSize).toBeLessThan(at('high').chorusSize);
+    expect(at('low').fpsCap).toBe(30);
+    expect(at('high').fpsCap).toBe(60);
+    expect(at('high').clothNormals).toBe(true);
+    expect(at('mid').clothNormals).toBe(false);
+    expect(at('low').chorusSize).toBeGreaterThanOrEqual(2);
+    expect(at('low').maxVoices).toBeGreaterThanOrEqual(8);
+  });
+});
+
+import { shouldFallBack, FALLBACK_SAMPLES, FALLBACK_SETTLE_MS } from './quality';
+describe('Feature: omuziki-studio, Property 90: the 2D fallback happens only when even the low level is too slow', () => {
+  /** **Validates: automatic switch to the simple view** */
+  it('holds', () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom('low', 'mid', 'high') as fc.Arbitrary<'low' | 'mid' | 'high'>,
+        fc.double({ min: 1, max: 300, noNaN: true }),
+        fc.integer({ min: 0, max: 400 }),
+        fc.double({ min: 0, max: 20000, noNaN: true }),
+        fc.constantFrom(30 as const, 60 as const),
+        (level, avg, samples, since, cap) => {
+          const r = shouldFallBack({ level, avgFrameMs: avg, samples, msSinceChange: since, cap });
+          if (r) {
+            expect(level).toBe('low');
+            expect(samples).toBeGreaterThanOrEqual(FALLBACK_SAMPLES);
+            expect(since).toBeGreaterThanOrEqual(FALLBACK_SETTLE_MS);
+            expect(avg).toBeGreaterThan(1000 / cap);
+          }
+        },
+      ),
+      { numRuns: 100 },
+    );
+    expect(shouldFallBack({ level: 'low', avgFrameMs: 70, samples: 90, msSinceChange: 5000, cap: 30 })).toBe(true);
+    expect(shouldFallBack({ level: 'low', avgFrameMs: 40, samples: 90, msSinceChange: 5000, cap: 30 })).toBe(false);
+    expect(shouldFallBack({ level: 'low', avgFrameMs: 70, samples: 90, msSinceChange: 1000, cap: 30 })).toBe(false);
+    expect(shouldFallBack({ level: 'low', avgFrameMs: Number.NaN, samples: 90, msSinceChange: 5000, cap: 30 })).toBe(false);
+  });
+});

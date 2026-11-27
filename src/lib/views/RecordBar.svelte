@@ -48,26 +48,41 @@
     </div>
   {/if}
   <div class="row">
-    <button type="button" class="rec" aria-pressed={recording} onclick={() => (recording ? session.stop() : session.record())}>
-      {recording ? tr('transport.recordStop') : tr('transport.record')}
+    <button type="button" class="rec" aria-pressed={recording} title={recording ? tr('transport.recordStop') : tr('transport.record')} onclick={() => (recording ? session.stop() : session.record())}>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        {#if recording}<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />{:else}<circle cx="12" cy="12" r="6.5" fill="currentColor" />{/if}
+      </svg>
+      <span class="lbl">{recording ? tr('transport.recordStop') : tr('transport.record')}</span>
     </button>
     <button
       type="button"
       aria-pressed={playing}
+      title={playing ? tr('transport.pause') : tr('transport.play')}
       disabled={recording || snap.loop.exporting}
       onclick={() => session.toggle()}
     >
-      {playing ? tr('transport.pause') : tr('transport.play')}
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        {#if playing}<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" />{:else}<path d="M8 5v14l11-7z" fill="currentColor" />{/if}
+      </svg>
+      <span class="lbl">{playing ? tr('transport.pause') : tr('transport.play')}</span>
     </button>
-    <button type="button" onclick={() => session.stop()} disabled={snap.mode === 'idle' && !snap.loop.exporting}>{tr('transport.stop')}</button>
+    <button type="button" title={tr('transport.stop')} onclick={() => session.stop()} disabled={snap.mode === 'idle' && !snap.loop.exporting}>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="currentColor" /></svg>
+      <span class="lbl">{tr('transport.stop')}</span>
+    </button>
     {#if canDownload}
-      <button type="button" class="dl" aria-label={tr('take.download')} onclick={() => session.downloadTake()}>{tr('ui.download')}</button>
+      <button type="button" class="dl" title={tr('take.download')} aria-label={tr('take.download')} onclick={() => session.downloadTake()}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 4h2v8.2l3-3 1.4 1.4L12 16.1l-5.4-5.5L8 9.2l3 3zM5 18h14v2H5z" fill="currentColor" /></svg>
+        <span class="lbl">{tr('ui.download')}</span>
+      </button>
     {/if}
-    <button type="button" aria-expanded={open} aria-controls="transport-more" onclick={() => (open = !open)}>{tr('transport.more')}</button>
+    <button type="button" aria-expanded={open} aria-controls="transport-more" title={tr('transport.more')} onclick={() => (open = !open)}>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="5.5" cy="12" r="1.9" fill="currentColor" /><circle cx="12" cy="12" r="1.9" fill="currentColor" /><circle cx="18.5" cy="12" r="1.9" fill="currentColor" /></svg>
+      <span class="lbl">{tr('transport.more')}</span>
+    </button>
     <span class="pos" role="timer" aria-label={tr('transport.position')}>{snap.positionLabel}</span>
     <span class="status" role="status" aria-live="polite" title={status}>{status}</span>
-  </div>
-  {#if !reducedMotion && snap.source === 'take'}
+  </div>  {#if !reducedMotion && snap.source === 'take'}
     <div class="progress" aria-hidden="true"><div style:width="{progress * 100}%"></div></div>
   {/if}
 </div>
@@ -158,4 +173,32 @@
     height: 100%;
     background: #ffd166;
   }
+  button { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; }
+  button svg { width: 1.35rem; height: 1.35rem; flex: none; }
+  /* Narrow screens: icons only. The words stay for screen readers and show as a tooltip. */
+  .compact .lbl,
+  .record-bar:has(.row) .lbl.hide-narrow {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .compact .pos { font-size: 0.7rem; max-width: 4.6rem; overflow: hidden; text-overflow: ellipsis; }
+  /* The one-line message would push the icons: on narrow screens it becomes a small pill above the bar. */
+  .compact .status {
+    position: absolute;
+    left: 0.25rem;
+    bottom: calc(100% + 0.25rem);
+    max-width: calc(100% - 0.5rem);
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    background: var(--bg-elev);
+    border: 1px solid var(--accent-hit);
+    white-space: normal;
+    z-index: 4;
+  }
+  .compact .status:empty { display: none; }
+  .more { max-width: 100%; }
 </style>

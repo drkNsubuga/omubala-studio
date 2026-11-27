@@ -21,7 +21,8 @@ export const SETTINGS_KEY = 'omuziki.settings.v1';
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   dancers: Object.freeze({ mode: 'lead', who: 'both' }) as Settings['dancers'],
-  singers: true,
+  // Background singers start off everywhere; one tap in Settings turns them on.
+  singers: false,
   motion: 'system',
   locale: 'en',
   batterySaver: false,
@@ -37,9 +38,18 @@ function pick<T>(allowed: readonly T[], v: unknown, fallback: T): T {
   return allowed.includes(v as T) ? (v as T) : fallback;
 }
 
+/** Defaults for a phone: the same, but with the dancers off (they are the costliest part of the Stage). */
+export const PHONE_DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
+  ...DEFAULT_SETTINGS,
+  dancers: Object.freeze({ mode: 'off', who: 'both' }) as Settings['dancers'],
+});
+/** Defaults for this device. Saved choices always win over these. */
+export function defaultSettingsFor(phone: boolean): Readonly<Settings> {
+  return phone ? PHONE_DEFAULT_SETTINGS : DEFAULT_SETTINGS;
+}
+
 /** Never throws. Invalid or missing fields take defaults; valid fields are kept. */
-export function parseSettings(raw: string | null | undefined): Settings {
-  const d = DEFAULT_SETTINGS;
+export function parseSettings(raw: string | null | undefined, d: Readonly<Settings> = DEFAULT_SETTINGS): Settings {
   let obj: Record<string, unknown> = {};
   try {
     if (typeof raw === 'string') {
@@ -77,12 +87,12 @@ function defaultStorage(): Storage | undefined {
   }
 }
 
-export function loadSettings(storage?: Pick<Storage, 'getItem'>): Settings {
+export function loadSettings(storage?: Pick<Storage, 'getItem'>, defaults: Readonly<Settings> = DEFAULT_SETTINGS): Settings {
   try {
     const st = storage ?? defaultStorage();
-    return parseSettings(st ? st.getItem(SETTINGS_KEY) : null);
+    return parseSettings(st ? st.getItem(SETTINGS_KEY) : null, defaults);
   } catch {
-    return parseSettings(null);
+    return parseSettings(null, defaults);
   }
 }
 

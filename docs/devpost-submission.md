@@ -27,7 +27,7 @@ Traditional Ugandan instruments are hard to reach without an instrument or a tea
 - Instruments are framed to fill the stage, on a platform, so they are large enough to hit on a phone.
 - A settings drawer (gear button) holds dancers (off, lead pair, full group), who dances (both, male, female), background singers, motion (system default or reduce), language (EN or LG, Luganda TBC) and battery saver.
 - Playful feedback on every hit: sparks, a ripple ring, and a beat light that pulses with the tempo. Reduced motion turns these effects off.
-- Optional wordless synthesised background singers answer the drum groove. You can turn them off. They are sound design, not a traditional song, and have no lyrics.
+- Optional wordless synthesised background singers answer the drum groove. They are off by default and turned on in Settings. They are sound design, not a traditional song, and have no lyrics.
 - A three.js 3D Stage with all eight instruments, plus a 2D Fallback_View for low-tier devices and keyboard play. On the Fallback_View, or if the dancer models fail to load, a canvas silhouette dancer takes the place of the 3D dancers.
 - Learn Mode with 15 lessons (a starter and a longer practice lesson for each instrument), a speed choice that starts slow, an instrument filter, and keys limited to the lesson's instrument. Timing feedback is perfect, good or miss. Lesson patterns are practice exercises and are TBC.
 - Arrange mode (Settings, Layout): drag, rotate, orbit and zoom the instruments and the dancers by touch or mouse. The layout is saved on the device.

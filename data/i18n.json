@@ -63,6 +63,7 @@
     "arrange.dancerFemale": "Dancer (female)",
     "picker.strip": "Choose instruments",
     "dancer.fallback": "Dancers could not load, showing the glow dancer instead",
+    "view.simple": "Switched to the simple view to keep it smooth",
     "transport.record": "Record",
     "transport.recordStop": "Stop recording",
     "transport.play": "Play",

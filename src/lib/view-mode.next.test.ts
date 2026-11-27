@@ -15,3 +15,17 @@ describe('nextViewMode', () => {
     }
   });
 });
+
+import { isPhoneLike } from './view-mode';
+describe('slow-device fallback and phone detection', () => {
+  it('too-slow moves the Stage to the 2D view for good', () => {
+    expect(nextViewMode('stage3d', 'too-slow')).toBe('fallback');
+    expect(nextViewMode('fallback', 'too-slow')).toBe('fallback');
+  });
+  it('a phone is a touch device with a short side under 700 px', () => {
+    expect(isPhoneLike({ coarsePointer: true, shortSidePx: 412 })).toBe(true);
+    expect(isPhoneLike({ coarsePointer: true, shortSidePx: 820 })).toBe(false); // tablet
+    expect(isPhoneLike({ coarsePointer: false, shortSidePx: 412 })).toBe(false); // small laptop window
+    expect(isPhoneLike({ coarsePointer: true, shortSidePx: Number.NaN })).toBe(false);
+  });
+});
