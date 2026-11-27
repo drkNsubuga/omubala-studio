@@ -101,3 +101,11 @@ The shaker is still synthesised noise, with no recorded audio. One hit is now a 
 - **Legs.** Skirt and wrap now stop at about 14% of body height. Leg skin above the lowest 17% of the body is still removed, so the lower legs and feet show under the hem and nothing shows through the cloth.
 - **Chorus.** Each background-singer phrase is now five different people, with about one in three a man an octave lower. They start up to 90 ms apart and are slightly out of tune with each other (up to 14 cents). Each has its own vibrato rate and depth, a slow pitch drift, a scoop up into the note, breath noise and a body size (formant scale). It is still synthesised, wordless sound design, not a traditional song or a recording.
 - **Picker.** Instruments that are not active are shown in grayscale; hover or focus brings the colour back. The "up to 3 instruments" warning is now a pill toast under the picker that matches the glowing UI and disappears after 3.5 s.
+
+## Endingidi sound, third pass (TBC)
+Still synthesised, with no samples. Following the written brief for pitch, friction and body:
+- **Pitch.** A new note slides in from the last one with an exponential glide of 25 to 60 ms (longer for bigger leaps) when it comes within 1.5 s. The first note of a phrase, or one after a pause, scoops up from 30 to 60 cents below. A slide and a scoop never happen together. Vibrato (about 5 Hz, about 1% of the pitch) grows in after 0.2 s.
+- **Two bowing styles.** A note within 0.35 s of the last is a brisk stroke: a quick 18 ms attack, a strong bite and no swell. A longer note has a softer 70 to 100 ms attack, a slow swell of 14 to 24% in loudness over 2 to 4 s, and a bow direction change every 1.3 to 2.7 s while it is held.
+- **Bow friction.** A noise band centred near 2 kHz (from 1.2 to 3.5 kHz) bites on every attack and every bow change, over a faint steady hiss.
+- **Gourd body.** Two resonant bands at about 380 Hz and 1 kHz give the hollow, slightly nasal sound, with a thin edge at 2.3 kHz.
+- **Not used.** No square wave, no samples, no reverb or pads, no stepped pitch. The raw sawtooth pair is still a synthesiser waveform, so this stays an approximation. Property 87 checks the plan: glide 25 to 60 ms, scoop 30 to 60 cents, brisk notes crisp and long notes scooped, swelled and re-bowed.

@@ -11,7 +11,7 @@
 
 ## Facts you can reuse
 
-- Omuziki Studio plays six Ugandan instruments: engoma/engalabi (drums), amadinda/embaire (xylophones), endere (flute), adungu, akogo and enkwanzi.
+- Omubala Studio plays eight Ugandan instruments (the first six are): engoma/engalabi (drums), amadinda/embaire (xylophones), endere (flute), adungu, akogo and enkwanzi.
 - It is an offline-capable PWA and runs on a phone.
 - Sounds are synthesised with the Web Audio API. There are no recordings.
 - It was built spec-driven with Kiro (requirements, design, tasks).
@@ -24,7 +24,7 @@ Do not claim: accuracy of tunings or rhythms, endorsement by any cultural body, 
 ## Draft 1: X (max 280 characters)
 
 ```
-#KiroweenHackathon26 I built Omuziki Studio: six Ugandan instruments you can play offline on a phone, with synthesised sound. What I love most about @KIRO_HANDLE: [your favourite thing]. It changed how I [your change]. [LIVE_URL]
+#KiroweenHackathon26 I built Omubala Studio: six Ugandan instruments you can play offline on a phone, with synthesised sound. What I love most about @KIRO_HANDLE: [your favourite thing]. It changed how I [your change]. [LIVE_URL]
 ```
 
 Check the length after you fill it in. URLs count as 23 characters on X.
@@ -36,7 +36,7 @@ Check the length after you fill it in. URLs count as 23 characters on X.
 
 [One sentence on why you built this, in your own words.]
 
-Omuziki Studio is an offline PWA for six traditional Ugandan instruments: drums (engoma/engalabi), xylophones (amadinda/embaire), endere, adungu, akogo and enkwanzi. Sounds are synthesised in the browser, and the names, tunings and lessons are marked TBC until they are reviewed by Ugandan musicians.
+Omubala Studio is an offline PWA for six traditional Ugandan instruments: drums (engoma/engalabi), xylophones (amadinda/embaire), endere, adungu, akogo and enkwanzi. Sounds are synthesised in the browser, and the names, tunings and lessons are marked TBC until they are reviewed by Ugandan musicians.
 
 I built it with Kiro using specs: requirements, design, then tasks. It has 23 property-based tests.
 
@@ -54,7 +54,7 @@ Code: [REPO_URL]
 
 ```
 #KiroweenHackathon26
-I made Omuziki Studio: play six Ugandan instruments on your phone, even offline. [One line in your own words about why it matters to you.]
+I made Omubala Studio: play six Ugandan instruments on your phone, even offline. [One line in your own words about why it matters to you.]
 My favourite thing about Kiro: [your answer]. It changed how I [your change].
 [LIVE_URL]
 ```
@@ -65,3 +65,5 @@ My favourite thing about Kiro: [your answer]. It changed how I [your change].
 - [ ] Every `[bracket]` replaced with your own words.
 - [ ] Test count and links verified.
 - [ ] Post is public, and you saved its URL for the form.
+
+> Note: the numbers above are from the first iteration. Before posting, replace them with the current run: 351 tests in 115 files, 86 numbered properties, shell 56.9 KB gzip. Do not post a claim you have not re-checked.

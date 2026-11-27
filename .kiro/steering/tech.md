@@ -1,4 +1,4 @@
-# Tech Steering: Omuziki Studio
+# Tech Steering: Omubala Studio
 
 This file is the single source of truth for performance budgets, timing
 tolerances, and device targets referenced by `requirements.md` and

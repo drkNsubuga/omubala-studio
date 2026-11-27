@@ -137,9 +137,10 @@ export function createEngine(targets?: readonly Target[]): Engine {
         {
           // Slide in from the last bowed note when it was played within 1.5 s.
           const at = when ?? ctx.currentTime;
-          const from = bowed && at - bowed.t < 1.5 ? bowed.hz : undefined;
+          const gap = bowed ? at - bowed.t : Infinity;
+          const from = bowed && gap < 1.5 ? bowed.hz : undefined;
           bowed = { hz: f, t: at };
-          return createBowedVoice(ctx, masterGain, t.id, f, when, from);
+          return createBowedVoice(ctx, masterGain, t.id, f, when, from, gap);
         }
       case 'ensaasi':
         return f === undefined ? null : createShakerVoice(ctx, masterGain, t.id, f, when);

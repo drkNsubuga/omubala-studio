@@ -1,4 +1,4 @@
-# Implementation Plan: Omuziki Studio
+# Implementation Plan: Omubala Studio
 
 ## Overview
 
@@ -1013,6 +1013,17 @@ Conventions for this iteration:
 - [x] 55. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
+## Iteration 6: Requirements 26 to 32 (written after the work; all done)
+
+- [x] 56. Instruments: ensaasi and endingidi (tunings, builders, synth, engine, picker, icons, i18n, lessons, tests) _Requirements: 26.1 to 26.3_
+- [x] 57. Xylophone voice, skins and textures _Requirements: 26.4, 26.6_
+- [x] 58. Picker grayscale and limit toast, with the fixed-size icon _Requirements: 26.5_
+- [x] 59. Arrange in Settings, mouse support, dancer arrange, camera framing, label refit _Requirements: 27.1 to 27.5_
+- [x] 60. Lessons: picker, speed, instrument filter, real instrument, lesson-only keys, 15 lessons _Requirements: 28.1 to 28.4_
+- [x] 61. Dance motion, walking, pauses, turning, hip shake, Properties 77 to 83 _Requirements: 29.1 to 29.6_
+- [x] 62. Outfits, raffia, pelt, folds, cloth sway, leg cut, Properties 82 and 84 _Requirements: 30.1 to 30.5_
+- [x] 63. Chorus of five voices, Property 85; endingidi third pass, Property 87 _Requirements: 31.1, 31.2, 26.3_
+- [x] 64. Rename to Omubala Studio; docs and changelog updated _Requirements: 32.1_
 ## Notes
 
 - Iteration 5 (tasks 46 to 55) has no optional tasks; all of them are required.

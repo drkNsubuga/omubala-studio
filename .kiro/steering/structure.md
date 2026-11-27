@@ -10,7 +10,7 @@ src/
   main.ts                  app bootstrap
   App.svelte               shell, Instrument_Picker, nav
   lib/
-    instruments.ts         Instrument Catalog (six Core_Instruments, loads data/tunings.json)
+    instruments.ts         Instrument Catalog (eight instruments, loads data/tunings.json)
     view-mode.ts           Stage vs Fallback_View selection
     device-tier.ts         low/mid/high quality tier detection
     i18n.ts                English/Luganda dictionary (Luganda TBC)
@@ -29,7 +29,7 @@ src/
   components/              Svelte UI (Instrument_Picker, Stage, Fallback_View, LessonPanel, RecordButton, About)
 data/
   tunings.json             Tuning_Data, TBC values flagged for cultural review
-  lessons/*.json           six starter lessons (TBC)
+  lessons/*.json           15 lessons, a starter and a practice lesson per instrument (TBC)
 scripts/
   check-budget.ts          build-time Budget check
 public/                    icons, manifest

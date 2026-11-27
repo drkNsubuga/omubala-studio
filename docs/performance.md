@@ -79,7 +79,7 @@ npm run check-budget
 `scripts/check-budget.ts` exits non-zero and names the bundle if a JS or precache limit is exceeded (Req 6.3). The 3D Stage figure is the sum of all lazy chunks. The script excludes the `registerSW`, `sw` and `workbox` helper files from that sum.
 
 ## Iterations 4 and 5: layout, arrange, takes and loops
-Bundle sizes after iteration 5 (`npm run build`, `npm run check-budget`): shell JS 51.5 KB gzip of 150, 3D Stage 221.2 KB of 250, precache 1734.3 KB of 5120, dancer assets 691.4 KB of 3072.
+Bundle sizes now (`npm run build`, `npm run check-budget`): shell JS 56.9 KB gzip of 150, 3D Stage 229.5 KB of 250, precache 1780.5 KB of 5120, dancer assets 691.4 KB of 3072. The 3D chunk grew from 221.2 KB as the dancers gained cloth, folds, a raffia skirt and a goat pelt.
 
 Not yet measured, to do by hand on the Reference_Device and a laptop:
 | Check | Method | Result |
@@ -89,3 +89,11 @@ Not yet measured, to do by hand on the Reference_Device and a laptop:
 | Scheduler tick cost | Performance trace of the 25 ms timer during playback | not yet measured |
 | Frame time during a Take replay | Same method as check 6 while a Take replays | not yet measured |
 | Arrange drag on a phone | Drag, twist and orbit with three instruments, note any stutter | not yet measured |
+
+## Added since: measure these on the phone
+| Check | Method | Result |
+|---|---|---|
+| Frame time with four dancers, pleated skirts, raffia and pelt | Same method as check 6. About 4,700 triangles per dancer, vertices of the skirt, raffia and pelt are rewritten every frame. If the median is over 16.7 ms, lower the fold detail or the strand count first. | not yet measured |
+| Dancer turning, walking and pauses | Watch 2 minutes: they should turn, stay turned, and come back, and never overlap an instrument. | not yet checked |
+| Shaker, endingidi and chorus sound | Listen on phone speaker and headphones. Check the shaker is audible and not harsh, the endingidi is not buzzy, the chorus is not muddy. | not yet checked |
+| Lessons at "Very slow" | A new player should be able to hit Starter lessons without a miss streak. Try with two people. | not yet checked |

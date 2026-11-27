@@ -2,7 +2,7 @@
 
 ## Introduction
 
-Omuziki Studio is an offline-capable Progressive Web App where users play six traditional Ugandan instruments (drums, xylophone, flute, adungu, akogo, enkwanzi), follow short guided lessons, and record and share their playing. It is entered in the Kiroween 2026 Resurrection category, reviving traditional instruments in a digital form. Per Devpost `get_key_dates`, the submission deadline is 2026-12-04T22:00:00Z (2:00 PM Pacific Time), and the hackathon is currently in the `submissions_open` phase. All cultural data (instrument names, sizes, tunings, lesson patterns, Luganda labels) is marked TBC until confirmed by cultural reviewers. Endongo, endingidi, ennanga, sekitulege, ensaasi/endege, and agwara/amakondeere are future work, listed on the About screen only. Ensemble mode (two devices) and recorded samples are stretch items and are out of the core scope.
+Omubala Studio is an offline-capable Progressive Web App where users play six traditional Ugandan instruments (drums, xylophone, flute, adungu, akogo, enkwanzi), follow short guided lessons, and record and share their playing. It is entered in the Kiroween 2026 Resurrection category, reviving traditional instruments in a digital form. Per Devpost `get_key_dates`, the submission deadline is 2026-12-04T22:00:00Z (2:00 PM Pacific Time), and the hackathon is currently in the `submissions_open` phase. All cultural data (instrument names, sizes, tunings, lesson patterns, Luganda labels) is marked TBC until confirmed by cultural reviewers. Endongo, endingidi, ennanga, sekitulege, ensaasi/endege, and agwara/amakondeere are future work, listed on the About screen only. Ensemble mode (two devices) and recorded samples are stretch items and are out of the core scope.
 
 A later iteration adds physically informed drum synthesis including a distinct engalabi (Requirement 10), two-hand keyboard play (Requirement 11), multi-instrument play on one device (Requirement 12), groove-driven Ghost_Dancer and Background_Singers (Requirement 13), and a three.js Stage with procedurally modelled instruments (Requirement 14). Drum design draws on [Wikipedia: Ugandan traditional musical instruments](https://en.wikipedia.org/wiki/Ugandan_traditional_musical_instruments) (engoma: single-headed, cowhide skin, struck with a curved stick or hands, some containing a rattling stone) and [Wikipedia: Engalabi](https://en.wikipedia.org/wiki/Engalabi) (long cylindrical drum, reptile skin), plus the standard inharmonic mode ratios of an ideal circular membrane. All derived synthesis parameters are TBC.
 
@@ -14,7 +14,7 @@ A fifth iteration turns the record bar into a small looper pedal. While the user
 
 ## Glossary
 
-- **Studio**: The Omuziki Studio web application.
+- **Studio**: The Omubala Studio web application.
 - **Instrument_Picker**: The control used to select which Core_Instrument the Stage displays.
 - **Stage**: The interactive view showing the selected instrument and its targets.
 - **Target**: A tappable element of an instrument (drum skin zone, xylophone key, flute hole, adungu string, akogo tine, or enkwanzi pipe).
@@ -508,6 +508,66 @@ A fifth iteration turns the record bar into a small looper pedal. While the user
 20. WHILE reduced motion is in effect, THE Studio SHALL show the Loop position and the Count_In as text only, as in Requirement 24.14.
 21. THE docs SHALL state that the tempo range and bar choices are user-interface limits and not claims about any traditional tempo or rhythm, and THE Studio SHALL carry no recorded rhythm, tempo, or repertoire claim about any Core_Instrument.
 
+### Requirement 26: More instruments and a clearer picker
+**User Story:** As a player, I want ensaasi and endingidi, and a picker that shows what is active, so that I can play more of the tradition and see my choices.
+
+#### Acceptance Criteria
+1. THE Studio SHALL offer eight instruments: the six Core_Instruments, ensaasi (a set of three gourd shakers) and endingidi (one bowed string with six finger positions). Both new instruments SHALL carry `"status": "TBC"` tunings and a `// TODO(cultural-review)` comment, and SHALL leave the Future_Instruments list.
+2. WHEN a shaker Target is played, THE Sound_Engine SHALL sound one shake made of a heavier push, a short turn and a lighter return of many randomly timed seed strikes with a quiet continuous rustle, with no click, woodblock or metallic jingle.
+3. WHEN an endingidi position is held, THE Sound_Engine SHALL sound a bowed string until release, with a 25 to 60 ms exponential slide from a note played within 1.5 s, a 30 to 60 cent upward scoop on a new phrase, brisk articulated strokes for notes less than 0.35 s apart, a swell and bow changes on long notes, rosin noise between 1.2 and 3.5 kHz on attacks and bow changes, and two gourd resonances near 380 Hz and 1 kHz.
+4. THE xylophone voice SHALL be a dry mallet strike on a hardwood bar: a noise clack, a low thud, partial ratios near 1, 2.76 and 5.4, and a decay of 0.1 to 0.42 s that shortens as pitch rises, with no sustained or metallic ring.
+5. WHILE an instrument is not in the Active_Set, THE Instrument_Picker SHALL show it in grayscale, and WHEN the Active_Set limit is reached THE Studio SHALL show the warning as a pill message under the picker that disappears after 3.5 s and is announced with `role="alert"`.
+6. THE Studio SHALL show the 3D skins of the engoma (cowhide), engalabi (reptile-pattern), xylophone (hardwood on banana-stem supports), adungu and endingidi (cowhide) with procedurally drawn textures and no downloaded images.
+
+### Requirement 27: Arrange mode for instruments and dancers
+**User Story:** As a player, I want to move instruments and dancers with a mouse or touch, so that the stage looks the way I like.
+
+#### Acceptance Criteria
+1. THE Arrange control SHALL live in the Settings drawer under "Layout", SHALL be shown only on the 3D Stage in Play mode, and SHALL show a Done button and a banner on the Stage while on.
+2. WHILE Arrange mode is on, THE Stage SHALL show a faint footprint ring under every instrument and dancer, a bright ring on the selected one, a chip naming it, and rotate buttons for instruments only.
+3. WHEN the user drags with a mouse, THE Stage SHALL move the item under the pointer, SHALL rotate an instrument on a right-drag, SHALL orbit on a background drag and SHALL zoom on the wheel; touch SHALL do the same with one finger, two fingers and a pinch.
+4. THE dancers SHALL be movable inside the stage limits, SHALL stay at least 0.7 m apart, and their positions SHALL be saved in the layout and restored by Reset layout.
+5. WHEN dancers are shown, THE camera SHALL frame the dancers as well as the instruments so they stay visible in portrait and landscape.
+
+### Requirement 28: Lessons that are easy to choose and follow
+**User Story:** As a learner, I want slow, clear lessons on the real instrument, so that I can keep up.
+
+#### Acceptance Criteria
+1. THE Learn view SHALL offer an instrument filter, list lessons shortest first with a Starter or Practice badge, note count and expected duration, and default to "Very slow" (40% of the lesson tempo) with "Slow" and "Normal" as choices.
+2. THE Learn view SHALL show the real instrument (3D Stage or Fallback_View), glow the next note, and grade presses on it.
+3. WHILE a lesson runs, THE keyboard SHALL play only the lesson's instrument, and WHILE the lesson list is shown the instrument keys SHALL do nothing.
+4. EVERY instrument SHALL have a starter lesson and a longer practice lesson with its own tempo, and every lesson SHALL carry `"status": "TBC"` and a note that it is a practice exercise and not a claim about any tradition.
+
+### Requirement 29: Beat-reactive dance
+**User Story:** As a viewer, I want the dancers to move with the tempo and the energy of the playing.
+
+#### Acceptance Criteria
+1. THE dancers SHALL be driven by a smoothed tempo and intensity, with the hip cycle going from one circle per two beats to one per beat as the tempo rises from 90 to 150 BPM, and SHALL never jump when either input changes.
+2. THE hip yaw SHALL stay within 25 degrees and the tilt within 15 degrees, the knees SHALL bend 15 to 25 degrees, the feet SHALL lift at most 5 cm, the elbows SHALL stay between 75 and 90 degrees, and the chest and head SHALL counter-rotate so they stay upright.
+3. EACH dancer SHALL alternate between dancing in place, walking within 0.35 m of its spot at up to 0.32 m/s, and a short pause with reduced intensity, and about 3 in 10 dance phases SHALL include a full turn away from the audience for 3.5 to 7 s that always ends.
+4. THE female dancers SHALL have a quick damped hip shake after each accent that also drives the waist attire.
+5. WHILE reduced motion is in effect, THE dancers SHALL stand still and the overlay SHALL be off.
+6. THE docs SHALL state that all amplitudes, timings and the names "Baakisimba" and "Muwogola" are descriptions of a pace blend and are TBC.
+
+### Requirement 30: Layered outfits that move
+**User Story:** As a viewer, I want the dancers to wear believable layered clothes that move.
+
+#### Acceptance Criteria
+1. THE female dancer SHALL wear a bodice, a pleated floor-length skirt with hem trim, a contrast sash with two tails, puffed shoulders and sleeves; THE male dancer SHALL wear a fitted tunic, a wrapped waist cloth with a band, hem trim and a knot tail.
+2. BOTH dancers SHALL wear a raffia-style skirt of separate red and yellow strands and a goat-pelt piece with brown leather and black and white hair clumps over the rear hips, all built as geometry in code and sitting outside the skirt folds.
+3. THE skirts SHALL have pleats whose depth grows from the waist to the hem, with surface normals recomputed as the cloth swings, and the cloth SHALL carry a woven or striped texture with a bump map and no emblem, symbol or text.
+4. THE strands, hair and cloth SHALL swing on damped springs that lag the hips, with the waist fixed, the pelt slower than the strands, and hems only flaring outward.
+5. THE hem SHALL stop near 14% of body height so the lower legs and feet show below it, and THE leg skin above that SHALL be removed so no leg shows through the cloth.
+
+### Requirement 31: Sung chorus
+**User Story:** As a listener, I want the background singers to sound like a group of people.
+
+#### Acceptance Criteria
+1. EACH background-singer phrase SHALL be sung by five synthesised voices, about one in three a man an octave lower, starting up to 90 ms apart, tuned within 14 cents of each other, each with its own vibrato, drift, upward scoop, breath noise and formant scale.
+2. THE singers SHALL stay wordless, SHALL not count against the 16-voice limit, and SHALL be described in the docs as sound design and not a traditional song.
+
+### Requirement 32: Name
+1. THE app's display name SHALL be "Omubala Studio" in the page title, the install name ("Omubala"), the About screen and the docs; internal identifiers (the spec folder, property tags and the `omuziki.*` storage keys) MAY keep their earlier names so saved settings are not lost.
 ## Stretch (out of core scope)
 
 - Ensemble mode: two devices play together in real time.

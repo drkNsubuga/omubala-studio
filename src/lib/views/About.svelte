@@ -6,10 +6,10 @@
 </script>
 
 <section class="about" aria-labelledby="about-title">
-  <h2 id="about-title">About Omuziki Studio</h2>
+  <h2 id="about-title">About Omubala Studio</h2>
 
   <p>
-    Omuziki Studio is a tribute to traditional Ugandan instruments. It
+    Omubala Studio is a tribute to traditional Ugandan instruments. It
     credits the musical traditions of Uganda and the people who keep them
     alive. All sounds are synthesised on your device and are not recordings
     of any musician.

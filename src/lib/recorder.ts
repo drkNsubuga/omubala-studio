@@ -101,13 +101,13 @@ export function downloadBlob(blob: Blob, filename: string): void {
 /** Shares or downloads the recording, whichever the device supports. */
 export async function shareOrDownload(
   blob: Blob,
-  baseName = 'omuziki-recording',
+  baseName = 'omubala-recording',
 ): Promise<ShareAction> {
   const filename = `${baseName}.${extensionFor(blob)}`;
   const action = pickShareAction(canShareFiles(blob, filename));
   if (action === 'share') {
     const file = new File([blob], filename, { type: blob.type });
-    await navigator.share({ files: [file], title: 'Omuziki Studio recording' });
+    await navigator.share({ files: [file], title: 'Omubala Studio recording' });
   } else {
     downloadBlob(blob, filename);
   }

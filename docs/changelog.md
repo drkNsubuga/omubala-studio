@@ -1,0 +1,37 @@
+# Changelog
+
+Everything built, in the order it happened. All instrument, tuning, lesson, attire and dance values are TBC unless stated. Numbers (tests, sizes) are from the last run, not from each step.
+
+## Iteration 1: base app
+Svelte 5 + TypeScript + Vite PWA. Synthesised drums (modal model), xylophone, flute, adungu, akogo, enkwanzi with a 16-voice limit; 3D Stage with a 2D fallback; Learn Mode with timing windows (60 and 150 ms); record, share and download; English and Luganda labels (Luganda TBC); About screen with credits and the TBC list; budget check script; hooks, steering, custom agent.
+
+## Iteration 2: playing together
+Two-hand keyboard keymap, up to 3 instruments at once, four drums, drum sound finetuned (six modes, centre and edge, stone rattle), ghost dancer and background singers that answer the drums, groove analysis.
+
+## Iteration 3: dancers and playful stage
+Quaternius CC0 dancer models and clips (691 KB), garments built in code, camera framing so instruments fill the stage, sparks, ripples and beat light, Settings drawer (dancers, who dances, singers, motion, language, battery saver), Devpost sync hook, Devpost draft.
+
+## Iteration 4: phone layout and Arrange
+Compact 100dvh layout with chip picker and one-row record bar, size floors so instruments do not shrink, adungu with thin strings that vibrate, Arrange mode (drag, rotate, orbit, zoom) saved in settings.
+
+## Iteration 5: takes, transport, loops
+Record a take and replay it through the instruments (lights follow), Play becomes Pause, Stop, Space toggle, lookahead scheduler, loop composer (tempo 60 to 180, 1, 2 or 4 bars, count-in, click outside the master output, up to 8 layers, quantize, mute, delete, export), loop saved on the device. Properties 60 to 76.
+
+## Iteration 6 (since then, in the order asked)
+- **Console fix.** A prop named `state` made Svelte read `$state` as a store (`store_invalid_shape`). Renamed to `snap`.
+- **Arrange, second pass.** Mouse support (left-drag move, right-drag rotate, wheel zoom, hover cursor), dancers can be moved and are saved, clearer UI (banner, rings, selection chip, Done button), then moved into Settings under Layout and styled like the other buttons. Labels refit after the camera moves.
+- **Ensaasi** added (three gourd shakers, synthesised seed shake). First version was silent because the engine switch lacked its case; fixed and tested. Sound later rebuilt as a push and a lighter return of 60 randomly timed seed strikes with a sandy rustle.
+- **Endingidi** added (six finger positions, held bowed string). Sound finetuned three times: gourd body bands, rosin noise, exponential slides, scoops, brisk and sustained strokes, bow changes. Property 87.
+- **Xylophone** rebuilt as a dry mallet strike on hardwood (clack, thud, short free-bar partials).
+- **Lessons.** 15 lessons (a starter and a longer practice lesson per instrument), instrument filter, Starter or Practice badge, "Very slow" default speed, 3 s lead-in, the real instrument shown and lit, keys limited to the lesson instrument.
+- **Skins.** Cowhide (engoma, adungu, endingidi), reptile-style (engalabi), hardwood bars on banana-stem supports. Drawn in code; no downloaded images.
+- **Dance.** Beat-reactive overlay from tempo and intensity (pace blend, joint limits, counter-rotating torso, low steps), walking, pauses, turning round, female hip shake that drives the waist attire. Properties 77 to 83, 86.
+- **Outfits.** Gomesi-shape dress with sash and tails; tunic and wrap with band and knot; raffia skirt (red and yellow strands); goat pelt (leather and black and white hair); pleated folds that travel with the hips; woven and striped textures with bump maps; skin grain; leg skin removed above the lower legs so feet show under the hem and nothing shows through the cloth. Properties 82 and 84.
+- **Camera.** Frame now includes the dancers.
+- **Picker.** Inactive instruments in grayscale; the "up to 3" warning is a pill toast; its icon had no size and filled the screen, now fixed.
+- **Background singers.** A chorus of five different synthesised voices (about a third men), up to 90 ms apart, with scoop, drift, vibrato and breath. Property 85.
+- **Docs.** README, Devpost draft, demo script, performance, kiro usage, checklist, blog and social drafts, instrument notes, this changelog; spec Iteration 6 (Requirements 26 to 32).
+- **Rename.** The app is now Omubala Studio (title, install name, About, docs). Storage keys, the spec folder and property tags keep `omuziki` so saved settings keep working.
+
+## Not done
+Phone test and measurements, a named cultural consultant, user feedback, final video, a custom MCP server, Powers, recorded samples (none, by design), real PBR or fur-card assets, a cloth simulation.

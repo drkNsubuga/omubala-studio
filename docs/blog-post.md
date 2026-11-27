@@ -1,8 +1,8 @@
 > **Note to the author (delete before publishing).** This is a draft built only from `docs/kiro-usage.md`, `docs/devpost-submission.md`, `docs/performance.md` and the repo. Rewrite it in your own voice and add your personal experience: why you chose these instruments, what surprised you, what frustrated you. Fill the three link placeholders. Publish it on a third-party platform (for example dev.to or Medium) during the Submission Period, keep the sentence that says it was written for Kiroween 2026, then paste the public URL into the Devpost "Blog post URL" field. Do not add claims you cannot back up, especially about culture, impact or speed.
 
-# Building Omuziki Studio with Kiro: six Ugandan instruments in a 30.5 KB shell
+# Building Omubala Studio with Kiro: eight Ugandan instruments in a 57 KB shell
 
-*I wrote this post as part of the Kiroween 2026 hackathon (Resurrection category). It is about Kiro and about the project I built with it, Omuziki Studio.*
+*I wrote this post as part of the Kiroween 2026 hackathon (Resurrection category). It is about Kiro and about the project I built with it, Omubala Studio.*
 
 - Repo: `<GITHUB_REPO_URL>`
 - Live app: `<LIVE_APP_URL>`
@@ -10,7 +10,7 @@
 
 ## The idea
 
-Traditional Ugandan instruments are hard to reach if you have no instrument and no teacher. A phone is a cheaper place to start. Omuziki Studio is an installable web app where you can play, learn and record six instruments: drums (engoma, engalabi), xylophone (amadinda, embaire), flute (endere), adungu, akogo and enkwanzi. It works offline after the first load. Every sound is synthesised with the Web Audio API, so the app downloads no audio files.
+Traditional Ugandan instruments are hard to reach if you have no instrument and no teacher. A phone is a cheaper place to start. Omubala Studio is an installable web app where you can play, learn and record six instruments: drums (engoma, engalabi), xylophone (amadinda, embaire), flute (endere), adungu, akogo and enkwanzi. It works offline after the first load. Every sound is synthesised with the Web Audio API, so the app downloads no audio files.
 
 It has a CSS 3D Stage, a 2D fallback view for low-end devices and keyboard play, Learn Mode with six starter lessons and perfect/good/miss timing feedback, and recording with share or download. Nothing leaves the device. There are no accounts and no backend.
 
@@ -81,3 +81,6 @@ Nothing below is built. Future instruments are listed as future work only, with 
 <!-- Author: add your personal experience here, e.g. what working with Kiro was like for you, in your own words. -->
 
 *Repo: `<GITHUB_REPO_URL>` · Live: `<LIVE_APP_URL>` · Video: `<YOUTUBE_URL>`. Written as part of the Kiroween 2026 hackathon.*
+
+## Update after later iterations
+The app grew after this post was first written. It now has eight instruments (ensaasi and endingidi were added), 15 lessons, a stage where you can arrange instruments and dancers, take replay and a loop composer, and dancers with layered outfits that walk, turn and pause. The latest run is 351 tests in 115 files, with the shell at 56.9 KB gzip and the 3D chunk at 229.5 KB. Some numbers earlier in this post are from the first iteration and are kept as they were. Nothing here has been measured on a real phone yet.

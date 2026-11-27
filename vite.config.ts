@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { VitePWA } from 'vite-plugin-pwa';
 
-/** Base path is configurable for GitHub Pages (e.g. BASE_PATH=/omuziki-studio/). */
+/** Base path is configurable for GitHub Pages (e.g. BASE_PATH=/omubala-studio/). */
 function normaliseBase(raw: string | undefined): string {
   if (!raw || raw === '/') return '/';
   return `/${raw.replace(/^\/+|\/+$/g, '')}/`;
@@ -12,8 +12,8 @@ const base = normaliseBase(process.env.BASE_PATH);
 export const THEME_COLOR = '#0b0818';
 
 export const manifest = {
-  name: 'Omuziki Studio',
-  short_name: 'Omuziki',
+  name: 'Omubala Studio',
+  short_name: 'Omubala',
   description: 'Play, learn and record traditional Ugandan instruments, offline.',
   display: 'standalone' as const,
   start_url: base,

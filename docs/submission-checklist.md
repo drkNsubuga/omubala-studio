@@ -87,3 +87,13 @@ Pre-submit pass (from the Devpost "Almost there" list): teammates invited and ac
 Potential Impact, Technological Implementation (depth and variety of Kiro use), Design, Innovation/Idea, Presentation. Stage One is pass/fail on theme fit and use of Kiro.
 
 Insufficient use of Kiro is grounds for disqualification at the judges' discretion, so the write-up and the `.kiro` folder carry real weight.
+
+## Still open before 2026-12-04 22:00 UTC (as of the latest build)
+- [ ] Commit these doc updates, push, and check the live URL builds from the pushed code. (The code from iterations 2 to 5 is already committed locally; confirm it is pushed.)
+- [ ] Smoke test on a real mid-range Android phone and a laptop: audio, latency, 3D Stage, dancers, Arrange (touch and mouse), takes, loops, offline, install. Record the numbers in `docs/performance.md`.
+- [ ] Listen to every instrument and the chorus on phone speakers and headphones; fix the worst two.
+- [ ] Ask one Ugandan musician, teacher or institution to review the TBC list on the About screen and answer yes or no. Name them only with written consent.
+- [ ] Ask 3 to 5 people to try it and keep short, permitted quotes.
+- [ ] Film the demo video from `docs/demo-script.md` after re-checking each shot, upload it as public, and paste the link.
+- [ ] Add your own `.kiro/settings/mcp.json` (the write was blocked) if you want to show a custom MCP server.
+- [ ] Update the Devpost draft from `docs/devpost-submission.md`. Do not submit without checking every field.

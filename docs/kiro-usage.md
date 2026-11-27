@@ -1,4 +1,4 @@
-# How Kiro was used to build Omuziki Studio
+# How Kiro was used to build Omubala Studio
 
 This is a factual record of what happened during the build. Anything not done is marked "not used". There is no git history in the workspace, so no commit-level claims are made.
 
@@ -224,8 +224,21 @@ The new hook `.kiro/hooks/devpost-submission-sync.json` fired during the build.
 - **Status.** 105 test files, 308 tests passing. Arrange mode, Takes and loops have not been tried in a browser or on a phone yet.
 - **Not used.** No new MCP server or power was added in this iteration.
 
+## State of the project (latest run)
+- 115 test files, 351 tests passing. 86 numbered properties: 76 in `*.pNN.test.ts` files (1 to 76) and properties 77 to 86 inside the module tests (dance motion limits, torso steadiness, smoothing, walking, turning, cloth follow-through, cloth sway, shake plan, chorus).
+- Bundles: shell 56.9 KB gzip, 3D chunk 229.5 KB, precache 1780.5 KB, dancer assets 691.4 KB. All within budget.
+- Not done: a phone test, a named cultural consultant, a custom MCP server (writing `.kiro/settings/mcp.json` was blocked), Powers.
+- Parallel sub-agent dispatch often returned empty output, so most of iterations 4 and 5 was done directly in one session.
+
+## Other bugs found by running, not by tests
+- `store_invalid_shape`: a component prop named `state` made Svelte read `state(...)` as a store. Renamed to `snap`. Tests with fake DOM did not see it.
+- A warning icon with no size filled the screen. Fixed with fixed width and height.
+- PowerShell edit pitfalls cost time: `R` is an alias for Invoke-History, and `` inside double-quoted strings was swallowed. Edits now go through a small helper that reports a missing match.
+
 ## Bug found: silent shakers
 The ensaasi voice file was written and imported, but the engine switch had no `case 'ensaasi'`, so shakers returned no voice. The earlier tests only checked data, not sound creation. A new engine test now plays a shaker target and checks that a noise source starts.
 
 ## Dancer motion overlay
 Added a pure `dance-motion.ts` (state smoothing, pose, joint limits) with Properties 77 to 79: joint limits hold, torso and head stay steady, and smoothing never jumps. The bone overlay applies rotations in character space (`parent^-1 * R * parent`), which was checked numerically with three.js. It has not been seen on a real device yet.
+
+- Endingidi sound third pass added Property 87 (bow plan). Totals now: 353 tests in 115 files, 87 numbered properties.

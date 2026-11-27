@@ -1,8 +1,8 @@
-# Design Document: Omuziki Studio
+# Design Document: Omubala Studio
 
 ## Overview
 
-Omuziki Studio is a Svelte 5 + Vite PWA that lets a user tap six on-screen
+Omubala Studio is a Svelte 5 + Vite PWA that lets a user tap six on-screen
 Core_Instruments (drums, xylophone, flute, adungu, akogo, enkwanzi), hear
 synthesized Web Audio sound, follow JSON-defined Learn Mode lessons, and
 record/share their playing. All timing, voice, size, and tuning-count
@@ -2031,7 +2031,7 @@ Flows:
 3. **Loop playback** (source `loop`): same, with `source.window = (a, b) => scheduleWindow(layers, L, 0, a, b)` merged with `clickTimes` when the Click_Track is on or `a < 0`, and `endMs = null`. `setBpm` and `setBars` do nothing when `layers.length > 0` or a recording or export is running.
 4. **Record a Layer** (`recordLayer()`): `layers.length >= 8` gives `notice: 'loop.limit'` and nothing else. Otherwise `transport(record, fromMs = -barMs)`, `scheduler.start(-barMs, loopSource)`, phase `countIn`. A timer at position 0 sets phase `recording` and starts the raw event list; `noteDown` and `noteUp` append `{t: positionAt - latencyOffsetMs, ...}`. At position `L` the Session calls `buildLayer`, `addLayer`, sets the transport to `recordEnd`, phase `off`, saves the Loop_Set, and keeps playing (the scheduler is not restarted). `stop()` before that discards the raw list.
 5. **Mute and delete**: update the Layers, save, and call `sink.releaseTargets(ids of that Layer's Targets)`.
-6. **Export**: requires at least one unmuted Layer; sets `exporting`, `scheduler.start(0, loopSource without clicks)`, `recorder.start()`, and after `exportDurationMs(bpm, bars, repeats)` ms of clock time stops the scheduler, releases all, `recorder.stop()`, then `shareOrDownload(blob, 'omuziki-loop')`. `stop()` during export discards the Blob.
+6. **Export**: requires at least one unmuted Layer; sets `exporting`, `scheduler.start(0, loopSource without clicks)`, `recorder.start()`, and after `exportDurationMs(bpm, bars, repeats)` ms of clock time stops the scheduler, releases all, `recorder.stop()`, then `shareOrDownload(blob, 'omubala-loop')`. `stop()` during export discards the Blob.
 7. **Leaving Play mode**: App calls `stop()`.
 
 The Loop_Set is saved after every change of tempo, bars, quantize, click, or Layers.
@@ -2061,6 +2061,26 @@ The Loop_Set is saved after every change of tempo, bars, quantize, click, or Lay
 `src/lib/recorder.ts` is unchanged (Requirement 5 is met through the Session). No
 new dependency is added, and no module calls the network.
 
+## Iteration 6: more instruments, arrange for dancers, dance, attire, sound (Requirements 26 to 32)
+
+Written after the code, to keep the spec in step with what was built. Decisions:
+
+| Decision | Choice | Why |
+|---|---|---|
+| New instruments | `ensaasi` (zone `shaker`, `freqHz` is a noise-band centre) and `endingidi` (zone `finger`, held like flute holes) added to `PICKER_IDS`, tunings, builders, icons and engine | One code path per kind of voice; picker, keys, lessons and tests reuse it |
+| Sound source | All synthesised: `synth/shaker.ts` (seed grains plus rustle, `shakePlan`), `synth/bowed.ts` (`bowPlan`, `glideTimeSec`), `synth/xylophone.ts` (`xyloDecaySec`), `synth/singers.ts` (`chorusPlan`) | No recorded audio, no licences; plans are pure and property tested |
+| Arrange control | In Settings under "Layout"; Stage keeps only a Done button and banner | Matches the other settings; avoids a stray button on the Stage |
+| Arrange for dancers | `DancersHandle` gains `positions`, `moveTo`, `setOverrides`; `Layout.dancers` stores `sex-rank` keys, clamped by `DANCER_LIMIT`; separation by `DANCER_SEPARATION` | One layout object, one save path |
+| Camera | `refit` widens the box with dancer positions and `DANCER_FRAME_HEIGHT`; `onRefit` repositions key labels | Dancers visible on every aspect ratio; labels no longer drift |
+| Lessons | Metadata (`title`, `bpm`, `note`) in lesson JSON; `onLesson` makes App build a lesson-only keymap; Learn renders the Stage or Fallback_View | Real instrument, correct keys only |
+| Dance | `dance-motion.ts` (state smoothing, pose, limits, cloth step, jiggle), `dance-walk.ts` (dance, walk, pause, turn), `cloth-sway.ts` (springs and vertex sway); `dancers.ts` applies bone rotations in character space (`parent^-1 * R * parent`) on top of the idle clip | Pure maths tested without three.js |
+| Outfits | `garments.ts` spec gains `fabric`, `swing`, `folds`, `fringe`, `pelt`, `tail`, `trim`; `foldedLathe` builds pleats; `removeLegTriangles` cuts leg skin above 17% of the body height | Layered look without model files |
+| Picker | Inactive entries `filter: grayscale(1)`; limit message is a toast with `role="alert"` and a 3.5 s timer in App | Matches the glow UI |
+| Name | Display name Omubala Studio; storage keys, spec folder and property tags keep `omuziki` | Saved layouts and settings keep working |
+
+New properties: 77 joint limits, 78 steady torso and head, 79 smoothing never jumps, 80 walking bounds, 81 pauses happen and end, 82 cloth follow-through bounded, 83 shake plan, 84 spring and sway bounds, 85 chorus plan, 86 turning always ends, 87 bow plan. Other new tests: engine voices for shaker and endingidi, leg cut, fold depth, lesson-only keys, dancer layout round trip.
+
+Known limits: folds come from waves, not a cloth simulation, so cloth does not collide with the body; hip drop is 3 to 9% of leg length (the 10 to 15% in the brief cannot hold with knees at 15 to 25 degrees and planted feet); amounts everywhere are TBC.
 ## Data Models
 
 `data/tunings.json` (Requirement 2.2, 2.5):

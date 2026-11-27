@@ -355,7 +355,7 @@ export function createSession(deps: SessionDeps): Session {
     emit();
     if (blob) {
       try {
-        await deps.shareOrDownload(blob, 'omuziki-loop');
+        await deps.shareOrDownload(blob, 'omubala-loop');
       } catch {
         /* share dismissed */
       }
@@ -440,7 +440,7 @@ export function createSession(deps: SessionDeps): Session {
       const b = currentTakeId === null ? undefined : blobs.get(currentTakeId);
       if (!b) return;
       try {
-        await deps.shareOrDownload(b, 'omuziki-take');
+        await deps.shareOrDownload(b, 'omubala-take');
       } catch {
         /* share dismissed */
       }
