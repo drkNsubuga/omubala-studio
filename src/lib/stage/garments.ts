@@ -5,6 +5,7 @@
 // garmentSpec is pure (no three import). buildGarment receives the three namespace so this
 // module stays free of a runtime dependency and of an import cycle with dancers.ts.
 import type { Material, Mesh, Object3D, Bone } from 'three';
+import { FULL_DETAIL, type Detail } from './quality';
 
 type ThreeNs = typeof import('three');
 
@@ -269,10 +270,11 @@ export function foldedLathe(
   H: number,
   hemWeight: number,
   three: ThreeNs,
+  detail: Pick<Detail, 'foldSegments' | 'foldRings'> = FULL_DETAIL,
 ) {
   const { BufferGeometry, Float32BufferAttribute } = three;
-  const SEG = 36;
-  const RINGS = Math.max(14, profile.length * 2);
+  const SEG = Math.max(12, Math.round(detail.foldSegments));
+  const RINGS = Math.max(8, Math.round(Math.max(14, profile.length * 2) * detail.foldRings));
   const y0 = profile[0].y;
   const y1 = profile[profile.length - 1].y;
   void y1;
@@ -342,6 +344,7 @@ export function buildGarment(
   skeletonRoot: Object3D,
   material: GarmentMaterial,
   three: ThreeNs,
+  detail: Detail = FULL_DETAIL,
 ): Mesh[] {
   const { Matrix4, Vector3, Vector2, Quaternion, LatheGeometry, CylinderGeometry, SphereGeometry, BoxGeometry, BufferGeometry, Float32BufferAttribute, Color, Mesh: M } = three;
   const spec = garmentSpec(sex);
@@ -407,7 +410,7 @@ export function buildGarment(
       // Raffia strands: long, thin, tapered, with ragged tips. Red and yellow, darker at the root.
       const rnd = rngOf(11);
       const top = p.top ?? 0.6;
-      const n = p.count ?? 80;
+      const n = Math.max(12, Math.round((p.count ?? 80) * detail.strandScale));
       const mk = makeTris();
       for (let i = 0; i < n; i++) {
         const a = ((i + (rnd() - 0.5) * 0.6) / n) * Math.PI * 2;
@@ -462,7 +465,7 @@ export function buildGarment(
           mk.tri(pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1), LEATHER, LEATHER, LEATHER, w0, w1, w1);
         }
       }
-      const n = p.count ?? 140;
+      const n = Math.max(20, Math.round((p.count ?? 140) * detail.hairScale));
       const PALETTE = [0x121010, 0x1c1a18, 0xe9e4d8, 0xd8d0c0, 0x7a746a];
       let ccol = PALETTE[0];
       let ca = Math.PI;
@@ -492,7 +495,7 @@ export function buildGarment(
     } else 
     if (p.profile) {
       if (p.folds) {
-        geo = foldedLathe(p.profile, p.folds, p.depth ?? 1, H, p.kind === 'body' ? 0 : 1, three);
+        geo = foldedLathe(p.profile, p.folds, p.depth ?? 1, H, p.kind === 'body' ? 0 : 1, three, detail);
         if (p.swing) {
           const pos = geo.getAttribute('position');
           geo.userData.sway = swayOfLathe(pos.array as Float32Array, H, p.folds);

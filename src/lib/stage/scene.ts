@@ -70,6 +70,7 @@ import {
   snapRotation,
 } from './arrange';
 import type { CameraView, Layout, Placement, Pt } from './arrange';
+import { detailOf, pixelRatioFor, qualityFor, type Quality, type QualityInput } from './quality';
 import { DANCER_LIMIT } from './arrange';
 import { STRING_VIB_MS } from './builders/adungu-spec';
 import { disposeTextures } from './textures';
@@ -81,6 +82,8 @@ export interface StageOptions {
   onRelease(id: string): void;
   /** Transparent canvas so the Ghost_Dancer behind shows through. */
   transparent?: boolean;
+  /** Device facts for the quality profile. The Stage steps the level down by itself when frames are slow. */
+  quality?: QualityInput;
   /** Called once when the dancers cannot be loaded or built; the instruments keep working. */
   onDancerFail?(): void;
   /** Called after the camera frame changed (instruments or dancers moved or loaded), so overlays can follow. */
@@ -101,6 +104,8 @@ export interface StageHandle {
   setPresentation(p: PresentationConfig): void;
   resize(w: number, h: number): void;
   labelPositions(): { targetId: string; x: number; y: number }[];
+  /** New device facts (battery saver, Save-Data, tier). Applies pixel ratio, shadows and dancer detail. */
+  setQuality(input: QualityInput): void;
   /** Dancer settings. Assets load lazily, and only while mode is not off. */
   setDancers(s: { mode: DancerMode; who: DancerWho }): void;
   /** Read each rendered frame; feeds the dancers and the Beat_Light. */
@@ -257,8 +262,10 @@ interface Anim {
 
 export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): StageHandle {
   const renderer = new WebGLRenderer({ canvas, antialias: false, alpha: opts.transparent === true, powerPreference: 'low-power' });
-  renderer.setPixelRatio(clampPixelRatio(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1));
-  renderer.shadowMap.enabled = true;
+  let qIn: QualityInput = opts.quality ?? { tier: 'high', dpr: typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, saver: false, slow: false };
+  let q: Quality = qualityFor(qIn);
+  renderer.setPixelRatio(clampPixelRatio(pixelRatioFor(q, 400, 700, qIn.dpr)));
+  renderer.shadowMap.enabled = q.shadows;
   renderer.shadowMap.type = PCFSoftShadowMap;
   // Instruments are static except for press animation, so the map is refreshed on demand (Req 17.11).
   renderer.shadowMap.autoUpdate = false;
@@ -461,9 +468,36 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     if (gap <= 0 || gap > MAX_SAMPLE_GAP_MS) return;
     slowSum += gap;
     if (++slowCount >= SLOW_SAMPLE_FRAMES) {
+      const wasSlow = slow;
       slow = isSlow(slowSum / slowCount);
+      if (slow && !wasSlow) applyQuality({ ...qIn, slow: true }); // step down once, and stay down
       slowSum = 0;
       slowCount = 0;
+    }
+  }
+
+  /** Applies a quality profile: pixel ratio for the current canvas size, shadows and their map size, dancer detail. */
+  function applyQuality(input: QualityInput): void {
+    qIn = input;
+    q = qualityFor(qIn);
+    renderer.setPixelRatio(clampPixelRatio(pixelRatioFor(q, width, height, qIn.dpr)));
+    if (width > 1 && height > 1) renderer.setSize(width, height, false);
+    renderer.shadowMap.enabled = q.shadows;
+    sun.castShadow = q.shadows;
+    if (sun.shadow.mapSize.x !== q.shadowMapSize) {
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+      sun.shadow.mapSize.set(q.shadowMapSize, q.shadowMapSize);
+    }
+    renderer.shadowMap.needsUpdate = true;
+    if (dancers) {
+      const before = JSON.stringify(dancers.detail());
+      dancers.setDetail(detailOf(q));
+      if (JSON.stringify(dancers.detail()) !== before) dancerKey = ''; // rebuild the rigs with the new detail
+    }
+    if (!disposed) {
+      if (dancers) refit();
+      requestRender();
     }
   }
 
@@ -545,7 +579,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     for (const m of meshes) box.expandByObject(m);
     if (box.isEmpty()) return;
     const c = box.getCenter(new Vector3());
-    sparks = spawnSparks(sparks, [c.x, box.max.y + 0.05, c.z], SPARKS_PER_HIT, sparkSeed++, false);
+    sparks = spawnSparks(sparks, [c.x, box.max.y + 0.05, c.z], Math.max(2, Math.round(SPARKS_PER_HIT * q.sparkScale)), sparkSeed++, false);
     writeSparks();
     let ring = ripples.find((r) => !r.active);
     if (!ring) ring = ripples.reduce((a, b) => (b.age > a.age ? b : a));
@@ -658,7 +692,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       const clips: ClipInfo[] = table.clips.map((c) => ({ name: c.out, role: c.role, intensity: c.intensity }));
       const assets = await loadDancerAssets(import.meta.env.BASE_URL);
       if (disposed || dancerFailed) return;
-      dancers = createDancers(assets, clips, { characterHeight: table.characterHeight });
+      dancers = createDancers(assets, clips, { characterHeight: table.characterHeight, detail: detailOf(q) });
       scene.add(dancers.group);
       dancers.setOverrides(layout.dancers ?? {});
       refit(); // sizes the platform and places the dancers
@@ -901,6 +935,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   function resize(w: number, h: number): void {
     width = Math.max(1, Math.floor(w));
     height = Math.max(1, Math.floor(h));
+    renderer.setPixelRatio(clampPixelRatio(pixelRatioFor(q, width, height, qIn.dpr))); // follows rotation and window size
     renderer.setSize(width, height, false);
     placements = resolvePlacements(ids, layout, width / height); // saved entries stay, defaults follow the aspect
     applyPlacements();
@@ -1429,6 +1464,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     setDancers,
     setGrooveSource,
     setBatterySaver,
+    setQuality: (i) => applyQuality({ ...i, slow: i.slow || slow }),
     setReducedMotion,
     setArrangeMode,
     setLayout,

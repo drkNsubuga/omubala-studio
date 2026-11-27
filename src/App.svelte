@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, type Component } from 'svelte';
   import { loadTargets, tunings } from './lib/instruments';
+  import { readEnvironment, type QualityInput } from './lib/stage/quality';
   import { chooseViewMode, classifyTier, detectDeviceInfo, nextViewMode, type StageEvent, type ViewMode } from './lib/view-mode';
   import { watchCompact } from './lib/ui/viewport';
   import { presentationFor, watchReducedMotion } from './lib/motion';
@@ -71,7 +72,10 @@
 
   // View mode (Req 1.5, 1.6).
   const info = detectDeviceInfo();
+  const env = readEnvironment();
   let viewMode = $state<ViewMode>(chooseViewMode(classifyTier(info), info.hasWebGL2));
+  // The Stage scales pixel ratio, shadows, dancer detail and cloth rate from the device tier, battery saver and Save-Data.
+  const quality = $derived<QualityInput>({ tier: classifyTier(info), dpr: env.dpr, saver: settings.batterySaver || env.saveData, slow: false });
   const onStageFail = (ev: StageEvent) => (viewMode = nextViewMode(viewMode, ev));
   $effect(() => {
     if (mode !== 'play' || viewMode !== 'stage3d') arranging = false;
@@ -278,6 +282,7 @@
             lit={litAll}
             dancers={settings.dancers}
             batterySaver={settings.batterySaver}
+            quality={quality}
             {reducedMotion}
             {grooveSource}
             {onDancerFail}

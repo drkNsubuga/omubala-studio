@@ -577,3 +577,9 @@ A fifth iteration turns the record bar into a small looper pedal. While the user
 - Ensemble mode: two devices play together in real time.
 - Recorded sample layer loaded lazily over the synthesized sounds.
 
+
+### Requirement 34: Performance that follows the device
+1. THE Studio SHALL choose a quality level (low, mid or high) from the device tier, the device pixel ratio, battery saver, the Save-Data flag and measured slowness, and SHALL use it for the pixel ratio, shadows, dancer count, cloth detail, cloth update rate and spark count.
+2. THE canvas pixel ratio SHALL be at least 0.75, at most the device ratio and the level's ceiling, and SHALL keep the drawn pixel count within the level's budget, recalculated on every resize.
+3. WHEN the average frame time exceeds 24 ms, THE Stage SHALL step the level down once and keep it there.
+4. THE page SHALL not zoom on double tap, pull to refresh, flash on tap, or draw under notches.

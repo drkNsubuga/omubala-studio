@@ -241,4 +241,5 @@ The ensaasi voice file was written and imported, but the engine switch had no `c
 ## Dancer motion overlay
 Added a pure `dance-motion.ts` (state smoothing, pose, joint limits) with Properties 77 to 79: joint limits hold, torso and head stay steady, and smoothing never jumps. The bone overlay applies rotations in character space (`parent^-1 * R * parent`), which was checked numerically with three.js. It has not been seen on a real device yet.
 
+- Mobile performance scaling added Properties 88 and 89 (quality profile, pixel budget). Totals: 364 tests in 117 files.
 - Endingidi sound third pass added Property 87 (bow plan). Totals now: 353 tests in 115 files, 87 numbered properties.

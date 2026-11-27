@@ -36,3 +36,6 @@ Record a take and replay it through the instruments (lights follow), Play become
 
 ## Not done
 Phone test and measurements, a named cultural consultant, user feedback, final video, a custom MCP server, Powers, recorded samples (none, by design), real PBR or fur-card assets, a cloth simulation.
+
+## Mobile performance scaling
+Added `stage/quality.ts`: one quality profile (low, mid, high) from the device tier, pixel ratio, battery saver, Save-Data and measured slowness. It sets the pixel ratio (and a pixel budget), shadows, dancer count, skirt fold detail, raffia and pelt counts, cloth update rate and sparks. The Stage steps down by itself if frames are slow. Page settings for phones were added (safe areas, no double-tap zoom, no pull-to-refresh). Properties 88 and 89. Not yet measured on real phones.

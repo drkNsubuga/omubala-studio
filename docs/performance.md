@@ -97,3 +97,23 @@ Not yet measured, to do by hand on the Reference_Device and a laptop:
 | Dancer turning, walking and pauses | Watch 2 minutes: they should turn, stay turned, and come back, and never overlap an instrument. | not yet checked |
 | Shaker, endingidi and chorus sound | Listen on phone speaker and headphones. Check the shaker is audible and not harsh, the endingidi is not buzzy, the chorus is not muddy. | not yet checked |
 | Lessons at "Very slow" | A new player should be able to hit Starter lessons without a miss streak. Try with two people. | not yet checked |
+
+## Device-based quality scaling
+One pure module, `src/lib/stage/quality.ts`, turns the device tier (cores, memory, WebGL2, from `view-mode.ts`), the device pixel ratio, battery saver, the browser's Save-Data flag and measured slowness into a quality level (low, mid or high). The same profile is used everywhere, so there is one place to tune:
+
+| Setting | low | mid | high |
+|---|---|---|---|
+| Highest pixel ratio | 1 | 1.5 | 2 |
+| Pixel budget (width x height x ratio squared) | 0.6 MP | 1.1 MP | 2.6 MP |
+| Shadows (map size) | off | on (256) | on (512) |
+| Most dancers shown (lead pair first) | 2 | 2 | 4 |
+| Skirt fold detail (segments, ring density) | 16, 0.55 | 24, 0.75 | 36, 1 |
+| Raffia strands and pelt hair kept | 35% and 30% | 60% | 100% |
+| Cloth vertices rewritten | every 3rd frame | every 2nd | every frame |
+| Sparks per hit | 50% | 70% | 100% |
+
+- A low-tier device (4 cores or fewer, no WebGL2, or under 4 GB) still gets the lightweight 2D view as before. The low profile applies to a 3D session that was stepped down.
+- Battery saver and Save-Data each step the level down once. If the Stage measures an average frame time over 24 ms it steps down once more and stays there, in addition to the existing 30 fps cap.
+- The pixel ratio is recalculated whenever the canvas is resized or rotated, so a big tablet does not draw millions of extra pixels.
+- Page-level phone settings added: `viewport-fit=cover`, no double-tap zoom or pull-to-refresh, no tap flash, safe-area padding, steady text size.
+- Not yet measured: frame time on real low, mid and high phones. Check the profile table against the real numbers and change the one value that is wrong. Property 88 checks that cost never grows from low to high and that saver or slow only lower it. Property 89 checks the pixel ratio stays between 0.75 and the device ratio and inside the budget.

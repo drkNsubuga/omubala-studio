@@ -10,6 +10,7 @@
   import type { GrooveSample, StageHandle } from '../stage/scene';
   import type { DancerMode, DancerWho } from '../settings';
   import type { StageEvent } from '../view-mode';
+  import type { QualityInput } from '../stage/quality';
 
   interface Props {
     /** Active instruments in Active_Set order; Targets already carry their keys. */
@@ -24,6 +25,8 @@
     /** Dancer settings; assets load only when the mode is not off. */
     dancers?: { mode: DancerMode; who: DancerWho };
     batterySaver?: boolean;
+    /** Device facts (tier, pixel ratio, saver, slow); the Stage scales its cost from them. */
+    quality?: QualityInput;
     reducedMotion?: boolean;
     /** Read each rendered frame for the dancers and the Beat_Light. */
     grooveSource?: (() => GrooveSample) | null;
@@ -46,6 +49,7 @@
     lit = {},
     dancers = { mode: 'off', who: 'both' },
     batterySaver = false,
+    quality,
     reducedMotion = false,
     grooveSource = null,
     onDancerFail,
@@ -104,6 +108,7 @@
           onPlay,
           onRelease,
           transparent: true,
+          quality,
           onDancerFail: () => onDancerFail?.(),
           onRefit: () => queueMicrotask(refreshLabels),
           onLayoutChange: (l) => {
@@ -146,6 +151,9 @@
 
   $effect(() => {
     stage?.setBatterySaver(batterySaver);
+  });
+  $effect(() => {
+    if (quality) stage?.setQuality(quality);
   });
 
   $effect(() => {

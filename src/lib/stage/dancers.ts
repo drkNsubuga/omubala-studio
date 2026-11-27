@@ -21,6 +21,7 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { dancerFrame } from '../dancer';
 import type { Groove } from '../groove';
 import { buildGarment, type GarmentPart } from './garments';
+import { FULL_DETAIL, type Detail } from './quality';
 import { applySway, springStep, type Spring, type SwayData } from './cloth-sway';
 import { skinBumpTexture, stripeTexture, weaveTexture } from './textures';
 import { intensityScale, separateFrom, walkStart, walkStep, type WalkState } from './dance-walk';
@@ -437,6 +438,9 @@ export interface DancersHandle {
   ): void;
   update(dtMs: number, g: Groove, msSinceHit: number, reducedMotion: boolean): void;
   isVisible(): boolean;
+  /** Detail for the next setSettings (fold density, strand and hair counts, cloth update rate, dancer cap). */
+  setDetail(d: Detail): void;
+  detail(): Detail;
   /** Saved positions by dancer key (sex-rank); applied on the next setSettings and by moveTo. */
   setOverrides(o: Record<string, { x: number; z: number }>): void;
   overrides(): Record<string, { x: number; z: number }>;
@@ -488,7 +492,7 @@ interface Rig {
 export function createDancers(
   assets: DancerAssets,
   clipTable: ClipInfo[],
-  opts: { characterHeight?: number } = {},
+  opts: { characterHeight?: number; detail?: Detail } = {},
 ): DancersHandle {
   const rt = needRuntime();
   const { Group: Grp, AnimationMixer: Mixer, Box3, Vector3, Mesh } = rt.three;
@@ -508,6 +512,8 @@ export function createDancers(
   let rigs: Rig[] = [];
   let alphaNow = 1;
   let moved: Record<string, { x: number; z: number }> = {};
+  let detail: Detail = opts.detail ?? FULL_DETAIL;
+  let frameNo = 0;
 
   const spiritFor = (orig: Material): MeshStandardMaterial => {
     let m = materials.get(orig.uuid);
@@ -676,6 +682,8 @@ export function createDancers(
         const reach = c.heavy ? 0.6 : c.soft ? 0.55 : 1;
         c.sx = springStep(c.sx, (-(2.0 * p.hipsTilt + 1.3 * p.hipsYaw) + jig * 0.9) * reach, dtMs, k, damp);
         c.sz = springStep(c.sz, (0.9 * p.accent + 4 * (p.footLift[0] + p.footLift[1]) + jig * 0.7) * reach, dtMs, k, damp);
+        // Rewriting every vertex and normal is the costly part; slower devices do it every Nth frame.
+        if (frameNo % detail.clothEvery !== 0) continue;
         const geo = c.mesh.geometry;
         const attr = geo.getAttribute('position');
         applySway(attr.array as Float32Array, c.sway, { x: c.sx.x, z: c.sz.x, flare: f, t: r.dance.cycle * Math.PI * 2, ripple: Math.min(1, 0.4 + 0.6 * r.dance.intensity + Math.abs(jig) * 0.5) });
@@ -699,7 +707,7 @@ export function createDancers(
     });
     hideLegs(model);
     // Dancer_Garment (Req 15.13). Throws on a missing bone so the dancer-fail path runs.
-    const garment = buildGarment(slot.sex, model, garmentMaterialFor, rt.three);
+    const garment = buildGarment(slot.sex, model, garmentMaterialFor, rt.three, detail);
     const cloth = garment
       .filter((g) => typeof g.userData.swing === 'number')
       .map((g) => ({
@@ -796,6 +804,10 @@ export function createDancers(
 
   return {
     group,
+    setDetail(d) {
+      detail = d;
+    },
+    detail: () => detail,
     setOverrides(o) {
       moved = { ...o };
     },
@@ -827,7 +839,7 @@ export function createDancers(
     },
     setSettings(s, area) {
       clearRigs();
-      for (const slot of placeDancers(s, area)) rigs.push(buildRig(slot));
+      for (const slot of placeDancers(s, area).slice(0, detail.maxDancers)) rigs.push(buildRig(slot));
       group.visible = rigs.length > 0 && alphaNow > 0;
     },
     update(dtMs, g, msSinceHit, reducedMotion) {
@@ -839,6 +851,7 @@ export function createDancers(
       if (!group.visible) return;
 
       const dt = Number.isFinite(dtMs) && dtMs > 0 ? dtMs : 0;
+      frameNo++;
       if (reducedMotion) {
         for (const r of rigs) {
           if (!r.frozen) freeze(r);
