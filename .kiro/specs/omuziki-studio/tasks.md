@@ -1023,6 +1023,7 @@ Conventions for this iteration:
 - [x] 61. Dance motion, walking, pauses, turning, hip shake, Properties 77 to 83 _Requirements: 29.1 to 29.6_
 - [x] 62. Outfits, raffia, pelt, folds, cloth sway, leg cut, Properties 82 and 84 _Requirements: 30.1 to 30.5_
 - [x] 63. Chorus of five voices, Property 85; endingidi third pass, Property 87 _Requirements: 31.1, 31.2, 26.3_
+- [x] 65. Time-stamped file names and a main-row Download button _Requirements: 33.1, 33.2_
 - [x] 64. Rename to Omubala Studio; docs and changelog updated _Requirements: 32.1_
 ## Notes
 

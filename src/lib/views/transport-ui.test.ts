@@ -50,3 +50,14 @@ describe('transport UI', () => {
     for (const k of used) expect(i18n.en[k], k).toBeTruthy();
   });
 });
+
+describe('Download in the main row', () => {
+  it('shows a Download button in the main row once a take has audio, and not while recording or exporting', () => {
+    const row = bar.slice(bar.indexOf('<div class="row">'), bar.indexOf('role="timer"'));
+    expect(row).toContain('{#if canDownload}');
+    expect(row).toContain('session.downloadTake()');
+    expect(row).toContain("tr('ui.download')");
+    expect(bar).toMatch(/canDownload = \$derived\(!!take\?\.hasBlob && !recording && !snap\.loop\.exporting\)/);
+    expect(i18n.en['ui.download']).toBeTruthy();
+  });
+});

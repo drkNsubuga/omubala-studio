@@ -566,9 +566,14 @@ A fifth iteration turns the record bar into a small looper pedal. While the user
 1. EACH background-singer phrase SHALL be sung by five synthesised voices, about one in three a man an octave lower, starting up to 90 ms apart, tuned within 14 cents of each other, each with its own vibrato, drift, upward scoop, breath noise and formant scale.
 2. THE singers SHALL stay wordless, SHALL not count against the 16-voice limit, and SHALL be described in the docs as sound design and not a traditional song.
 
+### Requirement 33: Saved file names and a Download button
+1. THE Studio SHALL name every saved or shared recording `<base>-YYYYMMDD-HHMMSS.<ext>` from the local date and time, with the extension taken from the audio type.
+2. WHEN a take has recorded audio and the Studio is not recording or exporting, THE main record row SHALL show a Download button that saves the file directly, without opening the More panel.
+
 ### Requirement 32: Name
 1. THE app's display name SHALL be "Omubala Studio" in the page title, the install name ("Omubala"), the About screen and the docs; internal identifiers (the spec folder, property tags and the `omuziki.*` storage keys) MAY keep their earlier names so saved settings are not lost.
 ## Stretch (out of core scope)
 
 - Ensemble mode: two devices play together in real time.
 - Recorded sample layer loaded lazily over the synthesized sounds.
+

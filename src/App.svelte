@@ -14,7 +14,7 @@
   import type { AudioCtxState } from './lib/audio/audio-state';
   import { PICKER_IDS, firstEnabled, pickerEntries, targetsForPicker, toggleActive, type PickerId } from './lib/picker';
   import { createSession, type Session, type SessionState } from './lib/session';
-  import { createRecorder, shareOrDownload } from './lib/recorder';
+  import { createRecorder, downloadStamped, shareOrDownload } from './lib/recorder';
   import { spaceToggles } from './lib/transport';
   import { applyKeys, assignHandKeys, buildKeymap } from './lib/keymap';
   import { createKeyRouter } from './lib/key-router';
@@ -113,6 +113,7 @@
         engine,
         createRecorder,
         shareOrDownload,
+        downloadFile: downloadStamped,
         setLit: (id, on) => (replayLit[id] = on),
         getActive: () => [...active],
         setActive: (ids) => (active = ids),

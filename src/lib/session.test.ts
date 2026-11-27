@@ -36,11 +36,13 @@ function harness(opts: { picker?: (id: string) => PickerId | undefined } = {}) {
   };
   const rec = { isRecording: false, start: vi.fn(() => { rec.isRecording = true; }), stop: vi.fn(async () => { rec.isRecording = false; return new Blob(['x']); }), dispose: vi.fn() };
   const share = vi.fn(async () => 'download' as const);
+  const dl = vi.fn();
   const storage = memStorage();
   const deps: SessionDeps = {
     engine: engine as never,
     createRecorder: () => rec,
     shareOrDownload: share as never,
+    downloadFile: dl,
     setLit: (id, on) => void (on ? lit.add(id) : lit.delete(id)),
     getActive: () => active,
     setActive: (ids) => void (active = ids),
@@ -54,7 +56,7 @@ function harness(opts: { picker?: (id: string) => PickerId | undefined } = {}) {
       vi.advanceTimersByTime(10);
     }
   };
-  return { s, ctx, calls, lit, rec, share, storage, advance, active: () => active };
+  return { s, ctx, calls, lit, rec, share, dl, storage, advance, active: () => active };
 }
 
 describe('session', () => {
@@ -166,6 +168,15 @@ describe('session', () => {
     expect(h.s.state.loop.locked).toBe(true);
     h.s.setBpm(90);
     expect(h.s.state.loop.bpm).toBe(120);
+  });
+
+  it('downloadTake saves the take straight to a file, not through share', async () => {
+    const h = harness();
+    await makeTake(h);
+    h.s.downloadTake();
+    expect(h.dl).toHaveBeenCalledTimes(1);
+    expect(h.dl.mock.calls[0][1]).toBe('omubala-take');
+    expect(h.share).not.toHaveBeenCalled();
   });
 
   it('refuses a ninth Layer with loop.limit', () => {

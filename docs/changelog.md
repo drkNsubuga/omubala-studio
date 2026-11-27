@@ -31,6 +31,7 @@ Record a take and replay it through the instruments (lights follow), Play become
 - **Picker.** Inactive instruments in grayscale; the "up to 3" warning is a pill toast; its icon had no size and filled the screen, now fixed.
 - **Background singers.** A chorus of five different synthesised voices (about a third men), up to 90 ms apart, with scoop, drift, vibrato and breath. Property 85.
 - **Docs.** README, Devpost draft, demo script, performance, kiro usage, checklist, blog and social drafts, instrument notes, this changelog; spec Iteration 6 (Requirements 26 to 32).
+- **Downloads.** Every saved or shared recording now has a local date and time in its name, for example `omubala-take-20261204-090507.webm` (take) and `omubala-loop-...` (loop export). A Download button now sits in the main record row as soon as a take has audio, and saves the file straight to the device (Share stays in the More panel).
 - **Rename.** The app is now Omubala Studio (title, install name, About, docs). Storage keys, the spec folder and property tags keep `omuziki` so saved settings keep working.
 
 ## Not done

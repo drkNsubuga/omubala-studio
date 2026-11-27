@@ -17,6 +17,8 @@
   const progress = $derived(
     snap.source === 'take' && take && take.durationMs > 0 ? Math.min(1, snap.positionMs / take.durationMs) : 0,
   );
+  // Once a take has been recorded, Download sits in the main row so it can be saved without opening More.
+  const canDownload = $derived(!!take?.hasBlob && !recording && !snap.loop.exporting);
   const status = $derived(snap.notice ? tr(snap.notice) : '');
   function onKey(e: KeyboardEvent) {
     if (e.key === 'Escape' && open) {
@@ -58,6 +60,9 @@
       {playing ? tr('transport.pause') : tr('transport.play')}
     </button>
     <button type="button" onclick={() => session.stop()} disabled={snap.mode === 'idle' && !snap.loop.exporting}>{tr('transport.stop')}</button>
+    {#if canDownload}
+      <button type="button" class="dl" aria-label={tr('take.download')} onclick={() => session.downloadTake()}>{tr('ui.download')}</button>
+    {/if}
     <button type="button" aria-expanded={open} aria-controls="transport-more" onclick={() => (open = !open)}>{tr('transport.more')}</button>
     <span class="pos" role="timer" aria-label={tr('transport.position')}>{snap.positionLabel}</span>
     <span class="status" role="status" aria-live="polite" title={status}>{status}</span>

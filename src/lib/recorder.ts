@@ -98,12 +98,26 @@ export function downloadBlob(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** Shares or downloads the recording, whichever the device supports. */
+const pad2 = (n: number): string => String(n).padStart(2, '0');
+/** Local date and time as YYYYMMDD-HHMMSS, for file names. An invalid date gives the current time. */
+export function fileTimestamp(d: Date = new Date()): string {
+  const x = Number.isFinite(d.getTime()) ? d : new Date();
+  return `${x.getFullYear()}${pad2(x.getMonth() + 1)}${pad2(x.getDate())}-${pad2(x.getHours())}${pad2(x.getMinutes())}${pad2(x.getSeconds())}`;
+}
+/** `base-YYYYMMDD-HHMMSS.ext` for the blob's type. */
+export function stampedFileName(base: string, blob: Blob, d: Date = new Date()): string {
+  return `${base}-${fileTimestamp(d)}.${extensionFor(blob)}`;
+}
+/** Downloads the blob as a time-stamped file. */
+export function downloadStamped(blob: Blob, baseName = 'omubala-recording'): void {
+  downloadBlob(blob, stampedFileName(baseName, blob));
+}
+/** Shares or downloads the recording, whichever the device supports. The file name carries the date and time. */
 export async function shareOrDownload(
   blob: Blob,
   baseName = 'omubala-recording',
 ): Promise<ShareAction> {
-  const filename = `${baseName}.${extensionFor(blob)}`;
+  const filename = stampedFileName(baseName, blob);
   const action = pickShareAction(canShareFiles(blob, filename));
   if (action === 'share') {
     const file = new File([blob], filename, { type: blob.type });

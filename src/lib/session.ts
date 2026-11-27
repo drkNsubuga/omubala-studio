@@ -22,6 +22,8 @@ export interface SessionDeps {
   engine: Engine;
   createRecorder: (ctx: AudioContext, master: AudioNode) => Recorder;
   shareOrDownload: typeof ShareFn;
+  /** Saves a file straight to the device (time-stamped name). Falls back to share-or-download when missing. */
+  downloadFile?: (blob: Blob, baseName: string) => void;
   setLit(targetId: string, on: boolean): void;
   getActive(): PickerId[];
   setActive(ids: PickerId[]): void;
@@ -446,7 +448,9 @@ export function createSession(deps: SessionDeps): Session {
       }
     },
     downloadTake() {
-      void api.shareTake();
+      const b = currentTakeId === null ? undefined : blobs.get(currentTakeId);
+      if (b && deps.downloadFile) deps.downloadFile(b, 'omubala-take');
+      else void api.shareTake();
     },
     setBpm(x) {
       if (snap.loop.locked) return;

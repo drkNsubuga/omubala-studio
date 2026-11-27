@@ -31,7 +31,7 @@ Traditional Ugandan instruments are hard to reach without an instrument or a tea
 - A three.js 3D Stage with all eight instruments, plus a 2D Fallback_View for low-tier devices and keyboard play. On the Fallback_View, or if the dancer models fail to load, a canvas silhouette dancer takes the place of the 3D dancers.
 - Learn Mode with 15 lessons (a starter and a longer practice lesson for each instrument), a speed choice that starts slow, an instrument filter, and keys limited to the lesson's instrument. Timing feedback is perfect, good or miss. Lesson patterns are practice exercises and are TBC.
 - Arrange mode (Settings, Layout): drag, rotate, orbit and zoom the instruments and the dancers by touch or mouse. The layout is saved on the device.
-- Record a take and replay it: the instruments play back the notes you played. Pause, stop, share or download. Build loops with a count-in, up to 8 layers, mute, delete and export.
+- Record a take and replay it: the instruments play back the notes you played. Pause, stop, share or download (a Download button appears in the main bar after a take; file names carry the date and time). Build loops with a count-in, up to 8 layers, mute, delete and export.
 - Dancers dance from the tempo and intensity of your playing, walk around, pause, and now and then turn round. They wear layered outfits (gomesi-shape dress or tunic with wrap, sash, raffia skirt and goat-pelt piece) whose cloth folds, swings and shakes with the hips. All garment shapes and movements are TBC.
 - Record a clip and share or download it. Nothing leaves the device.
 - Installable PWA that works offline.
