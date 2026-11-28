@@ -76,12 +76,12 @@ export function gradeByPitch(targets: readonly Target[]): number[] {
 export const REAL_SIZE = {
   xylophone: 1,
   drums: 0.62,
-  adungu: 0.8,
-  endingidi: 0.55,
-  enkwanzi: 0.42,
-  akogo: 0.34,
-  flute: 0.4,
-  ensaasi: 0.3,
+  adungu: 0.48,
+  flute: 0.38,
+  endingidi: 0.28,
+  enkwanzi: 0.24,
+  akogo: 0.22,
+  ensaasi: 0.18,
 } as const;
 /**
  * Wraps a built group and scales it uniformly (up or down) so its measured
@@ -95,7 +95,7 @@ export function fit(inner: Group, naturalWidth: number, real: number = 1): Group
   const box = new Box3().setFromObject(inner);
   const measured = box.isEmpty() ? 0 : box.max.x - box.min.x;
   const width = measured > 1e-6 ? measured : naturalWidth;
-  const target = BASE_FOOTPRINT * Math.min(1, Math.max(0.2, real));
+  const target = BASE_FOOTPRINT * Math.min(1, Math.max(0.1, real));
   const s = width > 1e-6 ? target / width : 1;
   inner.scale.setScalar(s);
   if (measured > 1e-6) inner.position.x = -((box.min.x + box.max.x) / 2) * s;

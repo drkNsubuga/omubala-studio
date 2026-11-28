@@ -251,6 +251,9 @@ const SPARKS_PER_HIT = 10;
 const RIPPLE_POOL = 6;
 const RIPPLE_MS_TOTAL = 450; // matches fx RIPPLE_MS
 const MAX_STEP_MS = 50;
+/** Invisible touch colliders are at least this many CSS px on screen (about 48 dp), apart from the visible mesh. */
+const TOUCH_PAD_PX = 48;
+const FOCUS_MS = 380;
 const QUIET_ENERGY = 0.08; // tech.md: the Stage drops to 30 fps while groove energy is below this
 const SLOW_SAMPLE_FRAMES = 60;
 const MAX_SAMPLE_GAP_MS = 100; // a longer gap means the loop was idle, not slow
@@ -399,6 +402,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   // Arrange mode state (Requirement 22).
   let layout: Layout = { items: {}, camera: { ...DEFAULT_VIEW } };
   let view: CameraView = { ...DEFAULT_VIEW };
+  let focusTween: { from: number; to: number; t0: number } | null = null;
   let ids: PickerId[] = [];
   const groupById = new Map<PickerId, Group>();
   let placements: Placement[] = [];
@@ -565,6 +569,17 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     lastRenderT = now;
 
     let pending = false;
+    if (focusTween) {
+      const k = Math.min(1, (now - focusTween.t0) / FOCUS_MS);
+      const e = k * k * (3 - 2 * k);
+      view = orbitClamp({ ...view, zoom: focusTween.from + (focusTween.to - focusTween.from) * e });
+      updateCamera();
+      if (k >= 1) {
+        focusTween = null;
+        rebuildProxies();
+        commitView();
+      } else pending = true;
+    }
     if (anims.size > 0) renderer.shadowMap.needsUpdate = true;
     for (const [mesh, a] of anims) {
       const k = Math.min(1, (now - a.t0) / PRESS_MS);
@@ -852,7 +867,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
         const d = Math.hypot(o.sx - it.sx, o.sy - it.sy);
         if (d > 1 && d < pitch) pitch = d;
       }
-      const hitPx = hitAreaPx(it.size.x / unitsPerPx, pitch);
+      const hitPx = hitAreaPx(it.size.x / unitsPerPx, pitch, TOUCH_PAD_PX);
       const w = hitPx * unitsPerPx;
       const proxy = new Mesh(proxyGeo, proxyMat);
       proxy.scale.set(w, Math.max(it.size.y, 0.1), Math.max(it.size.z, w));
@@ -889,6 +904,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       else byTarget.set(id, [mesh]);
     });
     refit();
+    focusActive();
     requestRender();
   }
 
@@ -1070,6 +1086,20 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     }
   }
 
+  /** Smoothly zooms in so the smallest Target of the chosen instruments is a comfortable tap size. */
+  function focusActive(): void {
+    const { targets } = labelRects();
+    if (!targets.length) return;
+    const min = Math.min(...targets.map((t) => Math.min(t.rect.w, t.rect.h)));
+    const r = zoomToReach(min, view.zoom);
+    if (Math.abs(r.zoom - view.zoom) < 0.01) return;
+    if (reduced()) {
+      setView({ ...view, zoom: r.zoom });
+      return;
+    }
+    focusTween = { from: view.zoom, to: r.zoom, t0: performance.now() };
+    requestRender();
+  }
   function zoomAssist(): boolean {
     const { targets } = labelRects();
     if (!targets.length) return true;
@@ -1323,6 +1353,15 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     if (rect.width === 0 || rect.height === 0) return null;
     ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -(((e.clientY - rect.top) / rect.height) * 2 - 1));
     raycaster.setFromCamera(ndc, camera);
+    // The padded touch colliders first, so small instruments are as easy to grab as to play.
+    for (const hit of raycaster.intersectObjects(proxies, false)) {
+      let o: Object3D | null = byTarget.get(hit.object.userData.targetId as string)?.[0] ?? null;
+      while (o) {
+        const id = o.userData?.pickerId;
+        if (typeof id === 'string') return id as PickerId;
+        o = o.parent;
+      }
+    }
     for (const hit of raycaster.intersectObjects(root.children, true)) {
       let o: Object3D | null = hit.object;
       while (o) {
@@ -1489,7 +1528,9 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     if (rect.width === 0 || rect.height === 0) return [];
     ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -(((e.clientY - rect.top) / rect.height) * 2 - 1));
     raycaster.setFromCamera(ndc, camera);
-    return raycaster.intersectObjects(proxies, false);
+    // Nested colliders (a drum's centre inside its edge ring): the smallest one under the finger wins.
+    const vol = (o: Object3D) => o.scale.x * o.scale.y * o.scale.z;
+    return raycaster.intersectObjects(proxies, false).sort((a, b) => vol(a.object) - vol(b.object));
   }
 
   const onDown = (e: PointerEvent) => {

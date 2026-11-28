@@ -53,5 +53,6 @@ export function buildFlute(targets: readonly Target[]): Group {
     const c = deco(inner, cradleGeo, cradleMat);
     c.position.set(x, (TUBE_Y - RADIUS * 0.5) / 2, 0);
   }
+  inner.rotation.z = 0.24; // slight diagonal so the finger holes read clearly
   return fit(inner, LENGTH, REAL_SIZE.flute);
 }
