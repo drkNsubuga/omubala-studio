@@ -25,8 +25,8 @@ export interface Pt {
 }
 
 export const NECK_P0: Pt = { x: 0.5, y: TOP };
-export const NECK_P1: Pt = { x: 0.9, y: TOP + 1.0 };
-export const NECK_P2: Pt = { x: -0.15, y: TOP + 0.9 };
+export const NECK_P1: Pt = { x: 0.9, y: TOP + 1.4 };
+export const NECK_P2: Pt = { x: -0.15, y: TOP + 1.3 };
 
 /** Quadratic Bezier of the neck, t clamped to [0, 1]. */
 export function neckAt(t: number): Pt {

@@ -70,18 +70,18 @@ export function gradeByPitch(targets: readonly Target[]): number[] {
 }
 
 /**
- * Relative real-life width of each instrument, as a share of the widest (the xylophone = 1).
+ * Real-world width of each instrument in metres (1 scene unit = 1 m). The xylophone is the widest.
  * Approximate sizes for a believable scale only. TODO(cultural-review): all values TBC.
  */
 export const REAL_SIZE = {
-  xylophone: 1,
-  drums: 0.62,
-  adungu: 0.48,
-  flute: 0.38,
-  endingidi: 0.28,
-  enkwanzi: 0.24,
-  akogo: 0.22,
-  ensaasi: 0.18,
+  xylophone: 1.5,
+  drums: 0.98,
+  adungu: 0.7,
+  flute: 0.55,
+  endingidi: 0.35,
+  enkwanzi: 0.32,
+  akogo: 0.25,
+  ensaasi: 0.22,
 } as const;
 /**
  * Wraps a built group and scales it uniformly (up or down) so its measured
@@ -89,16 +89,17 @@ export const REAL_SIZE = {
  * when the group has no measurable extent. The scene scales the returned outer
  * group per slot; the inner scale stays fixed.
  */
-export function fit(inner: Group, naturalWidth: number, real: number = 1): Group {
+export function fit(inner: Group, naturalWidth: number, real: number = BASE_FOOTPRINT): Group {
   const outer = new Group();
   inner.updateMatrixWorld(true);
   const box = new Box3().setFromObject(inner);
   const measured = box.isEmpty() ? 0 : box.max.x - box.min.x;
   const width = measured > 1e-6 ? measured : naturalWidth;
-  const target = BASE_FOOTPRINT * Math.min(1, Math.max(0.1, real));
+  const target = Math.min(BASE_FOOTPRINT, Math.max(0.1, real));
   const s = width > 1e-6 ? target / width : 1;
   inner.scale.setScalar(s);
   if (measured > 1e-6) inner.position.x = -((box.min.x + box.max.x) / 2) * s;
+  if (!box.isEmpty() && box.min.y < 0) inner.position.y = -box.min.y * s; // stand on the floor (y = 0)
   outer.add(inner);
   outer.userData.width = target;
   return outer;

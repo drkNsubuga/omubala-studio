@@ -88,7 +88,7 @@ export function buildAdungu(targets: readonly Target[]): Group {
   inner.updateMatrixWorld(true);
   const box = new Box3().setFromObject(inner);
   const width = box.isEmpty() ? 0 : box.max.x - box.min.x;
-  const s = width > 1e-6 ? (BASE_FOOTPRINT * REAL_SIZE.adungu) / width : 1;
+  const s = width > 1e-6 ? Math.min(BASE_FOOTPRINT, REAL_SIZE.adungu) / width : 1;
 
   for (let i = 0; i < n; i++) {
     const sp = stringSpec(i, n, s);

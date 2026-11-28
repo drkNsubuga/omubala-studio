@@ -13,7 +13,7 @@ export interface Slot {
 }
 
 /** Instrument footprint width in scene units. TODO(cultural-review): proportions TBC. */
-export const BASE_FOOTPRINT = 1.2;
+export const BASE_FOOTPRINT = 1.5; // metres: the widest instrument (xylophone), 1 unit = 1 m
 /** Instrument footprint depth in scene units. TODO(cultural-review): proportions TBC. */
 export const BASE_DEPTH = 0.5;
 /** Clear gap between neighbouring footprints. */

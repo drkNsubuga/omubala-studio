@@ -28,7 +28,7 @@ describe('platformFor', () => {
 describe('fitCameraToBox', () => {
   it('is width limited in portrait and height limited in wide aspect', () => {
     expect(fitCameraToBox(box, 0.5).limitedBy).toBe('width');
-    expect(fitCameraToBox(box, 3).limitedBy).toBe('height');
+    expect(fitCameraToBox(box, 6).limitedBy).toBe('height');
   });
 });
 

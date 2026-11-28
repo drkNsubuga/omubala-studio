@@ -14,12 +14,13 @@ export interface DrumDef {
 }
 
 const DEFS: Record<string, Omit<DrumDef, 'id'>> = {
-  'drum-low': { radius: 0.5, height: 1.0, taper: 0.45, kind: 'engoma' },
-  'drum-mid': { radius: 0.4, height: 0.8, taper: 0.45, kind: 'engoma' },
-  'drum-high': { radius: 0.3, height: 0.6, taper: 0.45, kind: 'engoma' },
-  'drum-engalabi': { radius: 0.24, height: 1.9, taper: 1, kind: 'engalabi' },
+  // Metres before fit (fit scales the cluster to REAL_SIZE.drums, about 0.93x). TBC.
+  'drum-low': { radius: 0.17, height: 0.72, taper: 0.45, kind: 'engoma' },
+  'drum-mid': { radius: 0.13, height: 0.7, taper: 0.45, kind: 'engoma' },
+  'drum-high': { radius: 0.1, height: 0.7, taper: 0.45, kind: 'engoma' },
+  'drum-engalabi': { radius: 0.08, height: 1.15, taper: 1, kind: 'engalabi' },
 };
-const GAP = 0.25;
+const GAP = 0.03;
 const PEGS = 8;
 
 function shellProfile(d: DrumDef): Vector2[] {
@@ -69,15 +70,15 @@ export function buildDrum(d: DrumDef, zones: Map<string, Target>): Group {
 
   // Hide head laced to the shell.
   const headY = d.height;
-  const head = deco(g, new CylinderGeometry(d.radius, d.radius, 0.04, 24), mat({ color: 0xffffff, map: hide, roughness: 0.9 }));
+  const head = deco(g, new CylinderGeometry(d.radius, d.radius, d.radius * 0.08, 24), mat({ color: 0xffffff, map: hide, roughness: 0.9 }));
   head.position.y = headY;
-  const rim = deco(g, new TorusGeometry(d.radius, 0.025, 6, 24), shellMat);
+  const rim = deco(g, new TorusGeometry(d.radius, d.radius * 0.05, 6, 24), shellMat);
   rim.rotation.x = Math.PI / 2;
   rim.position.y = headY;
 
   // Pegs around the rim and cords down the shell (engoma lacing; TBC).
-  const pegGeo = new CylinderGeometry(0.02, 0.02, 0.08, 6);
-  const cordGeo = new BoxGeometry(0.012, 1, 0.012);
+  const pegGeo = new CylinderGeometry(d.radius * 0.04, d.radius * 0.04, d.radius * 0.16, 6);
+  const cordGeo = new BoxGeometry(d.radius * 0.024, 1, d.radius * 0.024);
   const pegMat = mat({ color: 0xffffff, map: wood });
   const cordMat = mat({ color: 0x8a6a45, roughness: 1 });
   const rb = d.radius * 0.96 * d.taper;
@@ -85,27 +86,27 @@ export function buildDrum(d: DrumDef, zones: Map<string, Target>): Group {
   for (let i = 0; i < PEGS; i++) {
     const a = (i / PEGS) * Math.PI * 2;
     const peg = deco(g, pegGeo, pegMat);
-    peg.position.set(Math.cos(a) * d.radius, headY - 0.05, Math.sin(a) * d.radius);
+    peg.position.set(Math.cos(a) * d.radius, headY - d.radius * 0.1, Math.sin(a) * d.radius);
     if (d.kind === 'engoma') {
       const cord = deco(g, cordGeo, cordMat);
       cord.scale.y = cordLen;
       const rMid = ((d.radius + rb) / 2) * 1.02;
-      cord.position.set(Math.cos(a) * rMid, headY - cordLen / 2 - 0.05, Math.sin(a) * rMid);
+      cord.position.set(Math.cos(a) * rMid, headY - cordLen / 2 - d.radius * 0.1, Math.sin(a) * rMid);
     }
   }
 
   // Playable zones: centre disc and edge ring on the head.
   const centre = zones.get('centre');
   if (centre) {
-    const m = playable(g, new CylinderGeometry(d.radius * 0.5, d.radius * 0.5, 0.03, 20), mat({ color: 0xd8c8a8, map: hide, glow: true, roughness: 0.9 }), centre);
-    m.position.y = headY + 0.03;
+    const m = playable(g, new CylinderGeometry(d.radius * 0.5, d.radius * 0.5, d.radius * 0.06, 20), mat({ color: 0xd8c8a8, map: hide, glow: true, roughness: 0.9 }), centre);
+    m.position.y = headY + d.radius * 0.06;
   }
   const edge = zones.get('edge');
   if (edge) {
     const m = playable(g, new TorusGeometry(d.radius * 0.76, d.radius * 0.17, 8, 24), mat({ color: 0xc9b896, map: hide, glow: true, roughness: 0.9 }), edge);
     m.rotation.x = Math.PI / 2;
     m.scale.z = 0.35; // flatten the ring onto the head
-    m.position.y = headY + 0.03;
+    m.position.y = headY + d.radius * 0.06;
   }
   return g;
 }

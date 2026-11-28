@@ -45,5 +45,7 @@ export function buildEndingidi(targets: readonly Target[]): Group {
     const m = playable(inner, pad, mat({ color: 0x3a2a1a, map: wood, roughness: 0.7, glow: true }), spots[i]);
     m.position.set(0.05 - span / 2 + step * i, 0.2 + 0.035, 0);
   }
+  // Held upright at a slant (about 65 degrees), so it is taller than wide like a real fiddle. TBC.
+  inner.rotation.z = (65 * Math.PI) / 180;
   return fit(inner, NECK + BODY_LEN, REAL_SIZE.endingidi);
 }

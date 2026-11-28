@@ -6,8 +6,8 @@ export interface Box {
   max: V3;
 }
 
-export const CAMERA_FOV_DEG = 40;
-export const CAMERA_PITCH_DEG = 28;
+export const CAMERA_FOV_DEG = 50;
+export const CAMERA_PITCH_DEG = 20;
 /** Outermost point reaches this fraction of the half-extent. */
 export const FRAME_FILL = 0.92;
 export const NEAR_CLEARANCE = 0.1;

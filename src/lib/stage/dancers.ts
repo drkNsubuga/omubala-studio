@@ -46,14 +46,14 @@ export const RATE_MAX = 1.5; // Req 15.9
 
 export const DANCER_SEPARATION = 0.7; // minimum distance between two dancers
 export const DANCER_RADIUS = 0.35; // half of the separation
-export const BACK_GAP = 0.9; // first row distance behind the instruments
-export const ROW_GAP = 0.8;
+export const BACK_GAP = 5; // metres: first row 5 m behind the instruments (1 unit = 1 m)
+export const ROW_GAP = 1.2;
 export const PREFERRED_SPACING = 1.1;
 /** Keeps row 0 strictly behind `frontZ - BACK_GAP` (Property 40 is a strict inequality). */
 export const DEPTH_MARGIN = 0.01;
 
 export const REPICK_MS = 250;
-export const DEFAULT_CHARACTER_HEIGHT = 1.5;
+export const DEFAULT_CHARACTER_HEIGHT = 1.72; // metres, adult standing height
 export const RIM_POWER = 2.5;
 export const SPIRIT_TINT = 0x8a7cc8; // darkening violet multiplier on the skin texture
 export const SPIRIT_GLOW = 0x7c5cff; // same colour as the instrument glow

@@ -237,12 +237,13 @@ export function buildLights(): Lights {
   sun.castShadow = true;
   sun.shadow.mapSize.set(SHADOW_MAP_SIZE, SHADOW_MAP_SIZE);
   const cam = sun.shadow.camera;
-  cam.left = -5;
-  cam.right = 5;
-  cam.top = 5;
-  cam.bottom = -5;
+  // Covers the instruments at z = 0 and the dancer line 5 to 7 m behind (1 unit = 1 m).
+  cam.left = -7;
+  cam.right = 7;
+  cam.top = 7;
+  cam.bottom = -7;
   cam.near = 1;
-  cam.far = 16;
+  cam.far = 22;
   const hemi = new HemisphereLight(0x6a5acd, 0x120b1f, 0.7);
   return { sun, hemi };
 }
@@ -678,7 +679,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   }
 
   /** Tallest dancer plus a margin, so heads stay inside the frame. */
-  const DANCER_FRAME_HEIGHT = 1.6;
+  const DANCER_FRAME_HEIGHT = 1.85;
   let cameraFrame: CameraFrame | null = null;
 
   // ----- dancers -----
