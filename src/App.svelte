@@ -291,6 +291,7 @@
             lit={litAll}
             dancers={settings.dancers}
             batterySaver={settings.batterySaver}
+            notation={settings.notation}
             quality={quality}
             {reducedMotion}
             {grooveSource}

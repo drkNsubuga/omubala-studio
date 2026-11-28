@@ -30,6 +30,8 @@
     /** Dancer settings; assets load only when the mode is not off. */
     dancers?: { mode: DancerMode; who: DancerWho };
     batterySaver?: boolean;
+    /** Show note names and symbols on the instruments. */
+    notation?: boolean;
     /** Device facts (tier, pixel ratio, saver, slow); the Stage scales its cost from them. */
     quality?: QualityInput;
     reducedMotion?: boolean;
@@ -54,6 +56,7 @@
     lit = {},
     dancers = { mode: 'off', who: 'both' },
     batterySaver = false,
+    notation = true,
     quality,
     reducedMotion = false,
     grooveSource = null,
@@ -73,6 +76,7 @@
   let lastLayout = '';
   let selectedId = $state<string | null>(null);
   let stickers = $state.raw<StickerPlacement[]>([]);
+  let showHelp = $state(false);
   let dialPos = $state.raw({ x: 0, y: 0 });
   let needsAssist = $state(false);
 
@@ -293,13 +297,13 @@
 >
   <canvas bind:this={canvas}></canvas>
 
-  <div class="stickers" aria-hidden="true">
+  {#if notation}<div class="stickers" aria-hidden="true">
     {#each stickers as s (s.targetIds.join('|'))}
       <span class="sticker" style="left:{s.rect.x}px;top:{s.rect.y}px;width:{s.rect.w}px;height:{s.rect.h}px;font-size:{s.fontPx}px"
         >{s.text}{#if s.keyBadge}<span class="badge" style="font-size:{s.keyBadgeFontPx}px">{s.keyBadge}</span>{/if}</span
       >
     {/each}
-  </div>
+  </div>{/if}
 
   <div class="sr-only">
     {#each all as t (t.id)}
@@ -320,13 +324,17 @@
   {/if}
 
   {#if arranging}
-    <div class="arrange-ui arrange-banner">
-      <span>{tr('arrange.banner')}</span>
+    <div class="arrange-ui arrange-tag">
+      <span class="dot" aria-hidden="true"></span>
+      <span>{tr('arrange.mode')}</span>
+      {#if selectedId}<span class="sel">· {selectedLabel}</span>{/if}
+      <button type="button" class="info" aria-label={tr('arrange.info')} title={tr('arrange.info')} aria-expanded={showHelp} onclick={() => (showHelp = !showHelp)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>
+      </button>
     </div>
-    <div class="arrange-ui arrange-bar">
-      <p class="arrange-chip">{#if selectedId}<span aria-hidden="true">&#9679;</span> {selectedLabel}{:else}{tr('arrange.pick')}{/if}</p>
-      <p class="arrange-help">{tr('arrange.help')}</p>
-    </div>
+    {#if showHelp}
+      <p class="arrange-ui arrange-help" role="note">{selectedId ? '' : tr('arrange.pick') + ' '}{tr('arrange.help')}</p>
+    {/if}
     <ArrangeDial
       left={dialPos.x}
       top={dialPos.y}
@@ -401,58 +409,60 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .arrange-banner {
+  /* Minimal mode tag with an info button; help opens on demand. */
+  .arrange-tag {
     position: absolute;
-    top: 0.35rem;
-    left: 0.35rem;
-    right: 0.35rem;
-    display: flex;
+    top: 0.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 3;
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    margin: 0;
-    padding: 0.3rem 0.6rem;
-    font-size: 0.85rem;
-    color: var(--fg);
-    background: rgba(11, 10, 20, 0.75);
-    border: 1px dashed var(--accent);
-    border-radius: 8px;
-    z-index: 2;
-  }
-  .arrange-chip {
-    margin: 0;
-    padding: 0.2rem 0.7rem;
+    gap: 0.4rem;
+    max-width: calc(100% - 1rem);
+    padding: 0 0.15rem 0 0.75rem;
+    font-size: 0.8rem;
     font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--fg);
+    background: rgba(11, 10, 20, 0.62);
+    border: 1px solid rgba(126, 224, 195, 0.45);
+    border-radius: 999px;
+    backdrop-filter: blur(6px);
+    white-space: nowrap;
+  }
+  .arrange-tag .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+  .arrange-tag .sel { overflow: hidden; text-overflow: ellipsis; font-weight: 400; color: var(--fg-dim); }
+  .arrange-tag .info {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 36px;
+    padding: 0 10px;
+    color: var(--accent);
+    background: transparent;
+    border: 0;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .arrange-tag .info svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .arrange-tag .info:focus-visible { outline: 2px solid var(--accent-hit); }
+  .arrange-help {
+    position: absolute;
+    top: 3rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 3;
+    width: min(22rem, calc(100% - 1rem));
+    margin: 0;
+    padding: 0.6rem 0.8rem;
+    font-size: 0.8rem;
+    line-height: 1.4;
     color: var(--fg);
     background: rgba(11, 10, 20, 0.85);
-    border: 1px solid var(--accent-hit);
-    border-radius: 999px;
-  }
-  .arrange-bar {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0.35rem;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.3rem;
-    pointer-events: none;
-  }
-  .arrange-bar > * {
-    pointer-events: auto;
-  }
-  .arrange-help {
-    margin: 0;
-    padding: 0.1rem 0.5rem;
-    max-width: 90%;
-    font-size: 0.75rem;
-    color: var(--fg);
-    background: rgba(11, 10, 20, 0.7);
-    border-radius: 4px;
-  }
-  .stage3d:focus-visible {
+    border: 1px solid rgba(126, 224, 195, 0.35);
+    border-radius: 12px;
+  }  .stage3d:focus-visible {
     outline: 2px solid var(--accent-hit);
     outline-offset: -2px;
   }

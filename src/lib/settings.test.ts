@@ -19,6 +19,7 @@ describe('settings', () => {
       motion: 'system',
       locale: 'en',
       batterySaver: false,
+      notation: true,
       layout: { items: {}, camera: { yaw: 0, pitch: DEFAULT_VIEW.pitch, zoom: 1 } },
     });
   });

@@ -178,6 +178,14 @@
       <label class="row">
         <input
           type="checkbox"
+          checked={settings.notation}
+          onchange={(e) => onChange(edit.notation(settings, e.currentTarget.checked))}
+        />
+        <span>{L('settings.notation', 'Note names on instruments')}</span>
+      </label>
+      <label class="row">
+        <input
+          type="checkbox"
           checked={settings.batterySaver}
           onchange={(e) => onChange(edit.batterySaver(settings, e.currentTarget.checked))}
         />

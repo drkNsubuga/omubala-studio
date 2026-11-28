@@ -61,5 +61,6 @@ export const edit = {
   singers: (s: Settings, singers: boolean): Settings => ({ ...s, singers }),
   motion: (s: Settings, motion: MotionPref): Settings => ({ ...s, motion }),
   locale: (s: Settings, locale: Settings['locale']): Settings => ({ ...s, locale }),
+  notation: (s: Settings, notation: boolean): Settings => ({ ...s, notation }),
   batterySaver: (s: Settings, batterySaver: boolean): Settings => ({ ...s, batterySaver }),
 };

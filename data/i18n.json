@@ -203,7 +203,10 @@
     "sticker.edge": "edge",
     "sticker.shaker": "shaker",
     "zoomAssist.button": "Zoom in to reach small keys",
-    "zoomAssist.done": "Done zooming"
+    "zoomAssist.done": "Done zooming",
+    "arrange.info": "How to arrange",
+    "arrange.mode": "Arrange",
+    "settings.notation": "Note names on instruments"
   },
   "lg": {
     "app.title": "Omubala Studio",
@@ -407,6 +410,9 @@
     "sticker.edge": "ku nkomerero",
     "sticker.shaker": "ensaasi",
     "zoomAssist.button": "Sembeza okutuuka ku bikwaso ebitono",
-    "zoomAssist.done": "Okusembeza kuwedde"
+    "zoomAssist.done": "Okusembeza kuwedde",
+    "arrange.info": "Engeri y'okuteekateeka",
+    "arrange.mode": "Teekateeka",
+    "settings.notation": "Amannya g'amaloboozi ku bivuga"
   }
 }

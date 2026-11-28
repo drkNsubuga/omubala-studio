@@ -13,6 +13,8 @@ export interface Settings {
   motion: MotionPref;
   locale: Locale;
   batterySaver: boolean;
+  /** Note names and drum or shaker symbols on the instruments. */
+  notation: boolean;
   /** Arrange mode placements and camera view (Requirement 22). */
   layout: Layout;
 }
@@ -26,6 +28,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   motion: 'system',
   locale: 'en',
   batterySaver: false,
+  notation: true,
   layout: DEFAULT_LAYOUT,
 });
 
@@ -71,6 +74,7 @@ export function parseSettings(raw: string | null | undefined, d: Readonly<Settin
     motion: pick(MOTIONS, obj.motion, d.motion),
     locale: pick(LOCALES, obj.locale, d.locale),
     batterySaver: typeof obj.batterySaver === 'boolean' ? obj.batterySaver : d.batterySaver,
+    notation: typeof obj.notation === 'boolean' ? obj.notation : d.notation,
     layout: parseLayout(obj.layout),
   };
 }

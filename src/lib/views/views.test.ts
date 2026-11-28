@@ -20,6 +20,7 @@ const base: Settings = {
   motion: 'system',
   locale: 'en',
   batterySaver: false,
+  notation: true,
   layout: DEFAULT_LAYOUT,
 };
 

@@ -106,33 +106,30 @@ export interface Rect {
   h: number;
 }
 
-export const DIAL_SIZE: { w: number; h: number } = { w: 208, h: 260 };
-
+/** The dial is one circle; every control sits inside it. */
+export const DIAL_SIZE: { w: number; h: number } = { w: 248, h: 248 };
+export const DIAL_CENTRE = { x: DIAL_SIZE.w / 2, y: DIAL_SIZE.h / 2 };
 const T = 44; // Min_Touch_Size
-/**
- * Target rects relative to the dial's top-left. Exactly one per action.
- * Round part 208x208: top/bottom rows of ring targets, a T-shaped move pad
- * between them (side areas stay free for the ring drag). Pill row at y=216.
- */
-export const DIAL_LAYOUT: Record<DialAction, Rect[]> = {
-  'rotate-left': [{ x: 0, y: 0, w: T, h: T }],
-  'zoom-in': [{ x: 55, y: 0, w: T, h: T }],
-  'zoom-out': [{ x: 109, y: 0, w: T, h: T }],
-  'rotate-right': [{ x: 164, y: 0, w: T, h: T }],
-  'move-up': [{ x: 82, y: 48, w: T, h: T }],
-  'move-left': [{ x: 30, y: 96, w: T, h: T }],
-  'move-down': [{ x: 82, y: 96, w: T, h: T }],
-  'move-right': [{ x: 134, y: 96, w: T, h: T }],
-  'orbit-left': [{ x: 0, y: 164, w: T, h: T }],
-  'orbit-up': [{ x: 55, y: 164, w: T, h: T }],
-  'orbit-down': [{ x: 109, y: 164, w: T, h: T }],
-  'orbit-right': [{ x: 164, y: 164, w: T, h: T }],
-  'select-previous': [{ x: 2, y: 216, w: 48, h: T }],
-  'select-next': [{ x: 54, y: 216, w: 48, h: T }],
-  'reset-layout': [{ x: 106, y: 216, w: 48, h: T }],
-  done: [{ x: 158, y: 216, w: 48, h: T }],
+/** Radius of the inner move pad and of the outer ring of controls (centres). */
+export const PAD_RADIUS = 46;
+export const RING_RADIUS = 100;
+/** Outer ring, clockwise from the top in degrees: 12 controls, 30 degrees apart, offset 15 from the pad axes. */
+export const RING_ORDER: readonly DialAction[] = [
+  'zoom-in', 'orbit-up', 'rotate-right', 'orbit-right', 'select-next', 'done',
+  'reset-layout', 'select-previous', 'orbit-left', 'rotate-left', 'orbit-down', 'zoom-out',
+];
+const at = (r: number, deg: number): Rect => {
+  const a = (deg * Math.PI) / 180;
+  return { x: Math.round(DIAL_CENTRE.x + r * Math.sin(a) - T / 2), y: Math.round(DIAL_CENTRE.y - r * Math.cos(a) - T / 2), w: T, h: T };
 };
-
+const layout = {} as Record<DialAction, Rect[]>;
+RING_ORDER.forEach((a, i) => (layout[a] = [at(RING_RADIUS, 15 + i * 30)]));
+layout['move-up'] = [at(PAD_RADIUS, 0)];
+layout['move-right'] = [at(PAD_RADIUS, 90)];
+layout['move-down'] = [at(PAD_RADIUS, 180)];
+layout['move-left'] = [at(PAD_RADIUS, 270)];
+/** Target rects relative to the dial's top-left. Exactly one per action, all inside the circle. */
+export const DIAL_LAYOUT: Record<DialAction, Rect[]> = layout;
 function overlapArea(a: Rect, b: Rect): number {
   const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
   const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);

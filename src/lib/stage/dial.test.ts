@@ -68,8 +68,15 @@ describe('dial', () => {
       for (let j = i + 1; j < all.length; j++) expect(overlap(all[i], all[j])).toBe(false);
   });
 
-  it('DIAL_SIZE is 208x260 and fits 320x568', () => {
-    expect(DIAL_SIZE).toEqual({ w: 208, h: 260 });
+  it('every control sits inside the dial circle', () => {
+    const c = DIAL_SIZE.w / 2;
+    for (const a of DIAL_ACTIONS) for (const r of DIAL_LAYOUT[a]) {
+      for (const [x, y] of [[r.x, r.y], [r.x + r.w, r.y], [r.x, r.y + r.h], [r.x + r.w, r.y + r.h]]) expect(Math.hypot(x - c, y - c)).toBeLessThanOrEqual(c + 12);
+      expect(Math.hypot(r.x + r.w / 2 - c, r.y + r.h / 2 - c) + 22).toBeLessThanOrEqual(c);
+    }
+  });
+
+  it('DIAL_SIZE fits 320x568', () => {
     expect(DIAL_SIZE.w).toBeLessThanOrEqual(320);
     expect(DIAL_SIZE.h).toBeLessThanOrEqual(568);
   });
@@ -82,7 +89,7 @@ describe('dial', () => {
 
   it('placeDial with degenerate bounds returns the clamped first candidate', () => {
     const r = placeDial({ x: 5, y: 6, w: 0, h: 0 }, DIAL_SIZE, { x: 0, y: 0, w: 1, h: 1 });
-    expect(r).toEqual({ x: 5, y: 6, w: 208, h: 260 });
+    expect(r).toEqual({ x: 5, y: 6, w: DIAL_SIZE.w, h: DIAL_SIZE.h });
   });
 
   it('ringAngleDelta is signed and normalised', () => {
