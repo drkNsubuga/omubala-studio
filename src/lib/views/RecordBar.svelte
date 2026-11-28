@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dictionary, t } from '../i18n';
   import type { Session, SessionState } from '../session';
   import TakePanel from './TakePanel.svelte';
   import LoopPanel from './LoopPanel.svelte';
@@ -7,9 +8,9 @@
     session: Pick<Session, 'record' | 'toggle' | 'stop' | 'setSource' | 'selectTake' | 'shareTake' | 'downloadTake' | 'setBpm' | 'setBars' | 'setQuantize' | 'setClick' | 'recordLayer' | 'toggleMute' | 'deleteLayer' | 'clearLayers' | 'exportMix'>;
     compact?: boolean;
     reducedMotion?: boolean;
-    tr: (key: string) => string;
+    tr?: (key: string) => string;
   }
-  let { snap, session, compact = false, reducedMotion = false, tr }: Props = $props();
+  let { snap, session, compact = false, reducedMotion = false, tr = (k: string) => t(dictionary, 'en', k) }: Props = $props();
   let open = $state(false);
   const recording = $derived(snap.mode === 'recording');
   const playing = $derived(snap.mode === 'playing');

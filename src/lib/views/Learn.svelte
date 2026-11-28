@@ -2,6 +2,7 @@
   import type { Component } from 'svelte';
   import type { Target, TuningError } from '../instruments';
   import type { PickerId } from '../picker';
+  import { dictionary, t } from '../i18n';
   import FallbackView from './FallbackView.svelte';
   import type { PresentationConfig } from '../motion';
   import {
@@ -31,16 +32,16 @@
     /** Picker id of the lesson being played, or null. App limits keyboard keys to it. */
     onLesson?: (pickerId: PickerId | null) => void;
   }
-  let { targets, errors, presentation, onPlay, onRelease, bindPress, StageComp = null, onStageFail = () => {}, reducedMotion = false, tr = (k: string) => k, onLesson = () => {} }: Props = $props();
+  let { targets, errors, presentation, onPlay, onRelease, bindPress, StageComp = null, onStageFail = () => {}, reducedMotion = false, tr = (k: string) => t(dictionary, 'en', k), onLesson = () => {} }: Props = $props();
 
   // Metronome beat and lead-in before the first event (lesson clock t = 0).
   const DEFAULT_BEAT_MS = 500;
   const LEAD_IN_MS = 3000;
   // Practice speed: 1 is the lesson's own tempo. Slow is the default so a learner can follow.
   const SPEEDS = [
-    { value: 0.4, label: 'Very slow' },
-    { value: 0.6, label: 'Slow' },
-    { value: 1, label: 'Normal' },
+    { value: 0.4, key: 'learn.speed.verySlow' },
+    { value: 0.6, key: 'learn.speed.slow' },
+    { value: 1, key: 'learn.speed.normal' },
   ];
   let speed = $state(0.4);
   const PULSE_MS = 120;
@@ -69,16 +70,19 @@
     return targets.filter((t) => t.instrumentId === id || t.instrumentId.startsWith(`${id}-`));
   }
 
+  /** Why a lesson cannot be played: raw data text, or a dictionary key with its {id}. */
+  type Reason = { raw: string } | { key: string; id: string };
+
   /** Returns a reason when the lesson cannot be played, else null. (Req 2.7, 2.14) */
-  function unavailableReason(lesson: Lesson): string | null {
+  function unavailableReason(lesson: Lesson): Reason | null {
     const own = targetsFor(lesson);
     if (own.length === 0) {
       const err = errors.find((e) => e.instrumentId === lesson.instrumentId);
-      return err?.reason ?? `No targets available for "${lesson.instrumentId}".`;
+      return err?.reason ? { raw: err.reason } : { key: 'learn.noTargets', id: lesson.instrumentId };
     }
     const known = new Set(targets.map((t) => t.id));
     const missing = lesson.events.find((e) => !known.has(e.targetId));
-    return missing ? `Lesson refers to unknown target "${missing.targetId}".` : null;
+    return missing ? { key: 'learn.unknownTarget', id: missing.targetId } : null;
   }
 
   const entries = $derived(
@@ -86,10 +90,12 @@
   );
 
   // ---- Choosing a lesson ----
-  const PICK_LABEL: Record<string, string> = {
-    drum: 'Drums', xylophone: 'Xylophone', flute: 'Flute', adungu: 'Adungu', akogo: 'Akogo',
-    enkwanzi: 'Enkwanzi', ensaasi: 'Ensaasi', endingidi: 'Endingidi',
+  const instLabel = (id: string): string => {
+    const v = tr(`learn.inst.${id}`);
+    return v && v !== `learn.inst.${id}` ? v : id;
   };
+  const reasonText = (r: Reason): string =>
+    'raw' in r ? r.raw : tr(r.key).replace('{id}', r.id);
   const STARTER_MAX_NOTES = 6;
   let filter = $state<string>('all');
   const instrumentsWithLessons = $derived([...new Set(entries.map((e) => e.lesson.instrumentId))]);
@@ -102,7 +108,7 @@
           a.lesson.events.length - b.lesson.events.length,
       ),
   );
-  const levelOf = (l: Lesson): string => (l.events.length <= STARTER_MAX_NOTES ? 'Starter' : 'Practice');
+  const levelOf = (l: Lesson): 'starter' | 'practice' => (l.events.length <= STARTER_MAX_NOTES ? 'starter' : 'practice');
   const durationSec = (l: Lesson): number => Math.round((l.events[l.events.length - 1].atMs / speed + LEAD_IN_MS) / 1000);
 
   // ---- Session state ----
@@ -255,49 +261,49 @@
   }
 </script>
 
-<section class="learn" aria-label="Learn mode">
+<section class="learn" aria-label={tr('learn.label')}>
   {#if loaded.loadErrors.length > 0}
     <ul class="errors" role="alert">
       {#each loaded.loadErrors as err (err.file)}
-        <li>Lesson file <code>{err.file}</code> skipped: {err.reason}</li>
+        <li>{tr('learn.fileSkipped').replace('{file}', err.file).replace('{reason}', err.reason)}</li>
       {/each}
     </ul>
   {/if}
 
   {#if !active}
-    <div class="speed" role="group" aria-label="Practice speed">
-      <span class="dim">Practice speed</span>
+    <div class="speed" role="group" aria-label={tr('learn.speed')}>
+      <span class="dim">{tr('learn.speed')}</span>
       {#each SPEEDS as s (s.value)}
-        <button type="button" class="btn" aria-pressed={speed === s.value} onclick={() => (speed = s.value)}>{s.label}</button>
+        <button type="button" class="btn" aria-pressed={speed === s.value} onclick={() => (speed = s.value)}>{tr(s.key)}</button>
       {/each}
     </div>
-    <div class="chips" role="group" aria-label="Choose an instrument">
-      <button type="button" class="btn chip" aria-pressed={filter === 'all'} onclick={() => (filter = 'all')}>All</button>
+    <div class="chips" role="group" aria-label={tr('learn.choose')}>
+      <button type="button" class="btn chip" aria-pressed={filter === 'all'} onclick={() => (filter = 'all')}>{tr('learn.all')}</button>
       {#each instrumentsWithLessons as inst (inst)}
-        <button type="button" class="btn chip" aria-pressed={filter === inst} onclick={() => (filter = inst)}>{PICK_LABEL[inst] ?? inst}</button>
+        <button type="button" class="btn chip" aria-pressed={filter === inst} onclick={() => (filter = inst)}>{instLabel(inst)}</button>
       {/each}
     </div>
-    <p class="dim hint">Start with a Starter lesson. Each lesson lights the next note on the instrument, and only that instrument's keys play.</p>
+    <p class="dim hint">{tr('learn.hint')}</p>
     <ul class="lessons">
       {#each shown as { lesson, reason } (lesson.id)}
         <li class="lesson-card">
           <div>
             <strong>{lesson.title ?? lesson.id}</strong>
-            <span class="level {levelOf(lesson).toLowerCase()}">{levelOf(lesson)}</span>
-            {#if lesson.status === 'TBC'}<span class="tbc" title="To be confirmed by cultural review">TBC</span>{/if}
-            <div class="dim">{PICK_LABEL[lesson.instrumentId] ?? lesson.instrumentId} - {lesson.events.length} notes - about {durationSec(lesson)} s at this speed</div>
+            <span class="level {levelOf(lesson)}">{tr(`learn.level.${levelOf(lesson)}`)}</span>
+            {#if lesson.status === 'TBC'}<span class="tbc" title={tr('learn.tbcTitle')}>{tr('learn.tbc')}</span>{/if}
+            <div class="dim">{tr('learn.lessonMeta').replace('{instrument}', instLabel(lesson.instrumentId)).replace('{count}', String(lesson.events.length)).replace('{seconds}', String(durationSec(lesson)))}</div>
             {#if lesson.note}<div class="dim">{lesson.note}</div>{/if}
-            {#if reason}<div class="unavailable" role="note">Unavailable: {reason}</div>{/if}
+            {#if reason}<div class="unavailable" role="note">{tr('learn.unavailable').replace('{reason}', reasonText(reason))}</div>{/if}
           </div>
           <button type="button" class="glow btn" disabled={reason !== null} onclick={() => start(lesson)}>
-            Start
+            {tr('learn.start')}
           </button>
         </li>
       {/each}
     </ul>
   {:else}
     <header class="bar">
-      <button type="button" class="btn" onclick={back}>Lessons</button>
+      <button type="button" class="btn" onclick={back}>{tr('learn.back')}</button>
       <strong>{active.title ?? active.id}</strong>
       <span class="dim">{gradeCount}/{active.events.length}</span>
     </header>
@@ -308,7 +314,7 @@
       aria-valuemin="0"
       aria-valuemax="100"
       aria-valuenow={Math.round(progress * 100)}
-      aria-label="Lesson progress"
+      aria-label={tr('learn.progress')}
     >
       <div class="fill" style:width="{progress * 100}%"></div>
     </div>
@@ -317,17 +323,17 @@
       <div class="metronome" aria-live="polite">
         <span class="beat" class:on={beatPulse} class:glow-pulse={beatPulse && presentation.glowPulse}></span>
         <span class="dim">
-          {#if nowT < 0}Get ready… {Math.ceil(-nowT / 1000)}{:else if upcoming}Next: {labelOf(upcoming.targetId)}{:else}Finishing…{/if}
+          {#if nowT < 0}{tr('learn.getReady').replace('{n}', String(Math.ceil(-nowT / 1000)))}{:else if upcoming}{tr('learn.next').replace('{target}', labelOf(upcoming.targetId))}{:else}{tr('learn.finishing')}{/if}
         </span>
-        {#if lastFeedback}<span class="feedback {lastFeedback}">{lastFeedback}</span>{/if}
+        {#if lastFeedback}<span class="feedback {lastFeedback}">{tr(`learn.grade.${lastFeedback}`)}</span>{/if}
       </div>
     {/if}
 
     {#if phase === 'finished' && summary}
       <div class="summary" role="status">
-        <h3>Result</h3>
-        <p>Perfect {summary.perfect} · Good {summary.good} · Miss {summary.miss} (of {summary.total})</p>
-        <button type="button" class="glow btn" onclick={retry}>Retry</button>
+        <h3>{tr('learn.result')}</h3>
+        <p>{tr('learn.score').replace('{perfect}', String(summary.perfect)).replace('{good}', String(summary.good)).replace('{miss}', String(summary.miss)).replace('{total}', String(summary.total))}</p>
+        <button type="button" class="glow btn" onclick={retry}>{tr('learn.retry')}</button>
       </div>
     {/if}
 
@@ -345,7 +351,7 @@
           {tr}
         />
       {:else}
-        <FallbackView targets={activeTargets} {presentation} onPlay={press} onRelease={release} lit={stageLit} />
+        <FallbackView targets={activeTargets} {presentation} onPlay={press} onRelease={release} lit={stageLit} {tr} />
       {/if}
     </div>
   {/if}

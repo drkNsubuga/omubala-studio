@@ -1,16 +1,18 @@
 <script lang="ts">
+  import { dictionary, t } from '../i18n';
   interface Props {
     /** AudioContext state; the prompt shows only while 'suspended'. */
     audioState: AudioContextState | 'suspended';
     resume: () => void | Promise<void>;
     label?: string;
+    tr?: (key: string) => string;
   }
-  let { audioState, resume, label = 'Tap to start' }: Props = $props();
+  let { audioState, resume, label, tr = (k: string) => t(dictionary, 'en', k) }: Props = $props();
 </script>
 
 {#if audioState === 'suspended'}
   <div class="tap-overlay">
-    <button type="button" class="glow tap-btn" onclick={() => resume()}>{label}</button>
+    <button type="button" class="glow tap-btn" onclick={() => resume()}>{label ?? tr('tap.start')}</button>
   </div>
 {/if}
 

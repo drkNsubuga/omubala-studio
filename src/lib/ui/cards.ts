@@ -1,6 +1,14 @@
 // Pure Instrument_Card list (Requirements 17.4, 17.6).
 import { CARD_HUES, ICONS } from '../icons';
 import type { PickerEntry, PickerId } from '../picker';
+import { tEn, type Locale } from '../i18n';
+
+/** Local name on top, English below, for any locale other than en (Requirement 13). Pure. */
+export function nameDisplay(tr: (key: string) => string, labelKey: string, locale: Locale): { primary: string; secondary: string | null } {
+  const primary = tr(labelKey);
+  if (locale === 'en') return { primary, secondary: null };
+  return { primary, secondary: tEn(labelKey) };
+}
 
 /** Smallest card edge in CSS px (Requirement 17.6). */
 export const MIN_CARD_PX = 72;

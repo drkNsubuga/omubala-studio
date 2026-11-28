@@ -72,6 +72,9 @@ import {
 import type { CameraView, Layout, Placement, Pt } from './arrange';
 import { detailOf, pixelRatioFor, qualityFor, shouldFallBack, type Quality, type QualityInput } from './quality';
 import { DANCER_LIMIT } from './arrange';
+import { dialEffect, isDisabledFor, ZOOM_STEP_FACTOR, type DialAction } from './dial';
+import { zoomToReach } from './small-screen';
+export interface ScreenRect { x: number; y: number; w: number; h: number }
 import { STRING_VIB_MS } from './builders/adungu-spec';
 import { disposeTextures } from './textures';
 
@@ -106,6 +109,14 @@ export interface StageHandle {
   setPresentation(p: PresentationConfig): void;
   resize(w: number, h: number): void;
   labelPositions(): { targetId: string; x: number; y: number }[];
+  /** Screen rect (CSS px) of every Target, and of the selected item (or null). */
+  labelRects(): { targets: { targetId: string; rect: ScreenRect }[]; selected: ScreenRect | null };
+  /** One Arrange_Dial action, through the same paths as the keyboard. No-op when disabled for the selection. */
+  applyDialAction(action: DialAction): void;
+  /** Ring drag: live rotation (commit false), then snap and commit (commit true). Ignored for a dancer. */
+  rotateBy(deltaDeg: number, opts?: { commit?: boolean }): void;
+  /** Zooms in so the smallest Target reaches 44 px if the zoom range allows. Returns true when reached. */
+  zoomAssist(): boolean;
   /** New device facts (battery saver, Save-Data, tier). Applies pixel ratio, shadows and dancer detail. */
   setQuality(input: QualityInput): void;
   /** Dancer settings. Assets load lazily, and only while mode is not off. */
@@ -992,6 +1003,82 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     return out;
   }
 
+  /** Projects a world box to a CSS-px screen rect. */
+  function boxRect(b: Box3): ScreenRect | null {
+    if (b.isEmpty()) return null;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    const v = new Vector3();
+    for (let i = 0; i < 8; i++) {
+      v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(camera);
+      const sx = ((v.x + 1) / 2) * width;
+      const sy = ((1 - v.y) / 2) * height;
+      x0 = Math.min(x0, sx); y0 = Math.min(y0, sy); x1 = Math.max(x1, sx); y1 = Math.max(y1, sy);
+    }
+    return Number.isFinite(x0 + y0 + x1 + y1) ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
+  }
+
+  function labelRects(): { targets: { targetId: string; rect: ScreenRect }[]; selected: ScreenRect | null } {
+    camera.updateMatrixWorld();
+    root.updateMatrixWorld(true);
+    const box = new Box3();
+    const targets: { targetId: string; rect: ScreenRect }[] = [];
+    for (const [targetId, meshes] of byTarget) {
+      box.makeEmpty();
+      for (const m of meshes) box.expandByObject(m);
+      const r = boxRect(box);
+      if (r) targets.push({ targetId, rect: r });
+    }
+    let selected: ScreenRect | null = null;
+    if (selectedDancer && dancers) {
+      const p = dancers.positionOf(selectedDancer);
+      if (p) selected = boxRect(new Box3(new Vector3(p.x - 0.35, 0, p.z - 0.35), new Vector3(p.x + 0.35, 1.6, p.z + 0.35)));
+    } else if (selectedId) {
+      const g = groupById.get(selectedId);
+      if (g) selected = boxRect(new Box3().setFromObject(g));
+    }
+    return { targets, selected };
+  }
+
+  function setView(next: CameraView): void {
+    view = orbitClamp(next);
+    updateCamera();
+    requestRender();
+    commitView();
+  }
+
+  function applyDialAction(action: DialAction): void {
+    if (isDisabledFor(action, !!selectedDancer)) return;
+    const e = dialEffect(action);
+    if (e.move) moveSelected(e.move.dx, e.move.dz);
+    else if (e.rotate) rotateSelected(e.rotate.deg);
+    else if (e.zoom) setView({ ...view, zoom: e.zoom.dir > 0 ? view.zoom / ZOOM_STEP_FACTOR : view.zoom * ZOOM_STEP_FACTOR });
+    else if (e.orbit) setView({ ...view, yaw: view.yaw + e.orbit.dYaw, pitch: view.pitch + e.orbit.dPitch });
+    else if (e.cycle) selectNext(e.cycle.dir);
+    else if (e.reset) resetLayout();
+  }
+
+  function rotateBy(deltaDeg: number, opts: { commit?: boolean } = {}): void {
+    if (selectedDancer) return;
+    const i = selectedIndex();
+    if (i < 0 || !Number.isFinite(deltaDeg)) return;
+    const p = placements[i];
+    if (opts.commit) {
+      const rotY = normaliseDeg(snapRotation(p.rotY + deltaDeg, ROTATE_STEP));
+      if (tryPlace(i, { ...p, rotY })) commitPlacements();
+    } else {
+      tryPlace(i, { ...p, rotY: normaliseDeg(p.rotY + deltaDeg) });
+    }
+  }
+
+  function zoomAssist(): boolean {
+    const { targets } = labelRects();
+    if (!targets.length) return true;
+    const min = Math.min(...targets.map((t) => Math.min(t.rect.w, t.rect.h)));
+    const r = zoomToReach(min, view.zoom);
+    if (r.zoom !== view.zoom) setView({ ...view, zoom: r.zoom });
+    return r.reachable;
+  }
+
   // ----- arrange mode (Requirement 22) -----
 
   function restVibrations(): void {
@@ -1492,6 +1579,10 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     setPresentation,
     resize,
     labelPositions,
+    labelRects,
+    applyDialAction,
+    rotateBy,
+    zoomAssist,
     setDancers,
     setGrooveSource,
     setBatterySaver,

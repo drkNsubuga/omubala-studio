@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { dictionary, t } from '../i18n';
   import type { Engine } from '../audio/engine';
   import {
     advancePhase,
@@ -15,8 +16,9 @@
     /** Increments on every played Target; restarts the loop after a fade-out. */
     hits: number;
     reducedMotion: boolean;
+    tr?: (key: string) => string;
   }
-  let { engine, hits, reducedMotion }: Props = $props();
+  let { engine, hits, reducedMotion, tr = (k: string) => t(dictionary, 'en', k) }: Props = $props();
 
   // Silhouette_Dancer: filled, rounded figure; no face, costume, mask or symbols.
   const MAX_DPR = 1.5;

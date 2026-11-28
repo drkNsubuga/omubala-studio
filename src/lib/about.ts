@@ -27,7 +27,23 @@ export interface AboutData {
   tbcData: string[];
 }
 
+/** i18n keys (data/i18n.json) for the TBC data list, in display order. */
+// TODO(cultural-review): every item below is TBC until reviewed.
+export const TBC_KEYS: readonly string[] = [
+  'about.tbc.names',
+  'about.tbc.tunings',
+  'about.tbc.lessons',
+  'about.tbc.luganda',
+  'about.tbc.drums',
+  'about.tbc.singers',
+  'about.tbc.garments',
+  'about.tbc.noteNames',
+  'about.tbc.zoneGlyphs',
+];
+
 export interface AboutModel {
+  /** i18n keys of the TBC data items; the view renders them with tr(). */
+  tbcKeys: string[];
   /** Name only when a non-empty confirmed consultant is set. */
   consultant: string | null;
   credits: AboutCredit[];
@@ -54,6 +70,7 @@ export function aboutModel(
       packs: c.packs.map((p) => ({ ...p })),
     })),
     tbcData: [...(data.tbcData ?? [])],
+    tbcKeys: [...TBC_KEYS],
     tbcInstrumentIds: tbcInstrumentIds(tuning),
     futureInstruments: [...FUTURE_INSTRUMENTS],
   };

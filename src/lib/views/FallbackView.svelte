@@ -2,6 +2,9 @@
   import type { Target } from '../instruments';
   import type { PresentationConfig } from '../motion';
   import { keyLabel } from '../keymap';
+  import { dictionary, t } from '../i18n';
+  import { labelOr } from '../ui/cards';
+  import { MIN_TOUCH_PX } from '../stage/small-screen';
 
   interface Props {
     targets: Target[];
@@ -10,9 +13,10 @@
     onRelease: (id: string) => void;
     /** Targets held down by the keyboard (App owns key handling). */
     lit?: Record<string, boolean>;
+    tr?: (key: string) => string;
   }
 
-  let { targets, presentation, onPlay, onRelease, lit = {} }: Props = $props();
+  let { targets, presentation, onPlay, onRelease, lit = {}, tr = (k: string) => t(dictionary, 'en', k) }: Props = $props();
 
   // Held Targets (flute holes, enkwanzi pipes) sound until released (Req 1.5).
   const isHeld = (t: Target) => t.zone === 'hole' || t.zone === 'pipe' || t.zone === 'finger';
@@ -26,6 +30,8 @@
     }
     return [...m.entries()];
   });
+
+  const groupName = (id: string) => labelOr(tr, `instrument.${id}`, id);
 
   const byId = $derived(new Map(targets.map((t) => [t.id, t])));
 
@@ -63,10 +69,10 @@
 
 </script>
 
-<div class="fallback-view" data-presentation={presentation.mode}>
+<div class="fallback-view" role="group" aria-label={tr('fallback.view')} style="--min-touch: {MIN_TOUCH_PX}px" data-presentation={presentation.mode}>
   {#each groups as [instrumentId, items] (instrumentId)}
-    <section class="instrument-group" aria-label={instrumentId}>
-      <h3 class="instrument-name">{instrumentId}</h3>
+    <section class="instrument-group" aria-label={groupName(instrumentId)}>
+      <h3 class="instrument-name">{groupName(instrumentId)}</h3>
       <div class="targets">
         {#each items as t (t.id)}
           <button
@@ -111,8 +117,8 @@
     gap: 0.5rem;
   }
   .target {
-    min-width: 48px;
-    min-height: 48px;
+    min-width: max(48px, var(--min-touch, 44px));
+    min-height: max(48px, var(--min-touch, 44px));
     padding: 0.4rem 0.6rem;
     background: var(--bg-elev);
     color: var(--fg);

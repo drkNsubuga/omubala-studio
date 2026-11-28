@@ -109,3 +109,6 @@ Still synthesised, with no samples. Following the written brief for pitch, frict
 - **Bow friction.** A noise band centred near 2 kHz (from 1.2 to 3.5 kHz) bites on every attack and every bow change, over a faint steady hiss.
 - **Gourd body.** Two resonant bands at about 380 Hz and 1 kHz give the hollow, slightly nasal sound, with a thin edge at 2.3 kHz.
 - **Not used.** No square wave, no samples, no reverb or pads, no stepped pitch. The raw sawtooth pair is still a synthesiser waveform, so this stays an approximation. Property 87 checks the plan: glide 25 to 60 ms, scoop 30 to 60 cents, brisk notes crisp and long notes scooped, swelled and re-bowed.
+
+## Note stickers (TBC)
+The labels on the instruments show the nearest Western equal-tempered note name (A4 = 440 Hz, sharp spelling, marked with ≈). They are an approximate reference for learners, not a claim about the traditional tuning of any instrument. Drum zone glyphs (centre and edge) and the shaker glyph are also TBC pending cultural review.

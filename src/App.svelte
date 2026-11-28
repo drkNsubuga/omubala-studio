@@ -41,6 +41,9 @@
   let limitTimer: ReturnType<typeof setTimeout> | undefined;
   const tr = (key: string) => t(dictionary, settings.locale, key);
   $effect(() => saveSettings($state.snapshot(settings) as Settings));
+  $effect(() => {
+    if (typeof document !== 'undefined') document.documentElement.lang = settings.locale;
+  });
 
   // Keys are assigned per Active_Set (Requirements 11, 12): physical KeyboardEvent.code.
   const keyed = $derived(
@@ -254,7 +257,7 @@
 <div class="app" class:compact class:play={mode === 'play'} data-presentation={presentation.mode}>
   <header class="top">
     <h1>{tr('app.title')}</h1>
-    <nav class="modes" aria-label="Mode">
+    <nav class="modes" aria-label={tr('app.nav')}>
       <button type="button" class="glow" aria-pressed={mode === 'play'} onclick={() => (mode = 'play')}>{tr('ui.play')}</button>
       <button type="button" class="glow" aria-pressed={mode === 'learn'} onclick={() => (mode = 'learn')}>{tr('ui.learn')}</button>
       <button type="button" class="glow" aria-pressed={mode === 'about'} onclick={() => (mode = 'about')}>{tr('ui.about')}</button>
@@ -269,13 +272,13 @@
   </header>
 
   {#if mode === 'play'}
-    <InstrumentPicker {entries} {active} {tr} onToggle={toggle} {limitMsg} {drumNote} {reducedMotion} {compact} />
+    <InstrumentPicker {entries} {active} {tr} onToggle={toggle} {limitMsg} {drumNote} {reducedMotion} {compact} locale={settings.locale} />
 
     <p class="sr-note" role="status" aria-live="polite">{simpleNote ? tr('view.simple') : dancerFailed ? tr('dancer.fallback') : ''}</p>
 
     <main class="stage">
       {#if showGhost}
-        <GhostDancer {engine} {hits} {reducedMotion} />
+        <GhostDancer {engine} {hits} {reducedMotion} {tr} />
       {/if}
       <div class="views">
         {#if viewMode === 'stage3d' && StageComp}
@@ -298,7 +301,7 @@
             {tr}
           />
         {:else}
-          <FallbackView targets={activeTargets} {presentation} {onPlay} {onRelease} lit={litAll} />
+          <FallbackView targets={activeTargets} {presentation} {onPlay} {onRelease} lit={litAll} {tr} />
         {/if}
       </div>
     </main>
@@ -320,7 +323,7 @@
     </main>
   {:else}
     <main>
-      <About />
+      <About {tr} />
     </main>
   {/if}
 
@@ -330,7 +333,7 @@
     </div>
   {/if}
 
-  <TapToStart audioState={engine ? audioState : 'suspended'} resume={start} />
+  <TapToStart audioState={engine ? audioState : 'suspended'} resume={start} {tr} />
 </div>
 
 <style>

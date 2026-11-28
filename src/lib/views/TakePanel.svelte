@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { dictionary, t } from '../i18n';
   import type { Session, SessionState } from '../session';
   interface Props {
     snap: SessionState;
     session: Pick<Session, 'selectTake' | 'shareTake' | 'downloadTake'>;
-    tr: (key: string) => string;
+    tr?: (key: string) => string;
   }
-  let { snap, session, tr }: Props = $props();
+  let { snap, session, tr = (k: string) => t(dictionary, 'en', k) }: Props = $props();
   const fmt = (ms: number) => {
     const s = Math.floor(ms / 1000);
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;

@@ -46,7 +46,7 @@ describe('Instrument cards', () => {
     expect(pickerSrc).toMatch(/min-width:\s*72px/);
     expect(pickerSrc).toMatch(/min-height:\s*72px/);
     expect(pickerSrc).toContain('<svg');
-    expect(pickerSrc).toContain('TBC');
+    expect(pickerSrc).toContain("tr('picker.tbcAbbr')");
     expect(pickerSrc).toContain('c.subtitleKey');
   });
   it('removes the transition under reduced motion', () => {
@@ -117,7 +117,7 @@ describe('Chip picker (compact)', () => {
     const chipBlock = pickerSrc.slice(pickerSrc.indexOf('{#if compact}'), pickerSrc.indexOf('{:else}'));
     expect(chipBlock).toContain('class="chip"');
     expect(chipBlock).toContain('{#each cards as c');
-    expect(chipBlock).toContain('TBC');
+    expect(chipBlock).toContain("tr('picker.tbcAbbr')");
     expect(chipBlock).not.toContain('subtitleKey');
     expect(buildCards(pickerEntries([], []))).toHaveLength(8);
   });
@@ -134,13 +134,17 @@ describe('Arrange toolbar and keys (Stage3D)', () => {
     expect(drawer).toContain('aria-pressed={arrange.on}');
     expect(drawer).toContain("L('arrange.toggle'");
     expect(stageSrc).not.toContain('arrange-toggle glow');
-    expect(stageSrc).toContain("tb('arrange.done'");
+    expect(stageSrc).toContain('<ArrangeDial');
   });
-  it('rotate and Reset buttons are inside the arranging block, 44 px, labelled', () => {
-    const block = stageSrc.slice(stageSrc.indexOf('{#if arranging}'), stageSrc.indexOf('<p class="sr-only"'));
-    for (const k of ['arrange.rotateLeft', 'arrange.rotateRight', 'arrange.reset']) expect(block).toContain(k);
-    expect(stageSrc).toMatch(/\.arrange-ui button\s*{[^}]*min-width:\s*44px;[^}]*min-height:\s*44px/);
-    expect(stageSrc).toMatch(/\.arrange-bar\s*{[^}]*position:\s*absolute/);
+  it('rotate and Reset live on the dial; stickers replace key labels; zoom assist is wired', () => {
+    const dial = read('./ArrangeDial.svelte');
+    expect(dial).toMatch(/min-width:\s*44px;[^}]*min-height:\s*44px/);
+    expect(dial).toContain("tr('dial.' + a)");
+    expect(stageSrc).not.toContain('arrange.rotateLeft');
+    expect(stageSrc).not.toContain('key-label');
+    expect(stageSrc).toContain('layoutLabels');
+    expect(stageSrc).toContain("tr('zoomAssist.button')");
+    expect(stageSrc).toMatch(/\.sticker\s*{[^}]*pointer-events:\s*none/);
   });
   it('Escape turns Arrange off and Tab past the last instrument is not prevented', () => {
     expect(arrangeKeyAction('Escape', false)).toEqual({ type: 'exit' });

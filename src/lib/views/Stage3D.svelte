@@ -4,8 +4,13 @@
   import type { PresentationConfig } from '../motion';
   import type { PickerId } from '../picker';
   import { keyLabel } from '../keymap';
+  import ArrangeDial from './ArrangeDial.svelte';
+  import { DIAL_SIZE, placeDial, type DialAction } from '../stage/dial';
+  import { layoutLabels, type StickerPlacement } from '../stage/label-layout';
+  import { noteName } from '../stage/notation';
+  import { isSmallScreen, MIN_TOUCH_PX } from '../stage/small-screen';
   import { arrangeKeyAction, serialiseLayout, type Layout } from '../stage/arrange';
-  import { buildCards, labelOr } from '../ui/cards';
+  import { buildCards } from '../ui/cards';
   import { pickerEntries } from '../picker';
   import type { GrooveSample, StageHandle } from '../stage/scene';
   import type { DancerMode, DancerWho } from '../settings';
@@ -67,17 +72,50 @@
   let stage = $state.raw<StageHandle | null>(null);
   let lastLayout = '';
   let selectedId = $state<string | null>(null);
-  let labels = $state.raw<{ id: string; text: string; x: number; y: number }[]>([]);
+  let stickers = $state.raw<StickerPlacement[]>([]);
+  let dialPos = $state.raw({ x: 0, y: 0 });
+  let needsAssist = $state(false);
 
   const all = $derived(groups.flatMap((g) => g.targets));
   const keyed = $derived(new Map(all.filter((t) => t.key !== undefined).map((t) => [t.id, keyLabel(t) as string])));
 
+  const byId = $derived(new Map(all.map((t) => [t.id, t])));
+
   function refreshLabels() {
+    if (!stage || !host) return;
+    const { targets, selected } = stage.labelRects();
+    const likelyKeyboard = typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches;
+    stickers = layoutLabels(
+      targets.map((p) => {
+        const t = byId.get(p.targetId);
+        return { targetId: p.targetId, freqHz: t?.freqHz, zone: t?.zone, key: t?.key, rect: p.rect };
+      }),
+      { likelyKeyboard, keyLabelOf: (id) => keyed.get(id) },
+    );
+    const w = host.clientWidth;
+    const h = host.clientHeight;
+    const r = placeDial({ x: 0, y: 0, w, h }, DIAL_SIZE, selected ?? { x: -1e4, y: -1e4, w: 0, h: 0 });
+    dialPos = { x: r.x, y: r.y };
+    needsAssist = isSmallScreen(w) && targets.some((p) => Math.min(p.rect.w, p.rect.h) < MIN_TOUCH_PX);
+  }
+
+  function noteOf(t: Target): string | null {
+    return t.zone === 'shaker' ? null : noteName(t.freqHz);
+  }
+
+  function dialAction(a: DialAction) {
     if (!stage) return;
-    labels = stage
-      .labelPositions()
-      .filter((p) => keyed.has(p.targetId))
-      .map((p) => ({ id: p.targetId, text: keyed.get(p.targetId) as string, x: p.x, y: p.y }));
+    if (a === 'done') {
+      arranging = false;
+      return;
+    }
+    stage.applyDialAction(a);
+    syncSelected();
+    refreshLabels();
+  }
+  function ringDrag(deg: number, o: { commit: boolean }) {
+    stage?.rotateBy(deg, o);
+    if (o.commit) refreshLabels();
   }
 
   onMount(() => {
@@ -192,11 +230,10 @@
     prevLit = now;
   });
 
-  const tb = (key: string, fb: string) => labelOr(tr, key, fb);
   const isDancer = $derived(!!selectedId && /^(male|female)-/.test(selectedId));
   const selectedLabel = $derived.by(() => {
     if (!selectedId) return '';
-    if (isDancer) return tb(selectedId.startsWith('male') ? 'arrange.dancerMale' : 'arrange.dancerFemale', 'Dancer');
+    if (isDancer) return tr(selectedId.startsWith('male') ? 'arrange.dancerMale' : 'arrange.dancerFemale');
     const k = labelKeys.get(selectedId);
     return k ? tr(k) : selectedId;
   });
@@ -249,16 +286,18 @@
   bind:this={host}
   data-presentation={presentation.mode}
   role="group"
-  aria-label="3D stage"
+  aria-label={tr('stage.label')}
   tabindex="0"
   onkeydown={regionKey}
   onpointerup={() => queueMicrotask(syncSelected)}
 >
   <canvas bind:this={canvas}></canvas>
 
-  <div class="labels" aria-hidden="true">
-    {#each labels as l (l.id)}
-      <span class="key-label" style="left:{l.x}px;top:{l.y}px">{l.text}</span>
+  <div class="stickers" aria-hidden="true">
+    {#each stickers as s (s.targetIds.join('|'))}
+      <span class="sticker" style="left:{s.rect.x}px;top:{s.rect.y}px;width:{s.rect.w}px;height:{s.rect.h}px;font-size:{s.fontPx}px"
+        >{s.text}{#if s.keyBadge}<span class="badge" style="font-size:{s.keyBadgeFontPx}px">{s.keyBadge}</span>{/if}</span
+      >
     {/each}
   </div>
 
@@ -266,7 +305,7 @@
     {#each all as t (t.id)}
       <button
         type="button"
-        aria-label={t.label}
+        aria-label={noteOf(t) ? t.label + ', ' + noteOf(t) + ' (' + tr('note.tbc') + ')' : t.label}
         tabindex={arranging ? -1 : 0}
         aria-disabled={arranging ? true : undefined}
         aria-keyshortcuts={t.key ? keyLabel(t.key) : undefined}
@@ -276,28 +315,29 @@
     {/each}
   </div>
 
+  {#if needsAssist}
+    <button type="button" class="assist" onclick={() => { stage?.zoomAssist(); refreshLabels(); }}>{tr('zoomAssist.button')}</button>
+  {/if}
+
   {#if arranging}
     <div class="arrange-ui arrange-banner">
-      <span>{tb('arrange.banner', 'Arrange mode: drag an instrument or dancer to move it')}</span>
-      <button type="button" class="done" onclick={() => (arranging = false)}>{tb('arrange.done', 'Done')}</button>
+      <span>{tr('arrange.banner')}</span>
     </div>
     <div class="arrange-ui arrange-bar">
-      {#if selectedId}
-        <p class="arrange-chip"><span aria-hidden="true">&#9679;</span> {selectedLabel}</p>
-        <div class="arrange-buttons">
-          {#if !isDancer}
-            <button type="button" onclick={() => stage?.rotateSelected(-15)} aria-label={tb('arrange.rotateLeft', 'Rotate left')}>&#8634; {tb('arrange.rotateLeft', 'Rotate left')}</button>
-            <button type="button" onclick={() => stage?.rotateSelected(15)} aria-label={tb('arrange.rotateRight', 'Rotate right')}>{tb('arrange.rotateRight', 'Rotate right')} &#8635;</button>
-          {/if}
-        </div>
-      {:else}
-        <p class="arrange-chip">{tb('arrange.pick', 'Tap or click an instrument or dancer')}</p>
-      {/if}
-      <p class="arrange-help">{tb('arrange.help', 'Drag to move. Right-drag, twist with two fingers, or use the buttons to rotate. Drag the background to look around. Scroll to zoom.')}</p>
-      <button type="button" class="reset" onclick={() => stage?.resetLayout()}>{tb('arrange.reset', 'Reset layout')}</button>
+      <p class="arrange-chip">{#if selectedId}<span aria-hidden="true">&#9679;</span> {selectedLabel}{:else}{tr('arrange.pick')}{/if}</p>
+      <p class="arrange-help">{tr('arrange.help')}</p>
     </div>
+    <ArrangeDial
+      left={dialPos.x}
+      top={dialPos.y}
+      selectedIsDancer={isDancer}
+      {reducedMotion}
+      {tr}
+      onAction={dialAction}
+      onRingDrag={ringDrag}
+    />
   {/if}
-  <p class="sr-only" role="status" aria-live="polite">{arranging && selectedId ? tb('arrange.selected', 'Selected') + ': ' + selectedLabel : ''}</p>
+  <p class="sr-only" role="status" aria-live="polite">{arranging && selectedId ? tr('arrange.selected') + ': ' + selectedLabel : ''}</p>
 </div>
 
 <style>
@@ -316,31 +356,34 @@
     height: 100%;
     display: block;
   }
-  .labels {
+  .stickers {
     position: absolute;
     inset: 0;
     pointer-events: none;
     overflow: hidden;
   }
-  .key-label {
+  .sticker {
     position: absolute;
-    transform: translate(-50%, -100%);
-    padding: 0 0.3rem;
-    font-size: 0.75rem;
-    line-height: 1.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2em;
+    pointer-events: none;
+    line-height: 1;
     color: var(--fg);
-    background: rgba(11, 10, 20, 0.7);
-    border-radius: 4px;
-  }
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+    text-shadow: 0 0 3px rgba(11, 10, 20, 0.9);
     white-space: nowrap;
   }
-  .arrange-ui button {
+  .badge {
+    padding: 0 0.25em;
+    background: rgba(11, 10, 20, 0.7);
+    border-radius: 3px;
+  }
+  .assist {
+    position: absolute;
+    right: 0.35rem;
+    top: 0.35rem;
+    z-index: 2;
     min-width: 44px;
     min-height: 44px;
     padding: 0 0.7rem;
@@ -350,9 +393,13 @@
     border: 1px solid var(--accent);
     border-radius: 8px;
     cursor: pointer;
-  }
-  .arrange-ui button[aria-pressed='true'] {
-    border-color: var(--accent-hit);
+  }  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .arrange-banner {
     position: absolute;
@@ -371,12 +418,6 @@
     border: 1px dashed var(--accent);
     border-radius: 8px;
     z-index: 2;
-  }
-  .arrange-banner .done {
-    background: var(--accent-hit);
-    color: #120e22;
-    border-color: var(--accent-hit);
-    font-weight: 600;
   }
   .arrange-chip {
     margin: 0;
@@ -410,10 +451,6 @@
     color: var(--fg);
     background: rgba(11, 10, 20, 0.7);
     border-radius: 4px;
-  }
-  .arrange-buttons {
-    display: flex;
-    gap: 0.4rem;
   }
   .stage3d:focus-visible {
     outline: 2px solid var(--accent-hit);

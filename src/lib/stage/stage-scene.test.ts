@@ -312,6 +312,43 @@ describe('Arrange mode (Requirements 22.2 to 22.12)', () => {
     expect(h.renders.at(-1)).not.toEqual(before);
   });
 
+  it('dial actions use the keyboard paths: move, rotate, zoom and orbit clamp', () => {
+    const m = arrangeDrums();
+    m.stage.setArrangeMode(true);
+    m.stage.applyDialAction('select-next');
+    expect(m.stage.selected()).toBe('drums');
+    m.stage.applyDialAction('rotate-right');
+    expect(m.onLayoutChange.mock.calls.at(-1)![0].items.drums.rotY).toBe(15);
+    for (let i = 0; i < 30; i++) m.stage.applyDialAction('zoom-in');
+    expect(m.onLayoutChange.mock.calls.at(-1)![0].camera.zoom).toBeGreaterThanOrEqual(0.6);
+    for (let i = 0; i < 40; i++) m.stage.applyDialAction('orbit-up');
+    expect(m.onLayoutChange.mock.calls.at(-1)![0].camera.pitch).toBeLessThanOrEqual(60);
+  });
+
+  it('rotateBy is live without a commit, then snaps and commits once', () => {
+    const m = arrangeDrums();
+    m.stage.setArrangeMode(true);
+    m.stage.selectNext(1);
+    m.stage.rotateBy(7);
+    expect(m.onLayoutChange).not.toHaveBeenCalled();
+    m.stage.rotateBy(3, { commit: true });
+    expect(m.onLayoutChange).toHaveBeenCalledTimes(1);
+    expect(m.onLayoutChange.mock.calls[0][0].items.drums.rotY % 15).toBe(0);
+  });
+
+  it('labelRects gives a rect per Target and the selected item, and zoomAssist stays in range', () => {
+    const m = arrangeDrums();
+    m.stage.setArrangeMode(true);
+    m.stage.selectNext(1);
+    const r = m.stage.labelRects();
+    expect(r.targets.length).toBeGreaterThan(0);
+    expect(r.selected).not.toBeNull();
+    m.stage.zoomAssist();
+    const z = m.onLayoutChange.mock.calls.at(-1)?.[0].camera.zoom ?? 1;
+    expect(z).toBeGreaterThanOrEqual(0.6);
+    expect(z).toBeLessThanOrEqual(1.6);
+  });
+
   it('rotateSelected snaps to 15 degrees', () => {
     const m = arrangeDrums();
     m.stage.setArrangeMode(true);

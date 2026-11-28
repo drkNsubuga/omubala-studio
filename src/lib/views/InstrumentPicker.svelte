@@ -1,7 +1,8 @@
 <script lang="ts">
   import { ICON_VIEWBOX } from '../icons';
   import type { PickerEntry, PickerId } from '../picker';
-  import { buildCards, labelOr, noteText, MIN_CHIP_PX } from '../ui/cards';
+  import { buildCards, labelOr, nameDisplay, noteText, MIN_CHIP_PX } from '../ui/cards';
+  import type { Locale } from '../i18n';
 
   interface Props {
     entries: readonly PickerEntry[];
@@ -16,6 +17,8 @@
     reducedMotion?: boolean;
     /** True below 700 px: render the horizontal chip strip instead of the card grid (Requirement 19.3). */
     compact?: boolean;
+    /** Active language: not en shows the local name with the English name below. */
+    locale?: Locale;
   }
   let {
     entries,
@@ -26,6 +29,7 @@
     drumNote = '',
     reducedMotion = false,
     compact = false,
+    locale = 'en',
   }: Props = $props();
 
   const cards = $derived(buildCards(entries));
@@ -55,8 +59,8 @@
             <svg class="icon" viewBox={ICON_VIEWBOX} aria-hidden="true" focusable="false">
               <path d={c.icon} fill="currentColor" fill-rule="evenodd" />
             </svg>
-            <span class="name">{tr(c.labelKey)}</span>
-            <abbr title={tbc}>TBC</abbr>
+            <span class="name">{nameDisplay(tr, c.labelKey, locale).primary}</span>
+            <abbr title={tbc}>{tr('picker.tbcAbbr')}</abbr>
           </button>
         </li>
       {/each}
@@ -71,7 +75,7 @@
   </section>
 {:else}
 <section class="picker-wrap" class:still={reducedMotion}>
-  <ul class="picker" aria-label="Instruments">
+  <ul class="picker" aria-label={tr('picker.list')}>
     {#each cards as c (c.id)}
       <li>
         <button
@@ -87,8 +91,8 @@
           <svg class="icon" viewBox={ICON_VIEWBOX} aria-hidden="true" focusable="false">
             <path d={c.icon} fill="currentColor" fill-rule="evenodd" />
           </svg>
-          <span class="name">{tr(c.labelKey)} <abbr title={tbc}>TBC</abbr></span>
-          <small>{tr(c.subtitleKey)}</small>
+          <span class="name">{nameDisplay(tr, c.labelKey, locale).primary} <abbr title={tbc}>{tr('picker.tbcAbbr')}</abbr></span>
+          <small>{nameDisplay(tr, c.labelKey, locale).secondary ?? tr(c.subtitleKey)}</small>
         </button>
         {#if c.disabled && c.reason}
           <p class="reason" role="note">{c.reason}</p>

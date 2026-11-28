@@ -1,0 +1,439 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Create `src/lib/stage/notation.ts` and `notation.test.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833884245
+      },
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833898894
+      },
+      {
+        "executionId": "860f479b-2fb9-4a02-aed3-4c238cada25c",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795845356795
+      }
+    ],
+    "1.2 Create `src/lib/stage/dial.ts` and `dial.test.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833884313
+      },
+      {
+        "executionId": "860f479b-2fb9-4a02-aed3-4c238cada25c",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795845194970
+      },
+      {
+        "executionId": "860f479b-2fb9-4a02-aed3-4c238cada25c",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795845357237
+      }
+    ],
+    "1.3 Create `src/lib/stage/label-layout.ts` and `label-layout.test.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833884368
+      },
+      {
+        "executionId": "860f479b-2fb9-4a02-aed3-4c238cada25c",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795845720391
+      },
+      {
+        "executionId": "860f479b-2fb9-4a02-aed3-4c238cada25c",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795845724529
+      }
+    ],
+    "1.4 Create `src/lib/stage/small-screen.ts` and `small-screen.test.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833884418
+      },
+      {
+        "executionId": "860f479b-2fb9-4a02-aed3-4c238cada25c",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795845373471
+      },
+      {
+        "executionId": "860f479b-2fb9-4a02-aed3-4c238cada25c",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795845460472
+      }
+    ],
+    "1.5 Write property test for note-name accuracy in `src/lib/stage/notation.p01.test.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833884564
+      },
+      {
+        "executionId": "860f479b-2fb9-4a02-aed3-4c238cada25c",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795845733898
+      }
+    ],
+    "1.6 Write property test for note-name format in `src/lib/stage/notation.p02.test.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833884642
+      },
+      {
+        "executionId": "860f479b-2fb9-4a02-aed3-4c238cada25c",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795845735430
+      }
+    ],
+    "1.7 Write property test for invalid frequency in `src/lib/stage/notation.p03.test.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833884742
+      },
+      {
+        "executionId": "860f479b-2fb9-4a02-aed3-4c238cada25c",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795845736015
+      }
+    ],
+    "1.8 Write property test for approximate label and zone glyphs in `src/lib/stage/notation.p04.test.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833884806
+      },
+      {
+        "executionId": "860f479b-2fb9-4a02-aed3-4c238cada25c",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795845737487
+      }
+    ],
+    "1.9 Write property test for dial/keyboard equivalence in `src/lib/stage/dial.p05.test.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833884873
+      },
+      {
+        "executionId": "860f479b-2fb9-4a02-aed3-4c238cada25c",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795845739194
+      }
+    ],
+    "1.10 Write property test for zoom and orbit clamping in `src/lib/stage/dial.p06.test.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833884996
+      },
+      {
+        "executionId": "860f479b-2fb9-4a02-aed3-4c238cada25c",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795845739915
+      }
+    ],
+    "1.11 Write property test for Dancer disabled controls in `src/lib/stage/dial.p07.test.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833885054
+      },
+      {
+        "executionId": "860f479b-2fb9-4a02-aed3-4c238cada25c",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795845741472
+      }
+    ],
+    "1.12 Write property test for ring-drag rotation in `src/lib/stage/dial.p09.test.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833885108
+      },
+      {
+        "executionId": "860f479b-2fb9-4a02-aed3-4c238cada25c",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795845742581
+      }
+    ],
+    "1.13 Write property test for dial placement in `src/lib/stage/dial.p10.test.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833885165
+      },
+      {
+        "executionId": "860f479b-2fb9-4a02-aed3-4c238cada25c",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795845743322
+      }
+    ],
+    "1.14 Write property test for non-overlap in `src/lib/stage/label-layout.p11.test.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833885216
+      }
+    ],
+    "1.15 Write property test for determinism in `src/lib/stage/label-layout.p12.test.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833885290
+      }
+    ],
+    "1.16 Write property test for small targets in `src/lib/stage/label-layout.p13.test.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833885351
+      }
+    ],
+    "1.17 Write property test for merged range text in `src/lib/stage/label-layout.p14.test.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833885403
+      }
+    ],
+    "1.18 Write property test for font size in `src/lib/stage/label-layout.p15.test.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833885487
+      }
+    ],
+    "1.19 Write property test for key badge in `src/lib/stage/label-layout.p16.test.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833885574
+      }
+    ],
+    "2. Checkpoint - pure modules": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833885622
+      }
+    ],
+    "3.1 Extend `src/lib/stage/scene.ts` and `stage-scene.test.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833885675
+      }
+    ],
+    "3.2 Write property test for disabled actions and Dancer ring drags in `src/lib/stage/scene.p08.test.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833885725
+      }
+    ],
+    "4.1 Grow `data/i18n.json` to full coverage": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833885788
+      },
+      {
+        "executionId": "860f479b-2fb9-4a02-aed3-4c238cada25c",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795845463354
+      },
+      {
+        "executionId": "860f479b-2fb9-4a02-aed3-4c238cada25c",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795845705691
+      }
+    ],
+    "4.2 Add `tEn` helper in `src/lib/i18n.ts` and create `src/lib/i18n.test.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833885876
+      },
+      {
+        "executionId": "860f479b-2fb9-4a02-aed3-4c238cada25c",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795845374575
+      },
+      {
+        "executionId": "860f479b-2fb9-4a02-aed3-4c238cada25c",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795845461521
+      }
+    ],
+    "4.3 Write property test for dictionary completeness in `src/lib/i18n-keys.p17.test.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833885939
+      }
+    ],
+    "4.4 Write property test for locale edit in `src/lib/ui/drawer.p18.test.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833885996
+      }
+    ],
+    "4.5 Write property test for locale persistence in `src/lib/settings.p19.test.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833886659
+      }
+    ],
+    "4.6 Add `nameDisplay` to `src/lib/ui/cards.ts` and create `src/lib/ui/cards.test.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833886839
+      }
+    ],
+    "4.7 Write property test for name display in `src/lib/ui/cards.p20.test.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833886888
+      }
+    ],
+    "5. Checkpoint - data and logic": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833886936
+      }
+    ],
+    "6.1 Create `src/lib/views/ArrangeDial.svelte`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833886996
+      }
+    ],
+    "6.2 Wire `src/lib/views/Stage3D.svelte`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833887051
+      }
+    ],
+    "6.3 Localise `src/lib/views/Learn.svelte`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833887109
+      }
+    ],
+    "6.4 Localise `src/lib/views/About.svelte` and `src/lib/about.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833887169
+      }
+    ],
+    "6.5 Localise `src/lib/views/SettingsDrawer.svelte`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833887225
+      }
+    ],
+    "6.6 Localise `src/lib/views/RecordBar.svelte`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833887276
+      }
+    ],
+    "6.7 Localise `src/lib/views/TakePanel.svelte`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833887322
+      }
+    ],
+    "6.8 Localise `src/lib/views/LoopPanel.svelte`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833887373
+      }
+    ],
+    "6.9 Localise `src/lib/views/TapToStart.svelte`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833887424
+      }
+    ],
+    "6.10 Localise `src/lib/views/FallbackView.svelte`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833887475
+      }
+    ],
+    "6.11 Localise `src/lib/views/GhostDancer.svelte`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833887522
+      }
+    ],
+    "6.12 Update `src/lib/views/InstrumentPicker.svelte` for dual names": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833887570
+      }
+    ],
+    "6.13 Wire `src/App.svelte`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833887625
+      }
+    ],
+    "6.14 Update component tests: `src/lib/views/views.test.ts`, `src/lib/about.test.ts`, and create `src/lib/views/i18n-hardcoded.test.ts`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833887672
+      }
+    ],
+    "7. Checkpoint - full build and gates": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833887722
+      }
+    ],
+    "8.1 Update `docs/changelog.md` and `docs/instrument-notes.md`": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833887773
+      }
+    ],
+    "9. Final checkpoint": [
+      {
+        "executionId": "88c464e7-c845-459f-bcfe-aef8505a45e5",
+        "chatSessionId": "sess_0d094f26-b247-424b-ac25-3cbccd2d7f9f",
+        "timestamp": 1795833887823
+      }
+    ]
+  }
+}

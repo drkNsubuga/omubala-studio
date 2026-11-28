@@ -1,12 +1,13 @@
 <script lang="ts">
+  import { dictionary, t } from '../i18n';
   import type { Session, SessionState } from '../session';
   import { BARS_CHOICES, BPM_MAX, BPM_MIN, EXPORT_REPEATS_CHOICES } from '../looper';
   interface Props {
     snap: SessionState;
     session: Pick<Session, 'setBpm' | 'setBars' | 'setQuantize' | 'setClick' | 'recordLayer' | 'toggleMute' | 'deleteLayer' | 'clearLayers' | 'exportMix'>;
-    tr: (key: string) => string;
+    tr?: (key: string) => string;
   }
-  let { snap, session, tr }: Props = $props();
+  let { snap, session, tr = (k: string) => t(dictionary, 'en', k) }: Props = $props();
   const lp = $derived(snap.loop);
   const busy = $derived(lp.exporting);
   const live = $derived(

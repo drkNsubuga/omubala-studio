@@ -2,6 +2,7 @@
   import { tick } from 'svelte';
   import type { Settings } from '../settings';
   import { labelOr } from '../ui/cards';
+  import { dictionary, t } from '../i18n';
   import {
     DANCER_MODE_OPTIONS,
     DANCER_WHO_OPTIONS,
@@ -17,14 +18,14 @@
 
   interface Props {
     settings: Settings;
-    tr: (key: string) => string;
+    tr?: (key: string) => string;
     /** Called with the full next Settings value after each control change. */
     onChange: (next: Settings) => void;
     reducedMotion?: boolean;
     /** Arrange mode entry; hidden when the Stage is not available. */
     arrange?: { available: boolean; on: boolean; toggle: () => void };
   }
-  let { settings, tr, onChange, reducedMotion = false, arrange }: Props = $props();
+  let { settings, tr = (k: string) => t(dictionary, 'en', k), onChange, reducedMotion = false, arrange }: Props = $props();
 
   let state = $state<DrawerState>({ ...DRAWER_CLOSED });
   let button: HTMLButtonElement;
@@ -32,7 +33,7 @@
   let root: HTMLDivElement;
 
   const L = (key: string, fallback: string) => labelOr(tr, key, fallback);
-  const optLabel = (o: Option<string>) => (o.key ? L(o.key, o.fallback) : o.fallback);
+  const optLabel = (o: Option<string>) => (o.key ? L(o.key, o.fallback) : L(`settings.locale.${o.value}`, o.fallback));
 
   async function send(ev: DrawerEvent) {
     const next = reduceDrawer(state, ev);

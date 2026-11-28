@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { aboutModel, about } from './about';
+import { dictionary } from './i18n';
 import { FUTURE_INSTRUMENTS, tunings } from './instruments';
 
 describe('aboutModel', () => {
@@ -54,7 +55,7 @@ describe('about credits and dancers', () => {
   });
 
   it('About text does not call the dance traditional or garments authentic', () => {
-    const svelte = readFileSync(resolve(root, 'src/lib/views/About.svelte'), 'utf8');
+    const svelte = Object.entries(dictionary.en).filter(([k]) => k.startsWith('about.')).map(([, v]) => v).join('\n');
     expect(svelte).toMatch(/not a traditional dance/i);
     expect(svelte.replace(/not a traditional dance/gi, '')).not.toMatch(/traditional dance/i);
     expect(svelte.replace(/not claimed to be authentic/gi, '')).not.toMatch(/authentic/i);
