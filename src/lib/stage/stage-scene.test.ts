@@ -376,7 +376,7 @@ describe('Arrange mode (Requirements 22.2 to 22.12)', () => {
     expect(m.onLayoutChange).not.toHaveBeenCalled();
     m.stage.resetLayout();
     expect(m.onLayoutChange).toHaveBeenCalledTimes(1);
-    expect(m.onLayoutChange.mock.calls[0][0]).toEqual({ items: {}, camera: { yaw: 0, pitch: 20, zoom: 1 } });
+    expect(m.onLayoutChange.mock.calls[0][0]).toEqual({ items: {}, camera: { yaw: 0, pitch: 14, zoom: 1 } });
   });
 
   it('wheel zooms the camera and reports the view', () => {

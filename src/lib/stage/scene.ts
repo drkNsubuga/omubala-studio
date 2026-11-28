@@ -37,7 +37,7 @@ import type { PickerId } from '../picker';
 import type { DancerMode, DancerWho } from '../settings';
 import { buildInstrument } from './builders';
 import { EMISSIVE_COLOR, EMISSIVE_REST } from './builders/common';
-import { CAMERA_FOV_DEG, fitCameraToBox, frustumHalfWidthAt, hitAreaPx, platformFor } from './frame';
+import { CAMERA_FOV_DEG, fitCameraToBox, frustumHalfWidthAt, hitAreaPx, platformFor, projectToNdc } from './frame';
 import type { CameraFrame } from './frame';
 import {
   BEAT_BASE,
@@ -817,18 +817,44 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     if (box && dancers && dancerBuilt && !dancerFailed && dancerSettings.mode !== 'off') {
       const ps = dancers.positions();
       if (ps.length) {
-        cameraFrame = fitCameraToBox(
-          {
-            min: [Math.min(bb.min.x, ...ps.map((p) => p.x - DANCER_RADIUS)), 0, Math.min(bb.min.z, ...ps.map((p) => p.z - DANCER_RADIUS))],
-            max: [Math.max(bb.max.x, ...ps.map((p) => p.x + DANCER_RADIUS)), Math.max(bb.max.y, DANCER_FRAME_HEIGHT), bb.max.z],
-          },
+        // Frame the instruments (foreground, near the camera) and only dolly back as far as needed
+        // to keep the dancer line 5 m behind inside the picture, so the instruments stay large.
+        const near = fitCameraToBox(
+          { min: [bb.min.x, 0, bb.min.z - 0.4], max: [bb.max.x, Math.max(bb.max.y, 0.9), bb.max.z] },
           camera.aspect,
           CAMERA_FOV_DEG,
+          view.pitch,
         );
+        const pts: [number, number, number][] = [];
+        for (const p of ps) pts.push([p.x, 0, p.z], [p.x, DANCER_FRAME_HEIGHT, p.z]);
+        // Instrument corners must stay in view too, so lifting the aim never pushes them off the bottom.
+        const inst: [number, number, number][] = [
+          [bb.min.x, 0, bb.max.z], [bb.max.x, 0, bb.max.z],
+          [bb.min.x, bb.max.y, bb.min.z], [bb.max.x, bb.max.y, bb.min.z],
+        ];
+        let d = near.distance;
+        let best: CameraFrame = near;
+        search: for (let i = 0; i < 14; i++) {
+          // Try aiming a little higher and further back first: that moves the instruments down the
+          // screen and makes room for the dancers without moving the camera away.
+          for (let k = 0; k <= 15; k++) {
+            const f: CameraFrame = { ...near, target: [near.target[0], near.target[1] + k * 0.1, near.target[2] - k * 0.15], distance: d };
+            const fits = (p: [number, number, number]) => {
+              const [x, y, depth] = projectToNdc(f, camera.aspect, CAMERA_FOV_DEG, p, view.pitch);
+              return depth > 0 && Math.abs(x) <= 0.96 && Math.abs(y) <= 0.94;
+            };
+            best = f;
+            if (pts.every(fits) && inst.every(fits)) break search;
+          }
+          d *= 1.08;
+        }
+        cameraFrame = best;
         updateCamera();
         if (scene.fog instanceof Fog) {
-          scene.fog.near = cameraFrame.distance * 1.8;
-          scene.fog.far = cameraFrame.distance * 5;
+          // Fog starts past the dancer line so they stay readable at 5 m and more.
+          const back = d + Math.max(0, bb.max.z - Math.min(...ps.map((p) => p.z)));
+          scene.fog.near = Math.max(d * 1.8, back + 1);
+          scene.fog.far = Math.max(d * 5, back + 8);
         }
       }
     }

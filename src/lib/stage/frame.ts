@@ -7,7 +7,7 @@ export interface Box {
 }
 
 export const CAMERA_FOV_DEG = 50;
-export const CAMERA_PITCH_DEG = 20;
+export const CAMERA_PITCH_DEG = 14; // low eye line: instruments large in front, dancers 5 m behind still in view
 /** Outermost point reaches this fraction of the half-extent. */
 export const FRAME_FILL = 0.92;
 export const NEAR_CLEARANCE = 0.1;
