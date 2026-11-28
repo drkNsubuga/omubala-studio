@@ -46,8 +46,8 @@ Traditional Ugandan instruments are hard to reach without an instrument or a tea
 - The 3D Stage uses three.js. All eight instruments are modelled in code, with no model files. Cloth and skin detail are drawn in code too (folded skirts, woven textures, raffia and pelt geometry). The app loads three CC0 `.glb` files for the dancers (male, female and shared animations; 691.4 KB raw in total, under the 3 MB budget). They are prepared from the Quaternius packs by `scripts/build-dancers.ts`. The garments are built in code (`stage/garments.ts`) and move with spring-based cloth swing (`stage/cloth-sway.ts`) and a beat-driven dance overlay (`stage/dance-motion.ts`, `stage/dance-walk.ts`).
 - Dancer logic is pure and tested: clip choice by groove energy, playback rate from tempo, dancer placement, and camera framing that fits the instruments to the stage (`stage/dancers.ts`, `stage/frame.ts`). Sparks, ripples and the beat light are pure functions in `stage/fx.ts`.
 - The Stage renders on demand, caps its frame rate (30 fps in battery saver, on a slow device or when quiet) and refreshes shadows only when something changes.
-- Measured: initial shell JS 56.9 KB gzip and 3D chunk 229.5 KB gzip (budgets 150 KB and 250 KB). 351 tests in 115 files pass, covering 86 numbered properties (Vitest + fast-check). None of this has been measured on a real phone yet. A build-time budget check fails the build if a limit is exceeded. A quality profile (low, mid, high) chosen from the device tier, pixel ratio, battery saver and Save-Data sets the pixel ratio, shadows, dancer count and cloth detail, and steps down by itself when frames are slow.
-- Built spec-first with Kiro: requirements, design, tasks, steering, hooks, a custom agent and MCP. Full write-up: [`docs/kiro-usage.md`](kiro-usage.md).
+- Measured: initial shell JS 56.9 KB gzip and 3D chunk 229.5 KB gzip (budgets 150 KB and 250 KB). 379 tests in 119 files pass, covering 86 numbered properties (Vitest + fast-check). None of this has been measured on a real phone yet. A build-time budget check fails the build if a limit is exceeded. A quality profile (low, mid, high) chosen from the device tier, pixel ratio, battery saver and Save-Data sets the pixel ratio, shadows, dancer count and cloth detail, and steps down by itself when frames are slow.
+- Built spec-first with Kiro: requirements, design, tasks, steering, hooks, a custom agent and MCP. Full write-up: [`docs/kiro-usage.md`](kiro-usage.md). The demo video can be rebuilt from a story file with a scripted pipeline (`npm run demo:all`, see [`docs/demo-automation.md`](demo-automation.md)).
 
 ## Challenges
 - Keeping input-to-sound latency low and the bundle small on a mid-range Android phone.
@@ -63,7 +63,7 @@ Traditional Ugandan instruments are hard to reach without an instrument or a tea
 - Shell JS of 39.8 KB gzip and a 3D chunk of 218.9 KB gzip, both under budget, with dancer assets of 691.4 KB.
 - Four drums, two-hand keyboard play and up to 3 instruments at once.
 - Animated 3D dancers that follow the groove, with a lead-pair or full-group choice and a settings drawer.
-- 86 numbered properties (351 tests in 115 files) covering core logic such as the voice limit, hit classification, lesson parsing, camera framing, arrange layout, takes, the loop scheduler, dancer joint limits, walking and cloth swing.
+- 86 numbered properties (379 tests in 119 files) covering core logic such as the voice limit, hit classification, lesson parsing, camera framing, arrange layout, takes, the loop scheduler, dancer joint limits, walking and cloth swing.
 - A TBC marker system visible in the app and in the data.
 
 ## What we learned

@@ -1,0 +1,129 @@
+{
+  "urls": {
+    "repo": "https://github.com/drkNsubuga/omubala-studio",
+    "live": "https://drknsubuga.github.io/omubala-studio/"
+  },
+  "scenes": [
+    {
+      "id": "hook",
+      "beat": "hook",
+      "voiceover": "Hit a drum, and the night answers. Dancers move behind you and a small chorus sings back. The singers are synthesised.",
+      "caption": "Omubala Studio. Eight Ugandan instruments. Offline.",
+      "shotRef": "hook",
+      "targetDurationMs": 10000,
+      "verticalEligible": true,
+      "disclosure": true,
+      "thumbnailTimestampMs": 2500
+    },
+    {
+      "id": "inspiration",
+      "beat": "inspiration",
+      "voiceover": "Fewer young people are learning traditional Ugandan instruments. We wanted to bring them back in a form that fits in a pocket.",
+      "caption": "Resurrection: reviving traditional instruments.",
+      "shotRef": "instrument-switch",
+      "targetDurationMs": 8000,
+      "verticalEligible": false
+    },
+    {
+      "id": "problem",
+      "beat": "problem",
+      "voiceover": "Instruments and teachers are scarce, while a phone app is cheap. A young producer who wants local sounds has few ways to make them.",
+      "caption": "Instruments and teachers are scarce.",
+      "shotRef": "instrument-switch",
+      "targetDurationMs": 9000,
+      "verticalEligible": false
+    },
+    {
+      "id": "solution-instruments",
+      "beat": "solution",
+      "voiceover": "Omubala Studio puts eight instruments on your phone: engoma, amadinda, endere, adungu, akogo, enkwanzi, ensaasi and endingidi. Every sound is synthesised in the browser, and it works offline.",
+      "caption": "Engoma, amadinda, endere, adungu, akogo, enkwanzi, ensaasi, endingidi",
+      "shotRef": "instrument-switch",
+      "targetDurationMs": 14000,
+      "verticalEligible": true
+    },
+    {
+      "id": "solution-disclosure",
+      "beat": "solution",
+      "voiceover": "Names, tunings, drum sound values and garment shapes are all TBC until Ugandan musicians review them. The dance is not a traditional dance. It is a generic figure that follows the rhythm.",
+      "caption": "Names, tunings, drum values, garment shapes: TBC",
+      "shotRef": "settings-drawer",
+      "targetDurationMs": 12000,
+      "verticalEligible": false,
+      "disclosure": true
+    },
+    {
+      "id": "how-two-hands",
+      "beat": "how-it-works",
+      "voiceover": "Plug in a keyboard and both hands play. Each target shows its key.",
+      "caption": "Both hands play. Each target shows its key.",
+      "shotRef": "two-hand-play",
+      "targetDurationMs": 11000,
+      "verticalEligible": true
+    },
+    {
+      "id": "how-three-instruments",
+      "beat": "how-it-works",
+      "voiceover": "Pick up to three instruments at once. Try a fourth and the app tells you the limit.",
+      "caption": "Up to three instruments at once.",
+      "shotRef": "three-instrument-limit",
+      "targetDurationMs": 8000,
+      "verticalEligible": false
+    },
+    {
+      "id": "how-learn",
+      "beat": "how-it-works",
+      "voiceover": "Learn mode shows the next note on the instrument, keeps a beat, and grades each hit as perfect, good or miss. The lesson content is TBC until a Ugandan musician has reviewed it.",
+      "caption": "Learn mode. Lesson content is TBC.",
+      "shotRef": "learn-mode",
+      "targetDurationMs": 14000,
+      "verticalEligible": false,
+      "disclosure": true
+    },
+    {
+      "id": "how-record",
+      "beat": "how-it-works",
+      "voiceover": "Record a take and watch the instruments play it back, then build a loop and export it. The recording is made on the device.",
+      "caption": "Record, replay, loop, export.",
+      "shotRef": "record-replay",
+      "targetDurationMs": 11000,
+      "verticalEligible": false
+    },
+    {
+      "id": "how-reduced-motion",
+      "beat": "how-it-works",
+      "voiceover": "With reduce motion on, the dancers stand still and the glow follows the energy of the playing.",
+      "caption": "Reduced motion: dancers stand still.",
+      "shotRef": "reduced-motion",
+      "targetDurationMs": 8000,
+      "verticalEligible": false
+    },
+    {
+      "id": "how-about",
+      "beat": "how-it-works",
+      "voiceover": "The About screen credits Quaternius for the dancer models and animations, and credits the tradition. It lists what is still TBC. No accounts, no analytics.",
+      "caption": "Credits, the TBC list, and privacy.",
+      "shotRef": "about",
+      "targetDurationMs": 10000,
+      "verticalEligible": false
+    },
+    {
+      "id": "kiro",
+      "beat": "kiro",
+      "voiceover": "Built with Kiro. A spec drove the work, and steering files keep the cultural rules in every session. Hooks run accessibility, budget and test checks on save. A custom agent reviews the data for unverified claims. Property-based tests cover the sound engine, lessons and recorder. Here is the real test run, and the Devpost MCP server.",
+      "caption": "Built with Kiro: specs, steering, hooks, agent, tests.",
+      "shotRef": "kiro-tour",
+      "targetDurationMs": 26000,
+      "verticalEligible": false
+    },
+    {
+      "id": "cta",
+      "beat": "cta",
+      "voiceover": "Omubala Studio. Play your heritage.",
+      "caption": "Play your heritage.",
+      "shotRef": "end-card",
+      "targetDurationMs": 8000,
+      "verticalEligible": true
+    }
+  ]
+}
