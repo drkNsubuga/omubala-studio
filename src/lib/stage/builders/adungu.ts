@@ -13,7 +13,7 @@ import type { Mesh } from 'three';
 import type { Target } from '../../instruments';
 import { BASE_FOOTPRINT } from '../layout';
 import { cowhideTexture, woodTexture } from '../textures';
-import { deco, fit, mat, playable } from './common';
+import { deco, fit, mat, playable , REAL_SIZE } from './common';
 import {
   BODY_Y,
   BOWL_H,
@@ -106,7 +106,7 @@ export function buildAdungu(targets: readonly Target[]): Group {
     m.rotation.z = Math.atan2(dy, dx) - Math.PI / 2; // local +y runs peg -> holder
     attachVibrate(m, s);
   }
-  return fit(inner, 1.6);
+  return fit(inner, 1.6, REAL_SIZE.adungu);
 }
 
 function attachVibrate(m: Mesh, innerScale: number): void {

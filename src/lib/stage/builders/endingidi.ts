@@ -1,7 +1,7 @@
 import { BoxGeometry, CylinderGeometry, Group } from 'three';
 import type { Target } from '../../instruments';
 import { cowhideTexture, woodTexture } from '../textures';
-import { deco, fit, mat, playable } from './common';
+import { deco, fit, mat, playable , REAL_SIZE } from './common';
 
 // TODO(cultural-review): body size, neck length and string layout are TBC placeholders.
 const NECK = 1.2;
@@ -45,5 +45,5 @@ export function buildEndingidi(targets: readonly Target[]): Group {
     const m = playable(inner, pad, mat({ color: 0x3a2a1a, map: wood, roughness: 0.7, glow: true }), spots[i]);
     m.position.set(0.05 - span / 2 + step * i, 0.2 + 0.035, 0);
   }
-  return fit(inner, NECK + BODY_LEN);
+  return fit(inner, NECK + BODY_LEN, REAL_SIZE.endingidi);
 }

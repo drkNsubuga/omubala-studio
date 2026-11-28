@@ -13,7 +13,7 @@ const settingsArb: fc.Arbitrary<Settings> = fc.record({
   motion: fc.constantFrom('system', 'reduce'),
   locale: fc.constantFrom('en', 'lg'),
   batterySaver: fc.boolean(),
-  notation: fc.constantFrom('off', 'letters', 'solfege', 'both'),
+  notation: fc.constantFrom('off', 'letters', 'solfege', 'both', 'numbers', 'sargam'),
   layout: fc.record({
     items: fc.record(
       { adungu: fc.record({ x: fc.constant(0), z: fc.constant(0), rotY: fc.integer({ min: -11, max: 12 }).map((n) => n * 15) }) },

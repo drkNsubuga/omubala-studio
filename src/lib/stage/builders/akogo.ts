@@ -1,7 +1,7 @@
 import { BoxGeometry, CylinderGeometry, Group } from 'three';
 import type { Target } from '../../instruments';
 import { woodTexture } from '../textures';
-import { deco, fit, gradeByPitch, mat, playable } from './common';
+import { deco, fit, gradeByPitch, mat, playable , REAL_SIZE } from './common';
 
 // TODO(cultural-review): box size, tine count, and tine lengths are TBC placeholders.
 const BOX_W = 1.0;
@@ -52,5 +52,5 @@ export function buildAkogo(targets: readonly Target[]): Group {
     // Back end sits under the hold-down bar; the free tip extends toward +z.
     m.position.set(-span / 2 + step * (i + 0.5), BOX_H + 0.052, BOX_D * 0.06 + len / 2 - 0.02);
   }
-  return fit(inner, BOX_W);
+  return fit(inner, BOX_W, REAL_SIZE.akogo);
 }

@@ -1,7 +1,7 @@
 import { CylinderGeometry, Group, SphereGeometry } from 'three';
 import type { Target } from '../../instruments';
 import { woodTexture } from '../textures';
-import { deco, fit, mat, playable } from './common';
+import { deco, fit, mat, playable , REAL_SIZE } from './common';
 
 // TODO(cultural-review): shape, size and number of shakers are TBC placeholders.
 const GOURD_R = 0.17;
@@ -25,5 +25,5 @@ export function buildEnsaasi(targets: readonly Target[]): Group {
     g.scale.set(scale, scale * 1.15, scale);
     g.position.set(x, 0.2 + GOURD_R * scale * 1.15, 0);
   }
-  return fit(inner, Math.max(GAP, (n - 1) * GAP + GOURD_R * 2));
+  return fit(inner, Math.max(GAP, (n - 1) * GAP + GOURD_R * 2), REAL_SIZE.ensaasi);
 }

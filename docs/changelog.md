@@ -57,3 +57,4 @@ Added `stage/quality.ts`: one quality profile (low, mid, high) from the device t
 
 ## Unreleased
 - Notation modes (letters, solfege, both, off); key guides always on fine-pointer devices; responsive text and dial; Play only when something exists; Song timeline (clips of takes/loops, export); human-like singer voices (glottal pulse, jitter, shimmer, vowel glide); dancers phase-lock to the last hit; lessons slowed to at least 800 ms between notes (TBC).
+- Notation picker is a custom dropdown (example pill + name) with six types incl. numbers and sargam (teaching aids, TBC); instruments scaled to relative real-life widths (TBC).

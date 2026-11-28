@@ -258,9 +258,9 @@
   <header class="top">
     <h1>{tr('app.title')}</h1>
     <nav class="modes" aria-label={tr('app.nav')}>
-      <button type="button" class="glow" aria-pressed={mode === 'play'} title={tr('ui.play')} onclick={() => (mode = 'play')}><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg><span class="ml">{tr('ui.play')}</span></button>
-      <button type="button" class="glow" aria-pressed={mode === 'learn'} title={tr('ui.learn')} onclick={() => (mode = 'learn')}><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5zM12 6v13.5" /></svg><span class="ml">{tr('ui.learn')}</span></button>
-      <button type="button" class="glow" aria-pressed={mode === 'about'} title={tr('ui.about')} onclick={() => (mode = 'about')}><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg><span class="ml">{tr('ui.about')}</span></button>
+      <button type="button" class="glow" aria-pressed={mode === 'play'} title={tr('ui.play')} onclick={() => (mode = 'play')}><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg><span class="ml">{tr('ui.play')}</span></button>
+      <button type="button" class="glow" aria-pressed={mode === 'learn'} title={tr('ui.learn')} onclick={() => (mode = 'learn')}><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5zM12 6v13.5" /></svg><span class="ml">{tr('ui.learn')}</span></button>
+      <button type="button" class="glow" aria-pressed={mode === 'about'} title={tr('ui.about')} onclick={() => (mode = 'about')}><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg><span class="ml">{tr('ui.about')}</span></button>
     </nav>
     <SettingsDrawer
       {settings}
@@ -359,10 +359,17 @@
   }
   .modes button {
     display: inline-flex;
+    flex-direction: row;
     align-items: center;
-    gap: 0.35rem;
+    justify-content: center;
+    gap: 0.4rem;
+    box-sizing: border-box;
+    height: 44px;
+    min-width: 44px;
     max-width: 9rem;
-    padding: 0 0.6rem;
+    padding: 0 0.85rem;
+    border-radius: 22px;
+    line-height: 1;
     white-space: nowrap;
   }
   .mi {
@@ -391,6 +398,7 @@
   }
   .modes {
     display: flex;
+    align-items: center;
     gap: 0.4rem;
   }
   button {
@@ -460,7 +468,7 @@
     gap: 0.25rem;
   }
   .compact .modes button {
-    padding: 0 0.5rem;
+    padding: 0 0.65rem;
   }
   @media (max-width: 359.98px) {
     .compact h1 {

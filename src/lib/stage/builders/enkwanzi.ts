@@ -1,7 +1,7 @@
 import { BoxGeometry, CylinderGeometry, Group } from 'three';
 import type { Target } from '../../instruments';
 import { bambooTexture } from '../textures';
-import { deco, fit, gradeByPitch, mat, playable } from './common';
+import { deco, fit, gradeByPitch, mat, playable , REAL_SIZE } from './common';
 
 // TODO(cultural-review): pipe count, lengths, and lashing are TBC placeholders.
 const MAX_LEN = 1.1; // lowest pitch
@@ -44,5 +44,5 @@ export function buildEnkwanzi(targets: readonly Target[]): Group {
     const b = deco(inner, bandGeo, bandMat);
     b.position.set(0, y, 0);
   }
-  return fit(inner, width);
+  return fit(inner, width, REAL_SIZE.enkwanzi);
 }

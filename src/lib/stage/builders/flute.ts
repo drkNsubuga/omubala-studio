@@ -1,7 +1,7 @@
 import { BoxGeometry, CylinderGeometry, Group } from 'three';
 import type { Target } from '../../instruments';
 import { bambooTexture } from '../textures';
-import { deco, fit, mat, playable } from './common';
+import { deco, fit, mat, playable , REAL_SIZE } from './common';
 
 // TODO(cultural-review): tube length, bore and hole spacing are TBC placeholders.
 const LENGTH = 1.4;
@@ -53,5 +53,5 @@ export function buildFlute(targets: readonly Target[]): Group {
     const c = deco(inner, cradleGeo, cradleMat);
     c.position.set(x, (TUBE_Y - RADIUS * 0.5) / 2, 0);
   }
-  return fit(inner, LENGTH);
+  return fit(inner, LENGTH, REAL_SIZE.flute);
 }

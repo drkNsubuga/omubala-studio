@@ -221,10 +221,13 @@
     "song.more": "More repeats",
     "song.remove": "Remove clip",
     "song.export": "Export song",
-    "settings.notation.off": "Off",
-    "settings.notation.letters": "C D E",
-    "settings.notation.solfege": "Do Re Mi",
-    "settings.notation.both": "Both"
+    "settings.notation.off": "Off: no note names",
+    "settings.notation.letters": "Letters: C D E",
+    "settings.notation.solfege": "Solfège: Do Re Mi",
+    "settings.notation.both": "Letters + solfège: C4 Do",
+    "settings.notation.sargam": "Sargam: Sa Re Ga",
+    "settings.notation.numbers": "Numbers: 1 2 3",
+    "settings.notation.hint": "Pick the note names shown on the instruments. All are teaching aids, not traditional tunings (TBC)."
   },
   "lg": {
     "app.title": "Omubala Studio",
@@ -446,9 +449,12 @@
     "song.more": "Yongera okuddiŋŋana",
     "song.remove": "Ggyawo ekitundu",
     "song.export": "Fulumya oluyimba",
-    "settings.notation.off": "Ggyako",
-    "settings.notation.letters": "C D E",
-    "settings.notation.solfege": "Do Re Mi",
-    "settings.notation.both": "Byombi"
+    "settings.notation.off": "Bbali: tewali mannya",
+    "settings.notation.letters": "Ennukuta: C D E",
+    "settings.notation.solfege": "Solfège: Do Re Mi",
+    "settings.notation.both": "Ennukuta + solfège: C4 Do",
+    "settings.notation.sargam": "Sargam: Sa Re Ga",
+    "settings.notation.numbers": "Ennamba: 1 2 3",
+    "settings.notation.hint": "Londa amannya g'ebivuga agalagibwa ku bivuga. Byonna bya kuyigiriza, si tuning ya kinnansi (TBC)."
   }
 }

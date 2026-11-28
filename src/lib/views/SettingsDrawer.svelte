@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import { NOTATION_MODES, type NotationMode } from '../stage/notation';
   import type { Settings } from '../settings';
   import { labelOr } from '../ui/cards';
   import { dictionary, t } from '../i18n';
@@ -64,7 +65,13 @@
       window.removeEventListener('keydown', onKey);
     };
   });
-</script>
+  let notationOpen = $state(false);
+  /** "Letters: C D E" -> example "C D E" in a pill and name "Letters". Labels without a colon show whole. */
+  function notationParts(v: NotationMode): { eg: string; name: string } {
+    const full = L('settings.notation.' + v, v);
+    const k = full.indexOf(': ');
+    return k < 0 ? { eg: full, name: '' } : { eg: full.slice(k + 2), name: full.slice(0, k) };
+  }</script>
 
 <div class="drawer" class:still={reducedMotion} bind:this={root}>
   <button
@@ -177,15 +184,33 @@
 
       <fieldset>
         <legend>{L('settings.notation', 'Note names on instruments')}</legend>
-        <div class="seg">
-          {#each [['off', 'settings.notation.off'], ['letters', 'settings.notation.letters'], ['solfege', 'settings.notation.solfege'], ['both', 'settings.notation.both']] as [v, k] (v)}
-            <button
-              type="button"
-              aria-pressed={settings.notation === v}
-              onclick={() => onChange(edit.notation(settings, v as Settings['notation']))}>{L(k, v)}</button
-            >
-          {/each}
+        <div class="dd">
+          <button type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded={notationOpen} onclick={() => (notationOpen = !notationOpen)}>
+            <span class="dd-eg">{notationParts(settings.notation).eg}</span>
+            <span class="dd-name">{notationParts(settings.notation).name}</span>
+            <span class="dd-chev" aria-hidden="true">{notationOpen ? '▴' : '▾'}</span>
+          </button>
+          {#if notationOpen}
+            <div class="dd-list" role="listbox" aria-label={L('settings.notation', 'Note names on instruments')}>
+              {#each NOTATION_MODES as v (v)}
+                <button
+                  type="button"
+                  role="option"
+                  class="dd-opt"
+                  aria-selected={settings.notation === v}
+                  onclick={() => {
+                    onChange(edit.notation(settings, v));
+                    notationOpen = false;
+                  }}
+                >
+                  <span class="dd-eg">{notationParts(v).eg}</span>
+                  <span class="dd-name">{notationParts(v).name}</span>
+                </button>
+              {/each}
+            </div>
+          {/if}
         </div>
+        <p class="hint">{L('settings.notation.hint', 'Teaching aids, not traditional tunings (TBC).')}</p>
       </fieldset>
       <label class="row">
         <input
@@ -200,6 +225,16 @@
 </div>
 
 <style>
+  .dd { position: relative; }
+  .dd-btn, .dd-opt { display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: 44px; padding: 0.4rem 0.7rem; border-radius: 10px; border: 1px solid var(--line, #6c6a9a); background: #0a0a16; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .dd-btn[aria-expanded='true'] { border-color: #ffc14d; }
+  .dd-eg { flex: none; min-width: 4.2rem; padding: 0.15rem 0.5rem; border-radius: 999px; background: rgba(255, 193, 77, 0.14); color: #ffd98a; text-align: center; font-weight: 600; white-space: nowrap; }
+  .dd-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .dd-chev { flex: none; opacity: 0.7; }
+  .dd-list { display: grid; gap: 0.3rem; margin-top: 0.3rem; padding: 0.3rem; border-radius: 12px; border: 1px solid #6c6a9a; background: #12122a; }
+  .dd-opt { border-color: transparent; }
+  .dd-opt[aria-selected='true'] { background: #3a302e; border-color: #ffc14d; }
+  .dd-opt:focus-visible, .dd-btn:focus-visible { outline: 2px solid #ffc14d; outline-offset: 2px; }
   .drawer {
     position: relative;
   }
@@ -266,6 +301,16 @@
     margin: 0.3rem 0 0;
     font-size: 0.75rem;
     color: var(--fg-dim);
+  }
+  .pick {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 0.6rem;
+    font: inherit;
+    color: var(--fg);
+    background: var(--bg);
+    border: 1px solid var(--fg-dim);
+    border-radius: 10px;
   }
   .seg {
     display: flex;

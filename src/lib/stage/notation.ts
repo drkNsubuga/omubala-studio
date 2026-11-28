@@ -15,8 +15,8 @@ export function noteName(freqHz: number | undefined): string | null {
 }
 
 /** How notes are shown on the instruments. */
-export type NotationMode = 'off' | 'letters' | 'solfege' | 'both';
-export const NOTATION_MODES: readonly NotationMode[] = ['off', 'letters', 'solfege', 'both'];
+export type NotationMode = 'off' | 'letters' | 'solfege' | 'both' | 'numbers' | 'sargam';
+export const NOTATION_MODES: readonly NotationMode[] = ['off', 'letters', 'solfege', 'both', 'numbers', 'sargam'];
 // Fixed-do solfège (Do = C). Western teaching aid only, not a claim about traditional names.
 const SOLFEGE = ['Do', 'Do♯', 'Re', 'Re♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Ti'] as const;
 /** Letter name with the proper sharp sign, e.g. "F♯4". */
@@ -30,9 +30,29 @@ export function noteSolfege(freqHz: number | undefined): string | null {
   const midi = Math.round(12 * Math.log2(freqHz / 440)) + 69;
   return Number.isFinite(midi) ? SOLFEGE[((midi % 12) + 12) % 12] : null;
 }
+// Numbered notation (1 = C) and sargam (Sa = C). Teaching aids only; sharps use the same ♯ sign.
+const NUMBERS = ['1', '1♯', '2', '2♯', '3', '4', '4♯', '5', '5♯', '6', '6♯', '7'] as const;
+const SARGAM = ['Sa', 'Sa♯', 'Re', 'Re♯', 'Ga', 'Ma', 'Ma♯', 'Pa', 'Pa♯', 'Dha', 'Dha♯', 'Ni'] as const;
+function pitchClass(freqHz: number | undefined): number | null {
+  if (typeof freqHz !== 'number' || !Number.isFinite(freqHz) || freqHz <= 0) return null;
+  const midi = Math.round(12 * Math.log2(freqHz / 440)) + 69;
+  return Number.isFinite(midi) ? ((midi % 12) + 12) % 12 : null;
+}
+/** Scale-degree number, e.g. "5". */
+export function noteNumber(freqHz: number | undefined): string | null {
+  const pc = pitchClass(freqHz);
+  return pc === null ? null : NUMBERS[pc];
+}
+/** Sargam syllable, e.g. "Pa". */
+export function noteSargam(freqHz: number | undefined): string | null {
+  const pc = pitchClass(freqHz);
+  return pc === null ? null : SARGAM[pc];
+}
 /** Visible label for a mode: "C4", "Do", or "C4 Do". null when off or no pitch. */
 export function noteLabel(freqHz: number | undefined, mode: NotationMode = 'letters'): string | null {
   if (mode === 'off') return null;
+  if (mode === 'numbers') return noteNumber(freqHz);
+  if (mode === 'sargam') return noteSargam(freqHz);
   const l = noteLetter(freqHz);
   if (l === null) return null;
   const s = noteSolfege(freqHz) as string;
@@ -58,7 +78,8 @@ export function noteRangeLabel(
   highFreqHz: number | undefined,
   mode: NotationMode = 'letters',
 ): string | null {
-  const pick = (f: number | undefined) => (mode === 'solfege' ? noteSolfege(f) : noteLetter(f));
+  const pick = (f: number | undefined) =>
+    mode === 'solfege' ? noteSolfege(f) : mode === 'numbers' ? noteNumber(f) : mode === 'sargam' ? noteSargam(f) : noteLetter(f);
   const lo = pick(lowFreqHz);
   const hi = pick(highFreqHz);
   if (lo === null) return hi;

@@ -70,21 +70,36 @@ export function gradeByPitch(targets: readonly Target[]): number[] {
 }
 
 /**
+ * Relative real-life width of each instrument, as a share of the widest (the xylophone = 1).
+ * Approximate sizes for a believable scale only. TODO(cultural-review): all values TBC.
+ */
+export const REAL_SIZE = {
+  xylophone: 1,
+  drums: 0.62,
+  adungu: 0.8,
+  endingidi: 0.55,
+  enkwanzi: 0.42,
+  akogo: 0.34,
+  flute: 0.4,
+  ensaasi: 0.3,
+} as const;
+/**
  * Wraps a built group and scales it uniformly (up or down) so its measured
  * x-extent equals BASE_FOOTPRINT, centred on x. `naturalWidth` is the fallback
  * when the group has no measurable extent. The scene scales the returned outer
  * group per slot; the inner scale stays fixed.
  */
-export function fit(inner: Group, naturalWidth: number): Group {
+export function fit(inner: Group, naturalWidth: number, real: number = 1): Group {
   const outer = new Group();
   inner.updateMatrixWorld(true);
   const box = new Box3().setFromObject(inner);
   const measured = box.isEmpty() ? 0 : box.max.x - box.min.x;
   const width = measured > 1e-6 ? measured : naturalWidth;
-  const s = width > 1e-6 ? BASE_FOOTPRINT / width : 1;
+  const target = BASE_FOOTPRINT * Math.min(1, Math.max(0.2, real));
+  const s = width > 1e-6 ? target / width : 1;
   inner.scale.setScalar(s);
   if (measured > 1e-6) inner.position.x = -((box.min.x + box.max.x) / 2) * s;
   outer.add(inner);
-  outer.userData.width = BASE_FOOTPRINT;
+  outer.userData.width = target;
   return outer;
 }

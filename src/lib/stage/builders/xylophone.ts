@@ -1,7 +1,7 @@
 import { BoxGeometry, CylinderGeometry, Group } from 'three';
 import type { Target } from '../../instruments';
 import { bananaTexture, hardwoodTexture, woodTexture } from '../textures';
-import { deco, fit, gradeByPitch, mat, playable } from './common';
+import { deco, fit, gradeByPitch, mat, playable , REAL_SIZE } from './common';
 
 // TODO(cultural-review): bar count, grading and rail layout are TBC placeholders.
 const MAX_BAR_LEN = 0.9; // lowest pitch (longest)
@@ -47,5 +47,5 @@ export function buildXylophone(targets: readonly Target[]): Group {
     stand.scale.set(0.05, railY, 0.7);
     stand.position.set(x, railY / 2, 0);
   }
-  return fit(inner, TOTAL_WIDTH + 0.2);
+  return fit(inner, TOTAL_WIDTH + 0.2, REAL_SIZE.xylophone);
 }

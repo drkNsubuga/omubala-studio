@@ -1,7 +1,7 @@
 import { BoxGeometry, CylinderGeometry, Group, LatheGeometry, TorusGeometry, Vector2 } from 'three';
 import type { Target } from '../../instruments';
 import { cowhideTexture, reptileTexture, woodTexture } from '../textures';
-import { deco, fit, mat, playable } from './common';
+import { deco, fit, mat, playable , REAL_SIZE } from './common';
 
 // TODO(cultural-review): every proportion below is a TBC placeholder, not a measurement.
 export interface DrumDef {
@@ -56,7 +56,7 @@ export function buildDrums(targets: readonly Target[]): Group {
     x += d.radius * 2 + GAP;
     inner.add(one);
   }
-  return fit(inner, total);
+  return fit(inner, total, REAL_SIZE.drums);
 }
 
 export function buildDrum(d: DrumDef, zones: Map<string, Target>): Group {
