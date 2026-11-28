@@ -3,7 +3,7 @@
   "instrumentId": "drum",
   "status": "TBC",
   "title": "Three drums: pulse, answer, phrase",
-  "bpm": 100,
+  "bpm": 38,
   "note": "Practice exercise built from a steady low pulse (engalabi), a mid-drum answer and a high-drum phrase. Pattern is TBC.",
   "events": [
     {
@@ -11,87 +11,87 @@
       "targetId": "drum-engalabi-centre"
     },
     {
-      "atMs": 600,
+      "atMs": 1600,
       "targetId": "drum-mid-centre"
     },
     {
-      "atMs": 1200,
+      "atMs": 3200,
       "targetId": "drum-engalabi-centre"
-    },
-    {
-      "atMs": 1800,
-      "targetId": "drum-mid-centre"
-    },
-    {
-      "atMs": 2100,
-      "targetId": "drum-mid-centre"
-    },
-    {
-      "atMs": 2400,
-      "targetId": "drum-engalabi-centre"
-    },
-    {
-      "atMs": 3000,
-      "targetId": "drum-mid-centre"
-    },
-    {
-      "atMs": 3600,
-      "targetId": "drum-engalabi-centre"
-    },
-    {
-      "atMs": 3900,
-      "targetId": "drum-high-centre"
-    },
-    {
-      "atMs": 4200,
-      "targetId": "drum-mid-centre"
     },
     {
       "atMs": 4800,
-      "targetId": "drum-engalabi-centre"
-    },
-    {
-      "atMs": 5400,
       "targetId": "drum-mid-centre"
     },
     {
-      "atMs": 6000,
-      "targetId": "drum-engalabi-centre"
-    },
-    {
-      "atMs": 6600,
+      "atMs": 5600,
       "targetId": "drum-mid-centre"
     },
     {
-      "atMs": 6900,
-      "targetId": "drum-mid-centre"
-    },
-    {
-      "atMs": 7200,
+      "atMs": 6400,
       "targetId": "drum-engalabi-centre"
     },
     {
-      "atMs": 7800,
+      "atMs": 8000,
       "targetId": "drum-mid-centre"
     },
     {
-      "atMs": 8100,
-      "targetId": "drum-high-edge"
-    },
-    {
-      "atMs": 8400,
+      "atMs": 9600,
       "targetId": "drum-engalabi-centre"
     },
     {
-      "atMs": 8700,
+      "atMs": 10400,
       "targetId": "drum-high-centre"
     },
     {
-      "atMs": 9000,
+      "atMs": 11200,
       "targetId": "drum-mid-centre"
     },
     {
-      "atMs": 9300,
+      "atMs": 12800,
+      "targetId": "drum-engalabi-centre"
+    },
+    {
+      "atMs": 14400,
+      "targetId": "drum-mid-centre"
+    },
+    {
+      "atMs": 16000,
+      "targetId": "drum-engalabi-centre"
+    },
+    {
+      "atMs": 17600,
+      "targetId": "drum-mid-centre"
+    },
+    {
+      "atMs": 18400,
+      "targetId": "drum-mid-centre"
+    },
+    {
+      "atMs": 19200,
+      "targetId": "drum-engalabi-centre"
+    },
+    {
+      "atMs": 20800,
+      "targetId": "drum-mid-centre"
+    },
+    {
+      "atMs": 21600,
+      "targetId": "drum-high-edge"
+    },
+    {
+      "atMs": 22400,
+      "targetId": "drum-engalabi-centre"
+    },
+    {
+      "atMs": 23200,
+      "targetId": "drum-high-centre"
+    },
+    {
+      "atMs": 24000,
+      "targetId": "drum-mid-centre"
+    },
+    {
+      "atMs": 24800,
       "targetId": "drum-engalabi-edge"
     }
   ]

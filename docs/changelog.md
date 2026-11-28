@@ -54,3 +54,6 @@ Added `stage/quality.ts`: one quality profile (low, mid, high) from the device t
 - Spec: `.kiro/specs/arrange-dial-notation-i18n` with 20 properties. Tests: 448 in 146 files. Shell 63.3 KB of 150, 3D chunk 233.5 KB of 250.
 
 - **Dial and arrange UI, second pass.** The dial is now one circle (248 px) with every control inside it: a move pad around a centre rotate mark, and a ring of 12 icon buttons (zoom, orbit, rotate, previous, next, reset, done). Drag anywhere on the disc to turn the selected item. The arrange banner and help line are replaced by a small "Arrange" tag with an info button that opens the help on demand. A new setting, "Note names on instruments", turns the note stickers on or off (on by default).
+
+## Unreleased
+- Notation modes (letters, solfege, both, off); key guides always on fine-pointer devices; responsive text and dial; Play only when something exists; Song timeline (clips of takes/loops, export); human-like singer voices (glottal pulse, jitter, shimmer, vowel glide); dancers phase-lock to the last hit; lessons slowed to at least 800 ms between notes (TBC).

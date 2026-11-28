@@ -3,9 +3,21 @@
   "instrumentId": "xylophone",
   "status": "TBC",
   "events": [
-    { "atMs": 0, "targetId": "xylophone-1" },
-    { "atMs": 500, "targetId": "xylophone-3" },
-    { "atMs": 1000, "targetId": "xylophone-5" },
-    { "atMs": 1500, "targetId": "xylophone-8" }
+    {
+      "atMs": 0,
+      "targetId": "xylophone-1"
+    },
+    {
+      "atMs": 800,
+      "targetId": "xylophone-3"
+    },
+    {
+      "atMs": 1600,
+      "targetId": "xylophone-5"
+    },
+    {
+      "atMs": 2400,
+      "targetId": "xylophone-8"
+    }
   ]
 }

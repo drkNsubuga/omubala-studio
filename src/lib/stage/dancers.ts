@@ -25,7 +25,7 @@ import { FULL_DETAIL, type Detail } from './quality';
 import { applySway, springStep, type Spring, type SwayData } from './cloth-sway';
 import { skinBumpTexture, stripeTexture, weaveTexture } from './textures';
 import { intensityScale, separateFrom, walkStart, walkStep, type WalkState } from './dance-walk';
-import { CLOTH_REST, DANCE_START, clothStep, dancePose, jiggleDrive, liftFlex, stepState, type ClothState, type DanceState } from './dance-motion';
+import { CLOTH_REST, DANCE_START, clothStep, dancePose, jiggleDrive, liftFlex, lockToHit, stepState, type ClothState, type DanceState } from './dance-motion';
 
 import type { DancerMode, DancerWho } from '../settings';
 export type { DancerMode, DancerWho };
@@ -632,11 +632,12 @@ export function createDancers(
   };
 
   /** Beat-reactive overlay on top of the idle clip: hips, counter-rotating torso, low steps, arms. */
-  const applyDance = (r: Rig, g: Groove, dtMs: number) => {
+  const applyDance = (r: Rig, g: Groove, dtMs: number, msSinceHit = 1e9) => {
     const b = r.bones;
     if (!b) return;
     // A pause keeps only a small share of the intensity, so the dancer eases down and back up.
     r.dance = stepState(r.dance, g.bpm, g.energy * intensityScale(r.walk.mode), dtMs);
+    r.dance = lockToHit(r.dance, g.bpm, msSinceHit);
     const p = dancePose(r.dance);
     r.model.position.y = r.baseY - p.drop * b.legLen;
     const hips = R(0, p.hipsYaw, p.hipsTilt);
@@ -898,7 +899,7 @@ export function createDancers(
         const at = separateFrom({ x: r.slot.x + r.walk.x, z: r.slot.z + r.walk.z }, others, 0.6);
         r.holder.position.set(at.x, 0, at.z);
         r.holder.rotation.y = r.walk.heading;
-        applyDance(r, g, dt);
+        applyDance(r, g, dt, msSinceHit);
       }
     },
     isVisible() {

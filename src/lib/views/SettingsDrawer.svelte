@@ -175,14 +175,18 @@
         </div>
       </fieldset>
 
-      <label class="row">
-        <input
-          type="checkbox"
-          checked={settings.notation}
-          onchange={(e) => onChange(edit.notation(settings, e.currentTarget.checked))}
-        />
-        <span>{L('settings.notation', 'Note names on instruments')}</span>
-      </label>
+      <fieldset>
+        <legend>{L('settings.notation', 'Note names on instruments')}</legend>
+        <div class="seg">
+          {#each [['off', 'settings.notation.off'], ['letters', 'settings.notation.letters'], ['solfege', 'settings.notation.solfege'], ['both', 'settings.notation.both']] as [v, k] (v)}
+            <button
+              type="button"
+              aria-pressed={settings.notation === v}
+              onclick={() => onChange(edit.notation(settings, v as Settings['notation']))}>{L(k, v)}</button
+            >
+          {/each}
+        </div>
+      </fieldset>
       <label class="row">
         <input
           type="checkbox"

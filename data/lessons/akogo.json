@@ -3,9 +3,21 @@
   "instrumentId": "akogo",
   "status": "TBC",
   "events": [
-    { "atMs": 0, "targetId": "akogo-1" },
-    { "atMs": 500, "targetId": "akogo-2" },
-    { "atMs": 1000, "targetId": "akogo-4" },
-    { "atMs": 1500, "targetId": "akogo-6" }
+    {
+      "atMs": 0,
+      "targetId": "akogo-1"
+    },
+    {
+      "atMs": 800,
+      "targetId": "akogo-2"
+    },
+    {
+      "atMs": 1600,
+      "targetId": "akogo-4"
+    },
+    {
+      "atMs": 2400,
+      "targetId": "akogo-6"
+    }
   ]
 }

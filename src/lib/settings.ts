@@ -2,6 +2,7 @@
 // Holds no personal data (Requirement 8.3).
 import type { Locale } from './i18n';
 import { DEFAULT_LAYOUT, parseLayout, type Layout } from './stage/arrange';
+import { NOTATION_MODES, type NotationMode } from './stage/notation';
 
 export type DancerMode = 'off' | 'lead' | 'group';
 export type DancerWho = 'both' | 'male' | 'female';
@@ -13,8 +14,8 @@ export interface Settings {
   motion: MotionPref;
   locale: Locale;
   batterySaver: boolean;
-  /** Note names and drum or shaker symbols on the instruments. */
-  notation: boolean;
+  /** How notes are shown on the instruments: off, letters (C4), solfège (Do) or both. */
+  notation: NotationMode;
   /** Arrange mode placements and camera view (Requirement 22). */
   layout: Layout;
 }
@@ -28,7 +29,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   motion: 'system',
   locale: 'en',
   batterySaver: false,
-  notation: true,
+  notation: 'letters',
   layout: DEFAULT_LAYOUT,
 });
 
@@ -74,7 +75,8 @@ export function parseSettings(raw: string | null | undefined, d: Readonly<Settin
     motion: pick(MOTIONS, obj.motion, d.motion),
     locale: pick(LOCALES, obj.locale, d.locale),
     batterySaver: typeof obj.batterySaver === 'boolean' ? obj.batterySaver : d.batterySaver,
-    notation: typeof obj.notation === 'boolean' ? obj.notation : d.notation,
+    // Older saves stored a boolean.
+    notation: obj.notation === true ? 'letters' : obj.notation === false ? 'off' : pick(NOTATION_MODES, obj.notation, d.notation),
     layout: parseLayout(obj.layout),
   };
 }

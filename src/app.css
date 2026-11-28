@@ -9,6 +9,19 @@
   --glow-hit: 0 0 18px 4px rgba(255, 200, 87, 0.6);
 }
 
+/* Fluid type: about 14 px on small phones up to 16 px on wide screens. */
+html {
+  font-size: clamp(14px, 13px + 0.3vw, 16px);
+}
+/* Long words (Luganda drafts, instrument names) wrap instead of breaking the layout. */
+p, li, h1, h2, h3, legend, label, small, strong, span {
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 html, body {
   margin: 0;
   background: var(--bg);

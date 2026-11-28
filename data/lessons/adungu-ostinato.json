@@ -3,7 +3,7 @@
   "instrumentId": "adungu",
   "status": "TBC",
   "title": "Repeating bass figure, then melody",
-  "bpm": 90,
+  "bpm": 37,
   "note": "A repeating low figure on strings 1 to 3, then a melody on the higher strings above it. Practice figure (TBC).",
   "events": [
     {
@@ -11,127 +11,127 @@
       "targetId": "adungu-1"
     },
     {
-      "atMs": 333,
+      "atMs": 800,
       "targetId": "adungu-3"
     },
     {
-      "atMs": 667,
+      "atMs": 1602,
       "targetId": "adungu-2"
     },
     {
-      "atMs": 1000,
+      "atMs": 2402,
       "targetId": "adungu-3"
     },
     {
-      "atMs": 1333,
+      "atMs": 3202,
       "targetId": "adungu-1"
     },
     {
-      "atMs": 1667,
+      "atMs": 4005,
       "targetId": "adungu-3"
     },
     {
-      "atMs": 2000,
+      "atMs": 4805,
       "targetId": "adungu-2"
     },
     {
-      "atMs": 2333,
+      "atMs": 5605,
       "targetId": "adungu-3"
     },
     {
-      "atMs": 2667,
+      "atMs": 6407,
       "targetId": "adungu-1"
     },
     {
-      "atMs": 3000,
+      "atMs": 7207,
       "targetId": "adungu-3"
     },
     {
-      "atMs": 3333,
+      "atMs": 8007,
       "targetId": "adungu-2"
     },
     {
-      "atMs": 3667,
+      "atMs": 8810,
       "targetId": "adungu-3"
     },
     {
-      "atMs": 4000,
+      "atMs": 9610,
       "targetId": "adungu-1"
     },
     {
-      "atMs": 4333,
+      "atMs": 10410,
       "targetId": "adungu-3"
     },
     {
-      "atMs": 4667,
+      "atMs": 11212,
       "targetId": "adungu-2"
     },
     {
-      "atMs": 5000,
+      "atMs": 12012,
       "targetId": "adungu-3"
     },
     {
-      "atMs": 5333,
+      "atMs": 12812,
       "targetId": "adungu-1"
     },
     {
-      "atMs": 5667,
+      "atMs": 13614,
       "targetId": "adungu-5"
     },
     {
-      "atMs": 6000,
+      "atMs": 14414,
       "targetId": "adungu-4"
     },
     {
-      "atMs": 6333,
+      "atMs": 15214,
       "targetId": "adungu-5"
     },
     {
-      "atMs": 6667,
+      "atMs": 16017,
       "targetId": "adungu-1"
     },
     {
-      "atMs": 7000,
+      "atMs": 16817,
       "targetId": "adungu-6"
     },
     {
-      "atMs": 7333,
+      "atMs": 17617,
       "targetId": "adungu-5"
     },
     {
-      "atMs": 7667,
+      "atMs": 18419,
       "targetId": "adungu-4"
     },
     {
-      "atMs": 8000,
+      "atMs": 19219,
       "targetId": "adungu-1"
     },
     {
-      "atMs": 8333,
+      "atMs": 20019,
       "targetId": "adungu-7"
     },
     {
-      "atMs": 8667,
+      "atMs": 20822,
       "targetId": "adungu-6"
     },
     {
-      "atMs": 9000,
+      "atMs": 21622,
       "targetId": "adungu-5"
     },
     {
-      "atMs": 9333,
+      "atMs": 22422,
       "targetId": "adungu-1"
     },
     {
-      "atMs": 9667,
+      "atMs": 23224,
       "targetId": "adungu-4"
     },
     {
-      "atMs": 10000,
+      "atMs": 24024,
       "targetId": "adungu-3"
     },
     {
-      "atMs": 10333,
+      "atMs": 24824,
       "targetId": "adungu-2"
     }
   ]

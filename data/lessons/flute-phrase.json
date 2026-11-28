@@ -3,7 +3,7 @@
   "instrumentId": "flute",
   "status": "TBC",
   "title": "Short phrases with rests",
-  "bpm": 80,
+  "bpm": 38,
   "note": "Two-note rising phrase, a rest, then the answer coming back down. Practice phrase (TBC).",
   "events": [
     {
@@ -11,75 +11,75 @@
       "targetId": "flute-1"
     },
     {
-      "atMs": 375,
+      "atMs": 800,
       "targetId": "flute-2"
     },
     {
-      "atMs": 750,
+      "atMs": 1600,
       "targetId": "flute-3"
     },
     {
-      "atMs": 1500,
+      "atMs": 3200,
       "targetId": "flute-2"
     },
     {
-      "atMs": 1875,
+      "atMs": 4000,
       "targetId": "flute-1"
     },
     {
-      "atMs": 3000,
+      "atMs": 6400,
       "targetId": "flute-3"
     },
     {
-      "atMs": 3375,
+      "atMs": 7200,
       "targetId": "flute-4"
     },
     {
-      "atMs": 3750,
+      "atMs": 8000,
       "targetId": "flute-5"
     },
     {
-      "atMs": 4500,
+      "atMs": 9600,
       "targetId": "flute-4"
     },
     {
-      "atMs": 4875,
+      "atMs": 10400,
       "targetId": "flute-3"
     },
     {
-      "atMs": 6000,
+      "atMs": 12800,
       "targetId": "flute-1"
     },
     {
-      "atMs": 6375,
+      "atMs": 13600,
       "targetId": "flute-2"
     },
     {
-      "atMs": 6750,
+      "atMs": 14400,
       "targetId": "flute-3"
     },
     {
-      "atMs": 7125,
+      "atMs": 15200,
       "targetId": "flute-4"
     },
     {
-      "atMs": 7500,
+      "atMs": 16000,
       "targetId": "flute-5"
     },
     {
-      "atMs": 7875,
+      "atMs": 16800,
       "targetId": "flute-4"
     },
     {
-      "atMs": 8250,
+      "atMs": 17600,
       "targetId": "flute-3"
     },
     {
-      "atMs": 8625,
+      "atMs": 18400,
       "targetId": "flute-2"
     },
     {
-      "atMs": 9000,
+      "atMs": 19200,
       "targetId": "flute-1"
     }
   ]

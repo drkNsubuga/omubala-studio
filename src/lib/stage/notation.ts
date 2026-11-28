@@ -14,10 +14,29 @@ export function noteName(freqHz: number | undefined): string | null {
   return `${SHARP_NAMES[pc]}${Math.floor(midi / 12) - 1}`;
 }
 
-/** Visible label with the approximate marker. */
-export function noteLabel(freqHz: number | undefined): string | null {
+/** How notes are shown on the instruments. */
+export type NotationMode = 'off' | 'letters' | 'solfege' | 'both';
+export const NOTATION_MODES: readonly NotationMode[] = ['off', 'letters', 'solfege', 'both'];
+// Fixed-do solfège (Do = C). Western teaching aid only, not a claim about traditional names.
+const SOLFEGE = ['Do', 'Do♯', 'Re', 'Re♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Ti'] as const;
+/** Letter name with the proper sharp sign, e.g. "F♯4". */
+export function noteLetter(freqHz: number | undefined): string | null {
   const n = noteName(freqHz);
-  return n === null ? null : `≈${n}`;
+  return n === null ? null : n.replace('#', '♯');
+}
+/** Solfège syllable (no octave), e.g. "Sol♯". */
+export function noteSolfege(freqHz: number | undefined): string | null {
+  if (typeof freqHz !== 'number' || !Number.isFinite(freqHz) || freqHz <= 0) return null;
+  const midi = Math.round(12 * Math.log2(freqHz / 440)) + 69;
+  return Number.isFinite(midi) ? SOLFEGE[((midi % 12) + 12) % 12] : null;
+}
+/** Visible label for a mode: "C4", "Do", or "C4 Do". null when off or no pitch. */
+export function noteLabel(freqHz: number | undefined, mode: NotationMode = 'letters'): string | null {
+  if (mode === 'off') return null;
+  const l = noteLetter(freqHz);
+  if (l === null) return null;
+  const s = noteSolfege(freqHz) as string;
+  return mode === 'solfege' ? s : mode === 'both' ? `${l} ${s}` : l;
 }
 
 /** i18n key for the accessible "approximate, unverified" description. */
@@ -37,9 +56,11 @@ export const SHAKER_GLYPH = '≋';
 export function noteRangeLabel(
   lowFreqHz: number | undefined,
   highFreqHz: number | undefined,
+  mode: NotationMode = 'letters',
 ): string | null {
-  const lo = noteName(lowFreqHz);
-  const hi = noteName(highFreqHz);
+  const pick = (f: number | undefined) => (mode === 'solfege' ? noteSolfege(f) : noteLetter(f));
+  const lo = pick(lowFreqHz);
+  const hi = pick(highFreqHz);
   if (lo === null) return hi;
   if (hi === null || lo === hi) return lo;
   return `${lo}–${hi}`;

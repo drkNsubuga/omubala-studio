@@ -3,9 +3,10 @@
   import type { Session, SessionState } from '../session';
   import TakePanel from './TakePanel.svelte';
   import LoopPanel from './LoopPanel.svelte';
+  import SongPanel from './SongPanel.svelte';
   interface Props {
     snap: SessionState;
-    session: Pick<Session, 'record' | 'toggle' | 'stop' | 'setSource' | 'selectTake' | 'shareTake' | 'downloadTake' | 'setBpm' | 'setBars' | 'setQuantize' | 'setClick' | 'recordLayer' | 'toggleMute' | 'deleteLayer' | 'clearLayers' | 'exportMix'>;
+    session: Pick<Session, 'record' | 'toggle' | 'stop' | 'setSource' | 'selectTake' | 'shareTake' | 'downloadTake' | 'setBpm' | 'setBars' | 'setQuantize' | 'setClick' | 'recordLayer' | 'toggleMute' | 'deleteLayer' | 'clearLayers' | 'exportMix' | 'songAddTake' | 'songAddLoop' | 'songRemove' | 'songMove' | 'songRepeats' | 'exportSong'>;
     compact?: boolean;
     reducedMotion?: boolean;
     tr?: (key: string) => string;
@@ -27,7 +28,12 @@
       e.stopPropagation();
     }
   }
-  function pick(s: 'take' | 'loop') {
+  // Play only appears once there is something to play for the chosen source.
+  const canPlay = $derived(
+    snap.mode !== 'idle' ||
+      (snap.source === 'take' ? snap.takes.length > 0 : snap.source === 'loop' ? snap.loop.layers.length > 0 : snap.song.clips.length > 0),
+  );
+  function pick(s: 'take' | 'loop' | 'song') {
     session.setSource(s);
   }
 </script>
@@ -38,12 +44,15 @@
       <div role="tablist" aria-label={tr('source.label')} class="tabs">
         <button type="button" role="tab" id="tab-take" aria-selected={snap.source === 'take'} aria-controls="panel-source" onclick={() => pick('take')}>{tr('source.take')}</button>
         <button type="button" role="tab" id="tab-loop" aria-selected={snap.source === 'loop'} aria-controls="panel-source" onclick={() => pick('loop')}>{tr('source.loop')}</button>
+        <button type="button" role="tab" id="tab-song" aria-selected={snap.source === 'song'} aria-controls="panel-source" onclick={() => pick('song')}>{tr('source.song')}</button>
       </div>
-      <div role="tabpanel" id="panel-source" aria-labelledby={snap.source === 'take' ? 'tab-take' : 'tab-loop'}>
+      <div role="tabpanel" id="panel-source" aria-labelledby={'tab-' + snap.source}>
         {#if snap.source === 'take'}
           <TakePanel {snap} {session} {tr} />
-        {:else}
+        {:else if snap.source === 'loop'}
           <LoopPanel {snap} {session} {tr} />
+        {:else}
+          <SongPanel {snap} {session} {tr} />
         {/if}
       </div>
     </div>
@@ -55,6 +64,7 @@
       </svg>
       <span class="lbl">{recording ? tr('transport.recordStop') : tr('transport.record')}</span>
     </button>
+    {#if canPlay}
     <button
       type="button"
       aria-pressed={playing}
@@ -67,6 +77,7 @@
       </svg>
       <span class="lbl">{playing ? tr('transport.pause') : tr('transport.play')}</span>
     </button>
+    {/if}
     <button type="button" title={tr('transport.stop')} onclick={() => session.stop()} disabled={snap.mode === 'idle' && !snap.loop.exporting}>
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="currentColor" /></svg>
       <span class="lbl">{tr('transport.stop')}</span>

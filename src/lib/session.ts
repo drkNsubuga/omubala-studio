@@ -8,6 +8,7 @@ import {
   type Division, type Layer, type ScheduledEvent,
 } from './looper';
 import { loadLoopSet, saveLoopSet } from './loop-store';
+import { addClip, buildSong, moveClip, removeClip, setRepeats, songWindow, EXPORT_SONG_TAIL_MS, type SongClip } from './song';
 import type { PickerId } from './picker';
 import type { Recorder, shareOrDownload as ShareFn } from './recorder';
 import {
@@ -33,7 +34,7 @@ export interface SessionDeps {
   clearTimer?: (h: unknown) => void;
 }
 export interface SessionState {
-  source: 'take' | 'loop';
+  source: 'take' | 'loop' | 'song';
   mode: TransportMode;
   positionMs: number;
   positionLabel: string;
@@ -44,6 +45,8 @@ export interface SessionState {
     layers: { id: number; muted: boolean; eventCount: number }[];
     phase: 'off' | 'countIn' | 'recording'; exporting: boolean; exportRepeats: number; locked: boolean;
   };
+  /** Song timeline: clips in order with their start and length. */
+  song: { clips: { id: number; kind: 'take' | 'loop'; takeId?: number; repeats: number; startMs: number; durMs: number }[]; durationMs: number; exporting: boolean };
   notice: '' | 'take.full' | 'take.undisplayed' | 'loop.limit';
 }
 export interface Session {
@@ -51,7 +54,7 @@ export interface Session {
   subscribe(cb: (s: SessionState) => void): () => void;
   noteDown(targetId: string): void;
   noteUp(targetId: string): void;
-  setSource(s: 'take' | 'loop'): void;
+  setSource(s: 'take' | 'loop' | 'song'): void;
   record(): void;
   play(): void;
   pause(): void;
@@ -69,6 +72,12 @@ export interface Session {
   deleteLayer(id: number): void;
   clearLayers(): void;
   exportMix(repeats?: number): Promise<void>;
+  songAddTake(takeId: number): void;
+  songAddLoop(): void;
+  songRemove(id: number): void;
+  songMove(id: number, dir: -1 | 1): void;
+  songRepeats(id: number, repeats: number): void;
+  exportSong(): Promise<void>;
   userChangedActive(): void;
   dispose(): void;
 }
@@ -79,7 +88,9 @@ export function createSession(deps: SessionDeps): Session {
   const clearT = deps.clearTimer ?? ((h: unknown) => clearTimeout(h as ReturnType<typeof setTimeout>));
   const nowMs = () => engine.ctx.currentTime * 1000;
 
-  let source: 'take' | 'loop' = 'take';
+  let source: 'take' | 'loop' | 'song' = 'take';
+  let clips: SongClip[] = [];
+  let nextClipId = 1;
   let ts: TransportState = IDLE;
   let takes: Take[] = [];
   const blobs = new Map<number, Blob>();
@@ -142,7 +153,9 @@ export function createSession(deps: SessionDeps): Session {
     const p = pos();
     const take = currentTake();
     let positionLabel: string;
+    const song = buildSong(clips, takes, layers, L());
     if (source === 'take') positionLabel = formatTakePosition(ts.mode === 'idle' ? 0 : p, take?.durationMs ?? 0);
+    else if (source === 'song') positionLabel = formatTakePosition(ts.mode === 'idle' ? 0 : p, song.durationMs);
     else {
       const l = loopPositionLabel(ts.mode === 'idle' ? 0 : p, bpm, bars);
       positionLabel = l.countIn !== null ? `Count-in ${l.countIn}` : `Bar ${l.bar}, Beat ${l.beat}`;
@@ -159,6 +172,14 @@ export function createSession(deps: SessionDeps): Session {
         layers: layers.map((l) => ({ id: l.id, muted: l.muted, eventCount: l.events.length })),
         phase, exporting, exportRepeats,
         locked: layers.length > 0 || phase !== 'off' || exporting,
+      },
+      song: {
+        clips: clips.flatMap((c) => {
+          const seg = song.segments.find((g) => g.clipId === c.id);
+          return seg ? [{ id: c.id, kind: c.kind, takeId: c.kind === 'take' ? c.takeId : undefined, repeats: c.repeats, startMs: seg.startMs, durMs: seg.endMs - seg.startMs }] : [];
+        }),
+        durationMs: song.durationMs,
+        exporting: exporting && source === 'song',
       },
       notice,
     };
@@ -241,7 +262,16 @@ export function createSession(deps: SessionDeps): Session {
     emit();
   }
 
+  const songSource = (): SchedulerSource => {
+    const song = buildSong(clips, takes, layers, L());
+    return { window: (a, b) => songWindow(song, a, b), endMs: song.durationMs };
+  };
   function startPlayback(from: number) {
+    if (source === 'song') {
+      if (buildSong(clips, takes, layers, L()).durationMs <= 0) return false;
+      scheduler.start(from, songSource());
+      return true;
+    }
     if (source === 'take') {
       const t = currentTake();
       if (!t) return false;
@@ -365,6 +395,52 @@ export function createSession(deps: SessionDeps): Session {
   }
   let cancelExport: (() => void) | null = null;
 
+  async function exportSong(): Promise<void> {
+    const song = buildSong(clips, takes, layers, L());
+    if (exporting || ts.mode === 'recording' || song.durationMs <= 0) return;
+    halt();
+    restore();
+    exporting = true;
+    try {
+      getRecorder().start();
+    } catch {
+      exporting = false;
+      emit();
+      return;
+    }
+    act({ type: 'play' });
+    scheduler.start(0, { window: (a, b) => songWindow(song, a, b), endMs: null });
+    emit();
+    await new Promise<void>((resolve) => {
+      endTimer = setT(resolve, song.durationMs + EXPORT_SONG_TAIL_MS);
+      cancelExport = resolve;
+    });
+    cancelExport = null;
+    if (!exporting) return;
+    exporting = false;
+    halt();
+    act({ type: 'stop' });
+    let blob: Blob | undefined;
+    try {
+      blob = await getRecorder().stop();
+    } catch {
+      blob = undefined;
+    }
+    emit();
+    if (blob) {
+      try {
+        await deps.shareOrDownload(blob, 'omubala-song');
+      } catch {
+        /* share dismissed */
+      }
+    }
+  }
+  const editSong = (next: SongClip[]) => {
+    if (exporting || ts.mode === 'recording') return;
+    clips = next;
+    emit();
+  };
+
   const api: Session = {
     get state() {
       return ts.mode === 'idle' ? snap : snapshot();
@@ -402,10 +478,10 @@ export function createSession(deps: SessionDeps): Session {
       if (ts.mode === 'recording' || ts.mode === 'playing' || exporting) return;
       notice = '';
       const fromIdle = ts.mode === 'idle';
-      if (fromIdle && source === 'take') {
-        const t = currentTake();
-        if (!t) return;
-        const plan = planActivation(deps.getActive(), neededPickers(t.events, deps.pickerOf));
+      if (fromIdle && (source === 'take' || source === 'song')) {
+        const evs = source === 'take' ? currentTake()?.events : buildSong(clips, takes, layers, L()).events.filter((e) => e.kind === 'down').map((e) => ({ t: e.atMs, targetId: e.targetId as string, type: 'down' as const }));
+        if (!evs) return;
+        const plan = planActivation(deps.getActive(), neededPickers(evs, deps.pickerOf));
         if (!plan.unchanged) {
           restoreSet = deps.getActive();
           deps.setActive(plan.active);
@@ -497,6 +573,16 @@ export function createSession(deps: SessionDeps): Session {
       emit();
     },
     exportMix,
+    exportSong,
+    songAddTake(takeId) {
+      if (takes.some((t) => t.id === takeId)) editSong(addClip(clips, { kind: 'take', takeId, repeats: 1 }, nextClipId++));
+    },
+    songAddLoop() {
+      editSong(addClip(clips, { kind: 'loop', repeats: 2 }, nextClipId++));
+    },
+    songRemove: (id) => editSong(removeClip(clips, id)),
+    songMove: (id, dir) => editSong(moveClip(clips, id, dir)),
+    songRepeats: (id, n) => editSong(setRepeats(clips, id, n)),
     userChangedActive() {
       restoreSet = null;
       if (notice === 'take.undisplayed') notice = '';

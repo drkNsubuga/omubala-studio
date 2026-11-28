@@ -8,15 +8,15 @@
       "targetId": "endingidi-1"
     },
     {
-      "atMs": 600,
+      "atMs": 800,
       "targetId": "endingidi-3"
     },
     {
-      "atMs": 1200,
+      "atMs": 1600,
       "targetId": "endingidi-5"
     },
     {
-      "atMs": 1800,
+      "atMs": 2400,
       "targetId": "endingidi-2"
     }
   ]

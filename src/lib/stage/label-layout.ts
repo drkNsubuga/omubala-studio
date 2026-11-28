@@ -1,5 +1,5 @@
 import type { ZoneKind } from '../instruments';
-import { noteLabel, noteRangeLabel, SHAKER_GLYPH, zoneGlyph } from './notation';
+import { noteLabel, noteRangeLabel, SHAKER_GLYPH, zoneGlyph, type NotationMode } from './notation';
 
 export interface TargetRect {
   targetId: string;
@@ -70,8 +70,8 @@ function fontFor(short: number): number {
 }
 
 // TODO(cultural-review): glyph and note text choices are TBC (see notation.ts).
-function textFor(t: TargetRect): string | null {
-  const n = noteLabel(t.freqHz);
+function textFor(t: TargetRect, mode: NotationMode): string | null {
+  const n = noteLabel(t.freqHz, mode);
   if (n !== null) return n;
   if (t.zone === 'shaker') return SHAKER_GLYPH;
   return t.zone ? zoneGlyph(t.zone) : null;
@@ -97,12 +97,12 @@ function cmp(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-function mergedText(members: Entry[]): string | null {
+function mergedText(members: Entry[], mode: NotationMode): string | null {
   const freqs = members
     .map((m) => m.t.freqHz)
     .filter((f): f is number => typeof f === 'number' && Number.isFinite(f) && f > 0);
   if (freqs.length >= 2) {
-    const r = noteRangeLabel(Math.min(...freqs), Math.max(...freqs));
+    const r = noteRangeLabel(Math.min(...freqs), Math.max(...freqs), mode);
     if (r !== null) return r;
   }
   for (const m of members) if (m.text !== null) return m.text;
@@ -117,9 +117,24 @@ function mergedText(members: Entry[]): string | null {
  */
 export function layoutLabels(
   targets: readonly TargetRect[],
-  opts: { likelyKeyboard: boolean; keyLabelOf: (targetId: string) => string | undefined },
+  opts: {
+    likelyKeyboard: boolean;
+    keyLabelOf: (targetId: string) => string | undefined;
+    /** Note naming; 'off' keeps only the keyboard key (when likelyKeyboard). Default letters. */
+    mode?: NotationMode;
+  },
 ): StickerPlacement[] {
   try {
+    const mode: NotationMode = opts.mode ?? 'letters';
+    const keyOnly = mode === 'off';
+    if (keyOnly && !opts.likelyKeyboard) return [];
+    const keyOf = (t: TargetRect): string | undefined => {
+      try {
+        return opts.keyLabelOf(t.targetId) ?? t.key;
+      } catch {
+        return t.key;
+      }
+    };
     const sorted = [...targets].sort((a, b) => cmp(String(a.targetId), String(b.targetId)));
 
     // Pass 1: size and content.
@@ -134,7 +149,7 @@ export function layoutLabels(
         short,
         small: short < MIN_TARGET_PX,
         fontPx: fontFor(short),
-        text: textFor(t),
+        text: keyOnly ? (keyOf(t) ?? null) : (textFor(t, mode) ?? (opts.likelyKeyboard ? (keyOf(t) ?? null) : null)),
       });
     }
 
@@ -173,7 +188,7 @@ export function layoutLabels(
     const candidates: StickerPlacement[] = [];
     for (const [seed, members] of groups) {
       if (seed.small && members.length < 2) continue; // lone small target: hidden
-      const text = members.length === 1 ? seed.text : mergedText(members);
+      const text = members.length === 1 ? seed.text : keyOnly ? null : mergedText(members, mode);
       if (text === null || text === '') continue;
       const ids = members.map((m) => m.t.targetId).sort(cmp);
       let cx = seed.cx;
@@ -186,7 +201,7 @@ export function layoutLabels(
       }
       let badge: string | undefined;
       let badgePx: number | undefined;
-      if (opts.likelyKeyboard && members.length === 1) {
+      if (opts.likelyKeyboard && members.length === 1 && !keyOnly && text !== keyOf(seed.t)) {
         let label: string | undefined;
         try {
           label = opts.keyLabelOf(seed.t.targetId);

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { dictionary } from '../i18n';
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
-const FILES = ['Learn', 'About', 'SettingsDrawer', 'RecordBar', 'TakePanel', 'LoopPanel', 'Stage3D', 'TapToStart', 'FallbackView', 'GhostDancer', 'InstrumentPicker', 'ArrangeDial'].map((n) => `./${n}.svelte`).concat('../../App.svelte');
+const FILES = ['Learn', 'About', 'SettingsDrawer', 'RecordBar', 'TakePanel', 'LoopPanel', 'Stage3D', 'TapToStart', 'FallbackView', 'GhostDancer', 'InstrumentPicker', 'ArrangeDial', 'SongPanel'].map((n) => `./${n}.svelte`).concat('../../App.svelte');
 /** Markup only: drop <script>, <style> and {...} expressions, then look for English words between tags. */
 function markupText(src: string): string[] {
   const m = src.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<!--[\s\S]*?-->/g, '');

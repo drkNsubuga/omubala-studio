@@ -69,6 +69,23 @@ export function stepState(s: DanceState, targetBpm: number, targetIntensity: num
   return { bpm, intensity, beat: s.beat + beats, cycle: s.cycle + beats * cyclesPerBeat(bpm) };
 }
 
+/** Fresh-hit window in ms inside which the beat phase is pulled onto the player's last hit. */
+export const LOCK_WINDOW_MS = 140;
+export const LOCK_GAIN = 0.35;
+/**
+ * Phase-locks the dance beat to the player's last hit: a hit lands on a whole beat, so the beat fraction is
+ * nudged toward msSinceHit / period (mod 1). Bounded per call; no-op when there is no recent hit or no pace.
+ */
+export function lockToHit(s: DanceState, grooveBpm: number, msSinceHit: number): DanceState {
+  if (!(grooveBpm > 0) || !Number.isFinite(msSinceHit) || msSinceHit < 0 || msSinceHit > LOCK_WINDOW_MS) return s;
+  const period = 60000 / clamp(grooveBpm, BPM_MIN, BPM_MAX);
+  const want = (msSinceHit / period) % 1;
+  const have = ((s.beat % 1) + 1) % 1;
+  let err = want - have;
+  err -= Math.round(err);
+  const d = err * LOCK_GAIN;
+  return { ...s, beat: s.beat + d, cycle: s.cycle + d * cyclesPerBeat(s.bpm) };
+}
 export interface DancePose {
   /** Radians, character space: yaw about up, tilt about forward. */
   hipsYaw: number;

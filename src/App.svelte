@@ -258,9 +258,9 @@
   <header class="top">
     <h1>{tr('app.title')}</h1>
     <nav class="modes" aria-label={tr('app.nav')}>
-      <button type="button" class="glow" aria-pressed={mode === 'play'} onclick={() => (mode = 'play')}>{tr('ui.play')}</button>
-      <button type="button" class="glow" aria-pressed={mode === 'learn'} onclick={() => (mode = 'learn')}>{tr('ui.learn')}</button>
-      <button type="button" class="glow" aria-pressed={mode === 'about'} onclick={() => (mode = 'about')}>{tr('ui.about')}</button>
+      <button type="button" class="glow" aria-pressed={mode === 'play'} title={tr('ui.play')} onclick={() => (mode = 'play')}><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg><span class="ml">{tr('ui.play')}</span></button>
+      <button type="button" class="glow" aria-pressed={mode === 'learn'} title={tr('ui.learn')} onclick={() => (mode = 'learn')}><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5zM12 6v13.5" /></svg><span class="ml">{tr('ui.learn')}</span></button>
+      <button type="button" class="glow" aria-pressed={mode === 'about'} title={tr('ui.about')} onclick={() => (mode = 'about')}><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg><span class="ml">{tr('ui.about')}</span></button>
     </nav>
     <SettingsDrawer
       {settings}
@@ -356,6 +356,38 @@
     font-size: 1.25rem;
     margin: 0;
     flex: 1 1 auto;
+  }
+  .modes button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    max-width: 9rem;
+    padding: 0 0.6rem;
+    white-space: nowrap;
+  }
+  .mi {
+    width: 1.1rem;
+    height: 1.1rem;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ml {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Narrow phones: mode buttons are icons only; the word stays as the tooltip and accessible name. */
+  @media (max-width: 480px) {
+    .ml {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
   }
   .modes {
     display: flex;

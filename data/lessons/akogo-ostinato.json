@@ -3,7 +3,7 @@
   "instrumentId": "akogo",
   "status": "TBC",
   "title": "Looping tine pattern",
-  "bpm": 110,
+  "bpm": 37,
   "note": "A short looping pattern that shifts one tine each time round. Practice pattern (TBC).",
   "events": [
     {
@@ -11,115 +11,115 @@
       "targetId": "akogo-1"
     },
     {
-      "atMs": 273,
+      "atMs": 803,
       "targetId": "akogo-3"
     },
     {
-      "atMs": 545,
+      "atMs": 1603,
       "targetId": "akogo-5"
     },
     {
-      "atMs": 818,
+      "atMs": 2406,
       "targetId": "akogo-3"
     },
     {
-      "atMs": 1091,
+      "atMs": 3209,
       "targetId": "akogo-1"
     },
     {
-      "atMs": 1364,
+      "atMs": 4012,
       "targetId": "akogo-3"
     },
     {
-      "atMs": 1636,
+      "atMs": 4812,
       "targetId": "akogo-5"
     },
     {
-      "atMs": 1909,
+      "atMs": 5615,
       "targetId": "akogo-3"
     },
     {
-      "atMs": 2182,
+      "atMs": 6418,
       "targetId": "akogo-2"
     },
     {
-      "atMs": 2455,
+      "atMs": 7221,
       "targetId": "akogo-4"
     },
     {
-      "atMs": 2727,
+      "atMs": 8021,
       "targetId": "akogo-6"
     },
     {
-      "atMs": 3000,
+      "atMs": 8824,
       "targetId": "akogo-4"
     },
     {
-      "atMs": 3273,
+      "atMs": 9626,
       "targetId": "akogo-2"
     },
     {
-      "atMs": 3545,
+      "atMs": 10426,
       "targetId": "akogo-4"
     },
     {
-      "atMs": 3818,
+      "atMs": 11229,
       "targetId": "akogo-6"
     },
     {
-      "atMs": 4091,
+      "atMs": 12032,
       "targetId": "akogo-4"
     },
     {
-      "atMs": 4364,
+      "atMs": 12835,
       "targetId": "akogo-1"
     },
     {
-      "atMs": 4636,
+      "atMs": 13635,
       "targetId": "akogo-3"
     },
     {
-      "atMs": 4909,
+      "atMs": 14438,
       "targetId": "akogo-5"
     },
     {
-      "atMs": 5182,
+      "atMs": 15241,
       "targetId": "akogo-3"
     },
     {
-      "atMs": 5455,
+      "atMs": 16044,
       "targetId": "akogo-1"
     },
     {
-      "atMs": 5727,
+      "atMs": 16844,
       "targetId": "akogo-3"
     },
     {
-      "atMs": 6000,
+      "atMs": 17647,
       "targetId": "akogo-5"
     },
     {
-      "atMs": 6273,
+      "atMs": 18450,
       "targetId": "akogo-3"
     },
     {
-      "atMs": 6545,
+      "atMs": 19250,
       "targetId": "akogo-2"
     },
     {
-      "atMs": 6818,
+      "atMs": 20053,
       "targetId": "akogo-4"
     },
     {
-      "atMs": 7091,
+      "atMs": 20856,
       "targetId": "akogo-6"
     },
     {
-      "atMs": 7364,
+      "atMs": 21659,
       "targetId": "akogo-4"
     },
     {
-      "atMs": 7636,
+      "atMs": 22459,
       "targetId": "akogo-1"
     }
   ]

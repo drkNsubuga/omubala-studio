@@ -4,13 +4,15 @@
   interface Props {
     left: number;
     top: number;
+    /** Size factor for small stages (0.7..1). */
+    scale?: number;
     selectedIsDancer?: boolean;
     reducedMotion?: boolean;
     tr?: (key: string) => string;
     onAction: (action: DialAction) => void;
     onRingDrag: (deltaDeg: number, opts: { commit: boolean }) => void;
   }
-  let { left, top, selectedIsDancer = false, reducedMotion = false, tr = (k: string) => k, onAction, onRingDrag }: Props = $props();
+  let { left, top, scale = 1, selectedIsDancer = false, reducedMotion = false, tr = (k: string) => k, onAction, onRingDrag }: Props = $props();
 
   // Line icons on a 24 x 24 grid (generic UI glyphs, no cultural content).
   const ICON: Record<DialAction, string> = {
@@ -44,7 +46,7 @@
   function down(e: PointerEvent) {
     if (ringOff || e.target !== e.currentTarget) return;
     const r = root.getBoundingClientRect();
-    centre = { x: r.left + DIAL_CENTRE.x, y: r.top + DIAL_CENTRE.y };
+    centre = { x: r.left + DIAL_CENTRE.x * scale, y: r.top + DIAL_CENTRE.y * scale };
     last = { x: e.clientX, y: e.clientY };
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
     e.preventDefault();
@@ -68,7 +70,7 @@
   class:still={reducedMotion}
   role="group"
   aria-label={tr('dial.group')}
-  style="left:{left}px;top:{top}px;width:{DIAL_SIZE.w}px;height:{DIAL_SIZE.h}px"
+  style="left:{left}px;top:{top}px;width:{DIAL_SIZE.w}px;height:{DIAL_SIZE.h}px;--s:{scale}"
 >
   <div
     class="ring"
@@ -110,6 +112,8 @@
     position: absolute;
     z-index: 3;
     touch-action: none;
+    transform: scale(var(--s, 1));
+    transform-origin: 0 0;
     animation: dial-in 160ms ease-out;
   }
   .still,
@@ -125,8 +129,8 @@
     }
   }
   @keyframes dial-in {
-    from { opacity: 0; transform: scale(0.92); }
-    to { opacity: 1; transform: scale(1); }
+    from { opacity: 0; transform: scale(calc(var(--s, 1) * 0.92)); }
+    to { opacity: 1; transform: scale(var(--s, 1)); }
   }
   /* One glassy disc; dragging anywhere on it (not on a button) turns the selected item. */
   .ring {

@@ -79,6 +79,20 @@ export function chorusPlan(seed: number, size: number = CHORUS_SIZE): ChorusVoic
   return out;
 }
 
+/** Glottal-pulse spectrum: harmonics fall about 12 dB per octave, with a mild even-harmonic lift (rounded, not buzzy). */
+const GLOTTAL = new WeakMap<BaseAudioContext, PeriodicWave>();
+function glottalWave(ctx: AudioContext): PeriodicWave {
+  let w = GLOTTAL.get(ctx);
+  if (!w) {
+    const n = 40;
+    const re = new Float32Array(n);
+    const im = new Float32Array(n);
+    for (let k = 1; k < n; k++) im[k] = (1 / Math.pow(k, 1.55)) * (k % 2 === 0 ? 1.12 : 1);
+    w = ctx.createPeriodicWave(re, im);
+    GLOTTAL.set(ctx, w);
+  }
+  return w;
+}
 /** One person's voice, built into `out`. Returns the sources to stop. */
 function person(
   ctx: AudioContext,
@@ -111,7 +125,8 @@ function person(
     const hz = f * v.formantScale;
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.value = hz;
+    bp.frequency.setValueAtTime(hz * 0.9, start); // mouth opens into the vowel
+    bp.frequency.exponentialRampToValueAtTime(hz, start + 0.2);
     bp.Q.value = hz / FORMANT_BW[i];
     const g = ctx.createGain();
     g.gain.value = FORMANT_GAIN[i];
@@ -132,17 +147,32 @@ function person(
   const driftDepth = ctx.createGain();
   driftDepth.gain.value = v.driftCents;
   drift.connect(driftDepth);
+  // Jitter (tiny fast pitch noise) and shimmer (tiny fast level noise) keep the tone from sounding mechanical.
+  const jit = ctx.createBufferSource();
+  jit.buffer = noise;
+  jit.loop = true;
+  const jitLp = ctx.createBiquadFilter();
+  jitLp.type = 'lowpass';
+  jitLp.frequency.value = 18;
+  const jitterDepth = ctx.createGain();
+  jitterDepth.gain.value = 55;
+  jit.connect(jitLp).connect(jitterDepth);
+  const shim = ctx.createGain();
+  shim.gain.value = 0.05;
+  jitLp.connect(shim).connect(amp.gain);
+  jit.start(start);
   vib.start(start);
   drift.start(start);
-  sources.push(vib, drift);
+  sources.push(vib, drift, jit);
   for (const [cents, level] of [[-5, 0.5], [5, 0.5]] as const) {
     const osc = ctx.createOscillator();
-    osc.type = 'sawtooth';
+    osc.setPeriodicWave(glottalWave(ctx));
     osc.frequency.value = f0;
     osc.detune.setValueAtTime(v.cents + cents - v.scoopCents, start);
     osc.detune.linearRampToValueAtTime(v.cents + cents, start + 0.11);
     vibDepth.connect(osc.detune);
     driftDepth.connect(osc.detune);
+    jitterDepth.connect(osc.detune);
     const sg = ctx.createGain();
     sg.gain.value = level;
     osc.connect(sg).connect(tone);

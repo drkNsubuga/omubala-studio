@@ -7,7 +7,7 @@
   import ArrangeDial from './ArrangeDial.svelte';
   import { DIAL_SIZE, placeDial, type DialAction } from '../stage/dial';
   import { layoutLabels, type StickerPlacement } from '../stage/label-layout';
-  import { noteName } from '../stage/notation';
+  import { noteName, type NotationMode } from '../stage/notation';
   import { isSmallScreen, MIN_TOUCH_PX } from '../stage/small-screen';
   import { arrangeKeyAction, serialiseLayout, type Layout } from '../stage/arrange';
   import { buildCards } from '../ui/cards';
@@ -31,7 +31,7 @@
     dancers?: { mode: DancerMode; who: DancerWho };
     batterySaver?: boolean;
     /** Show note names and symbols on the instruments. */
-    notation?: boolean;
+    notation?: NotationMode;
     /** Device facts (tier, pixel ratio, saver, slow); the Stage scales its cost from them. */
     quality?: QualityInput;
     reducedMotion?: boolean;
@@ -56,7 +56,7 @@
     lit = {},
     dancers = { mode: 'off', who: 'both' },
     batterySaver = false,
-    notation = true,
+    notation = 'letters',
     quality,
     reducedMotion = false,
     grooveSource = null,
@@ -78,6 +78,9 @@
   let stickers = $state.raw<StickerPlacement[]>([]);
   let showHelp = $state(false);
   let dialPos = $state.raw({ x: 0, y: 0 });
+  let dialScale = $state(1);
+  // Keyboard key guides are shown whenever a mouse or trackpad is the main pointer (non-touch screens).
+  const likelyKeyboardNow = typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches;
   let needsAssist = $state(false);
 
   const all = $derived(groups.flatMap((g) => g.targets));
@@ -88,17 +91,21 @@
   function refreshLabels() {
     if (!stage || !host) return;
     const { targets, selected } = stage.labelRects();
-    const likelyKeyboard = typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches;
+    const likelyKeyboard = likelyKeyboardNow;
     stickers = layoutLabels(
       targets.map((p) => {
         const t = byId.get(p.targetId);
         return { targetId: p.targetId, freqHz: t?.freqHz, zone: t?.zone, key: t?.key, rect: p.rect };
       }),
-      { likelyKeyboard, keyLabelOf: (id) => keyed.get(id) },
+      { likelyKeyboard, keyLabelOf: (id) => keyed.get(id), mode: notation },
     );
     const w = host.clientWidth;
     const h = host.clientHeight;
-    const r = placeDial({ x: 0, y: 0, w, h }, DIAL_SIZE, selected ?? { x: -1e4, y: -1e4, w: 0, h: 0 });
+    // The dial shrinks on small stages (never below 70%) and keeps clear of the Arrange tag at the top.
+    dialScale = Math.max(0.7, Math.min(1, (Math.min(w, h) * 0.55) / DIAL_SIZE.w));
+    const size = { w: DIAL_SIZE.w * dialScale, h: DIAL_SIZE.h * dialScale };
+    const top = 48;
+    const r = placeDial({ x: 4, y: top, w: w - 8, h: h - top - 4 }, size, selected ?? { x: -1e4, y: -1e4, w: 0, h: 0 });
     dialPos = { x: r.x, y: r.y };
     needsAssist = isSmallScreen(w) && targets.some((p) => Math.min(p.rect.w, p.rect.h) < MIN_TOUCH_PX);
   }
@@ -184,6 +191,10 @@
     refreshLabels();
   });
 
+  $effect(() => {
+    void notation;
+    refreshLabels();
+  });
   $effect(() => {
     stage?.setPresentation(presentation);
   });
@@ -297,7 +308,7 @@
 >
   <canvas bind:this={canvas}></canvas>
 
-  {#if notation}<div class="stickers" aria-hidden="true">
+  {#if notation !== 'off' || likelyKeyboardNow}<div class="stickers" aria-hidden="true">
     {#each stickers as s (s.targetIds.join('|'))}
       <span class="sticker" style="left:{s.rect.x}px;top:{s.rect.y}px;width:{s.rect.w}px;height:{s.rect.h}px;font-size:{s.fontPx}px"
         >{s.text}{#if s.keyBadge}<span class="badge" style="font-size:{s.keyBadgeFontPx}px">{s.keyBadge}</span>{/if}</span
@@ -338,6 +349,7 @@
     <ArrangeDial
       left={dialPos.x}
       top={dialPos.y}
+      scale={dialScale}
       selectedIsDancer={isDancer}
       {reducedMotion}
       {tr}

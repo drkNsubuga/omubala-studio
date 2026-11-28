@@ -22,8 +22,12 @@ describe('notation', () => {
     }
   });
 
-  it('prefixes the label with ≈', () => {
-    expect(noteLabel(440)).toBe('≈A4');
+  it('labels: letters, solfège, both, off', () => {
+    expect(noteLabel(440)).toBe('A4');
+    expect(noteLabel(261.63, 'solfege')).toBe('Do');
+    expect(noteLabel(369.99, 'letters')).toBe('F♯4');
+    expect(noteLabel(392, 'both')).toBe('G4 Sol');
+    expect(noteLabel(440, 'off')).toBeNull();
     expect(NOTE_TBC_DESCRIPTION).toBe('note.tbc');
   });
 
