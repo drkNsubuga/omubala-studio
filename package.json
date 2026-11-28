@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "screenshots": "node scripts/screenshot.mjs",
     "dev": "vite",
     "build": "vite build",
     "test": "vitest --run",

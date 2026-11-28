@@ -2,7 +2,8 @@
 // Each dancer keeps a "home" spot and drifts around it in short walks while dancing, and stops
 // for a moment now and then. The pattern is a plain stage-movement idea, not a claim about how
 // any community dances. TODO(cultural-review): timings, radius and turning are TBC.
-export const WALK_RADIUS = 0.35; // metres from home
+import { WALK_RADIUS } from './stage-dims';
+export { WALK_RADIUS };
 export const WALK_SPEED = 0.32; // metres per second at most
 export const FACE_LIMIT = 50 * (Math.PI / 180); // while facing front, never turns further than this from the audience
 export const TURN_TAU_MS = 380;

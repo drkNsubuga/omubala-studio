@@ -15,12 +15,16 @@ import {
 } from 'three';
 import dancerData from '../../../data/dancers.json';
 import {
+  BACK_GAP,
+  DANCER_SEPARATION,
+  ROW_GAP,
   createDancers,
   ensureThree,
   loadDancerAssets,
   lockRootMotion,
   makeSpiritMaterial,
   patchSpiritFragment,
+  placeDancers,
   validateDancerData,
   type ClipInfo,
   type DancerAssets,
@@ -286,5 +290,35 @@ describe('lockRootMotion (root motion drift)', () => {
     const before = Array.from(clip.tracks[0].values);
     lockRootMotion(clip);
     expect(Array.from(clip.tracks[0].values)).toEqual(before);
+  });
+});
+
+describe('placeDancers gap parameter', () => {
+  const s = { mode: 'group', who: 'both' } as const;
+  const area = { halfWidth: 0.8, frontZ: 0 };
+
+  it('gap 3 vs gap 2 shifts every slot z by exactly -1 and keeps layout', () => {
+    const a = placeDancers(s, area, 2);
+    const b = placeDancers(s, area, 3);
+    expect(a).toHaveLength(4);
+    expect(b).toHaveLength(4);
+    const zs = [...new Set(a.map((d) => d.z))];
+    expect(zs).toHaveLength(2);
+    expect(Math.abs(zs[0] - zs[1])).toBeCloseTo(ROW_GAP, 9);
+    a.forEach((d, i) => {
+      expect(b[i].x).toBe(d.x);
+      expect(b[i].z - d.z).toBeCloseTo(-1, 9);
+    });
+    for (const slots of [a, b]) {
+      for (let i = 0; i < slots.length; i++)
+        for (let j = i + 1; j < slots.length; j++)
+          expect(Math.hypot(slots[i].x - slots[j].x, slots[i].z - slots[j].z)).toBeGreaterThanOrEqual(
+            DANCER_SEPARATION - 1e-9,
+          );
+    }
+  });
+
+  it('default gap equals BACK_GAP', () => {
+    expect(placeDancers(s, area)).toEqual(placeDancers(s, area, BACK_GAP));
   });
 });

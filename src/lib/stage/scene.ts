@@ -27,7 +27,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import type { Object3D } from 'three';
-import { BACK_GAP, DANCER_RADIUS, DANCER_SEPARATION, createDancers, loadDancerAssets, placeDancers } from './dancers';
+import { DANCER_RADIUS, DANCER_SEPARATION, createDancers, loadDancerAssets, placeDancers } from './dancers';
 import type { ClipInfo, DancersHandle } from './dancers';
 import { FADE_MS, FADE_START_MS } from '../dancer';
 import type { Groove } from '../groove';
@@ -37,8 +37,8 @@ import type { PickerId } from '../picker';
 import type { DancerMode, DancerWho } from '../settings';
 import { buildInstrument } from './builders';
 import { EMISSIVE_COLOR, EMISSIVE_REST } from './builders/common';
-import { CAMERA_FOV_DEG, fitCameraToBox, frustumHalfWidthAt, hitAreaPx, platformFor, projectToNdc } from './frame';
-import type { CameraFrame } from './frame';
+import { CAMERA_FOV_DEG, dancerExtentPoints, dancerGapForAspect, fitCameraToBox, fitCameraToPoints, frustumHalfWidthAt, hitAreaPx, platformFor } from './frame';
+import type { CameraFrame, V3 } from './frame';
 import {
   BEAT_BASE,
   MAX_SPARKS,
@@ -429,6 +429,47 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   function render(): void {
     if (disposed || contextLost) return;
     renderer.render(scene, camera);
+    if (canvas.dataset && canvas.dataset.rendered !== 'true') canvas.dataset.rendered = 'true';
+    fitCheck();
+  }
+  // Test hook for the screenshot script only (off unless a test sets globalThis.__omubalaFitCheck):
+  // records the largest |NDC| reached by the real instrument and dancer meshes, so off-screen parts are caught.
+  let fitCheckAt = 0;
+  const fitBox = new Box3();
+  const fitV = new Vector3();
+  function fitCheck(): void {
+    if (!(globalThis as { __omubalaFitCheck?: boolean }).__omubalaFitCheck || !canvas.dataset) return;
+    const now = performance.now();
+    if (now - fitCheckAt < 250) return;
+    fitCheckAt = now;
+    const parts: Object3D[] = [...root.children];
+    if (dancers && dancers.group.visible) parts.push(...dancers.group.children);
+    let mx = 0;
+    let my = 0;
+    for (const o of parts) {
+      fitBox.setFromObject(o);
+      if (fitBox.isEmpty()) continue;
+      for (let i = 0; i < 8; i++) {
+        fitV.set(i & 1 ? fitBox.max.x : fitBox.min.x, i & 2 ? fitBox.max.y : fitBox.min.y, i & 4 ? fitBox.max.z : fitBox.min.z).project(camera);
+        mx = Math.max(mx, Math.abs(fitV.x));
+        my = Math.max(my, Math.abs(fitV.y));
+      }
+    }
+    // Share of the screen width and height the instruments cover (UX: are they big enough to play?).
+    fitBox.setFromObject(root);
+    let iw = 0;
+    let ih = 0;
+    if (!fitBox.isEmpty()) {
+      let x0 = 1, x1 = -1, y0 = 1, y1 = -1;
+      for (let i = 0; i < 8; i++) {
+        fitV.set(i & 1 ? fitBox.max.x : fitBox.min.x, i & 2 ? fitBox.max.y : fitBox.min.y, i & 4 ? fitBox.max.z : fitBox.min.z).project(camera);
+        x0 = Math.min(x0, fitV.x); x1 = Math.max(x1, fitV.x); y0 = Math.min(y0, fitV.y); y1 = Math.max(y1, fitV.y);
+      }
+      iw = (x1 - x0) / 2;
+      ih = (y1 - y0) / 2;
+    }
+    const prev = canvas.dataset.fit ? (JSON.parse(canvas.dataset.fit) as { x: number; y: number }) : { x: 0, y: 0 };
+    canvas.dataset.fit = JSON.stringify({ x: Math.max(prev.x, +mx.toFixed(3)), y: Math.max(prev.y, +my.toFixed(3)), iw: +iw.toFixed(2), ih: +ih.toFixed(2), n: root.children.length, d: dancers?.positions().length ?? 0 });
   }
 
   const reduced = (): boolean => reducedProp || !presentation.animation;
@@ -678,8 +719,12 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     groupById.clear();
   }
 
-  /** Tallest dancer plus a margin, so heads stay inside the frame. */
-  const DANCER_FRAME_HEIGHT = 1.85;
+  /** The 8 corners of a three.js box as plain points for the pure fit. */
+  const boxCorners = (b: InstanceType<typeof Box3>): V3[] => {
+    const out: V3[] = [];
+    for (let i = 0; i < 8; i++) out.push([i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z]);
+    return out;
+  };
   let cameraFrame: CameraFrame | null = null;
 
   // ----- dancers -----
@@ -687,12 +732,13 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   const dancersWanted = (): boolean => dancerSettings.mode !== 'off' && !dancerFailed;
 
   /** Half-width of the frustum at the first dancer row, and the back edge of the instruments. */
-  function dancerArea(frontZ: number): { halfWidth: number; frontZ: number } | null {
+  function dancerArea(frontZ: number): { halfWidth: number; frontZ: number; gap: number } | null {
     if (!cameraFrame) return null;
     camera.updateMatrixWorld(true);
-    const v = new Vector3(0, 0, frontZ - BACK_GAP).applyMatrix4(camera.matrixWorldInverse);
+    const gap = dancerGapForAspect(camera.aspect);
+    const v = new Vector3(0, 0, frontZ - gap).applyMatrix4(camera.matrixWorldInverse);
     const depth = Math.max(0.01, -v.z);
-    return { halfWidth: frustumHalfWidthAt(cameraFrame, camera.aspect, CAMERA_FOV_DEG, depth), frontZ };
+    return { halfWidth: frustumHalfWidthAt(cameraFrame, camera.aspect, CAMERA_FOV_DEG, depth), frontZ, gap };
   }
 
   function failDancers(): void {
@@ -732,11 +778,12 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       }
       const area = frontZ === null ? null : dancerArea(frontZ);
       if (!area) return;
-      const key = `${dancerSettings.mode}|${dancerSettings.who}|${area.halfWidth.toFixed(2)}|${area.frontZ.toFixed(2)}`;
+      const key = `${dancerSettings.mode}|${dancerSettings.who}|${area.halfWidth.toFixed(2)}|${area.frontZ.toFixed(2)}|${area.gap.toFixed(2)}`;
       if (key === dancerKey) return;
       dancerKey = key;
       dancers.setSettings(dancerSettings, area);
       dancerBuilt = true;
+      if (canvas.dataset) canvas.dataset.dancers = 'ready';
     } catch {
       failDancers();
     }
@@ -791,6 +838,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       box ?? { min: [-0.5, 0, -0.5], max: [0.5, 1, 0.5] },
       camera.aspect,
       CAMERA_FOV_DEG,
+      view.pitch,
     );
     updateCamera();
     if (scene.fog instanceof Fog) {
@@ -800,7 +848,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     const area = dancersWanted() && box ? dancerArea(bb.min.z) : null;
     backExtent = 0;
     if (area) {
-      const slots = placeDancers(dancerSettings, area);
+      const slots = placeDancers(dancerSettings, area, area.gap);
       if (slots.length) backExtent = Math.max(0, bb.min.z - Math.min(...slots.map((s) => s.z)) + DANCER_RADIUS);
     }
     if (box) {
@@ -815,50 +863,23 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     applyDancers(area ? area.frontZ : null);
     // Dancers are part of the picture: widen the frame so they fit on every screen shape.
     if (box && dancers && dancerBuilt && !dancerFailed && dancerSettings.mode !== 'off') {
-      const ps = dancers.positions();
-      if (ps.length) {
-        // Frame the instruments (foreground, near the camera) and only dolly back as far as needed
-        // to keep the dancer line 5 m behind inside the picture, so the instruments stay large.
-        const near = fitCameraToBox(
-          { min: [bb.min.x, 0, bb.min.z - 0.4], max: [bb.max.x, Math.max(bb.max.y, 0.9), bb.max.z] },
-          camera.aspect,
-          CAMERA_FOV_DEG,
-          view.pitch,
-        );
-        const pts: [number, number, number][] = [];
-        for (const p of ps) pts.push([p.x, 0, p.z], [p.x, DANCER_FRAME_HEIGHT, p.z]);
-        // Instrument corners must stay in view too, so lifting the aim never pushes them off the bottom.
-        const inst: [number, number, number][] = [
-          [bb.min.x, 0, bb.max.z], [bb.max.x, 0, bb.max.z],
-          [bb.min.x, bb.max.y, bb.min.z], [bb.max.x, bb.max.y, bb.min.z],
-        ];
-        let d = near.distance;
-        let best: CameraFrame = near;
-        search: for (let i = 0; i < 14; i++) {
-          // Try aiming a little higher and further back first: that moves the instruments down the
-          // screen and makes room for the dancers without moving the camera away.
-          for (let k = 0; k <= 15; k++) {
-            const f: CameraFrame = { ...near, target: [near.target[0], near.target[1] + k * 0.1, near.target[2] - k * 0.15], distance: d };
-            const fits = (p: [number, number, number]) => {
-              const [x, y, depth] = projectToNdc(f, camera.aspect, CAMERA_FOV_DEG, p, view.pitch);
-              return depth > 0 && Math.abs(x) <= 0.96 && Math.abs(y) <= 0.94;
-            };
-            best = f;
-            if (pts.every(fits) && inst.every(fits)) break search;
-          }
-          d *= 1.08;
-        }
-        cameraFrame = best;
+      // Homes (slot positions, incl. Arrange moves), not the live wandering positions:
+      // the extent already adds WALK_RADIUS around each home.
+      const homes: V3[] = dancers.positions().map((p): V3 => [p.x, 0, p.z]);
+      if (homes.length) {
+        // One closed-form fit over every instrument corner and every dancer's floor and head extent.
+        const points: V3[] = [...boxCorners(bb), ...dancerExtentPoints(homes)];
+        cameraFrame = fitCameraToPoints(points, camera.aspect, CAMERA_FOV_DEG, view.pitch);
         updateCamera();
         if (scene.fog instanceof Fog) {
-          // Fog starts past the dancer line so they stay readable at 5 m and more.
-          const back = d + Math.max(0, bb.max.z - Math.min(...ps.map((p) => p.z)));
+          // Fog starts past the dancer line so the dancers stay readable.
+          const d = cameraFrame.distance;
+          const back = d + Math.max(0, bb.max.z - Math.min(...homes.map((h) => h[2])));
           scene.fog.near = Math.max(d * 1.8, back + 1);
           scene.fog.far = Math.max(d * 5, back + 8);
         }
       }
-    }
-    renderer.shadowMap.needsUpdate = true;
+    }    renderer.shadowMap.needsUpdate = true;
     rebuildProxies();
     updateRing();
   try {
@@ -931,7 +952,6 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       else byTarget.set(id, [mesh]);
     });
     refit();
-    focusActive();
     requestRender();
   }
 
@@ -1312,6 +1332,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   }
 
   function commitDancers(): void {
+    refit(); // a moved dancer must stay in the picture
     notifyLayout();
     updateRing();
     requestRender();

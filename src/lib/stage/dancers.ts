@@ -19,6 +19,7 @@ import type {
 } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { dancerFrame } from '../dancer';
+import { DANCER_RADIUS, DEFAULT_CHARACTER_HEIGHT } from './stage-dims';
 import type { Groove } from '../groove';
 import { buildGarment, type GarmentPart } from './garments';
 import { FULL_DETAIL, type Detail } from './quality';
@@ -45,7 +46,7 @@ export const RATE_MIN = 0.75;
 export const RATE_MAX = 1.5; // Req 15.9
 
 export const DANCER_SEPARATION = 0.7; // minimum distance between two dancers
-export const DANCER_RADIUS = 0.35; // half of the separation
+export { DANCER_RADIUS };
 export const BACK_GAP = 5; // metres: first row 5 m behind the instruments (1 unit = 1 m)
 export const ROW_GAP = 1.2;
 export const PREFERRED_SPACING = 1.1;
@@ -53,7 +54,7 @@ export const PREFERRED_SPACING = 1.1;
 export const DEPTH_MARGIN = 0.01;
 
 export const REPICK_MS = 250;
-export const DEFAULT_CHARACTER_HEIGHT = 1.72; // metres, adult standing height
+export { DEFAULT_CHARACTER_HEIGHT };
 export const RIM_POWER = 2.5;
 export const SPIRIT_TINT = 0x8a7cc8; // darkening violet multiplier on the skin texture
 export const SPIRIT_GLOW = 0x7c5cff; // same colour as the instrument glow
@@ -135,6 +136,7 @@ export function dancerCount(mode: DancerMode, who: DancerWho): number {
 export function placeDancers(
   s: { mode: DancerMode; who: DancerWho },
   area: { halfWidth: number; frontZ: number },
+  gap: number = BACK_GAP,
 ): DancerSlot[] {
   const count = dancerCount(s.mode, s.who);
   if (count === 0) return [];
@@ -163,7 +165,7 @@ export function placeDancers(
       m > 1
         ? Math.max(DANCER_SEPARATION, Math.min(PREFERRED_SPACING, usable / (m - 1)))
         : 0;
-    const z = frontZ - BACK_GAP - DEPTH_MARGIN - row * ROW_GAP;
+    const z = frontZ - gap - DEPTH_MARGIN - row * ROW_GAP;
     for (let c = 0; c < m; c++) {
       const o = order[index];
       slots.push({
@@ -434,7 +436,8 @@ export interface DancersHandle {
   group: Group;
   setSettings(
     s: { mode: DancerMode; who: DancerWho },
-    area: { halfWidth: number; frontZ: number },
+    /** gap: metres from the instruments to the first row (defaults to BACK_GAP). */
+    area: { halfWidth: number; frontZ: number; gap?: number },
   ): void;
   update(dtMs: number, g: Groove, msSinceHit: number, reducedMotion: boolean): void;
   isVisible(): boolean;
@@ -840,7 +843,7 @@ export function createDancers(
     },
     setSettings(s, area) {
       clearRigs();
-      for (const slot of placeDancers(s, area).slice(0, detail.maxDancers)) rigs.push(buildRig(slot));
+      for (const slot of placeDancers(s, area, area.gap ?? BACK_GAP).slice(0, detail.maxDancers)) rigs.push(buildRig(slot));
       group.visible = rigs.length > 0 && alphaNow > 0;
     },
     update(dtMs, g, msSinceHit, reducedMotion) {

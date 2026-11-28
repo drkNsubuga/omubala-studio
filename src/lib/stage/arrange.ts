@@ -28,7 +28,8 @@ export interface Pt {
 }
 
 /** Arrange_Area: extents for footprint bounding boxes. */
-export const ARENA = { minX: -2.4, maxX: 2.4, minZ: -1.2, maxZ: 1.2 } as const;
+// Metres. Wide enough for three 1.5 m footprints side by side at any rotation (3 x 1.58 m + gaps).
+export const ARENA = { minX: -3, maxX: 3, minZ: -1.2, maxZ: 1.2 } as const;
 export const MIN_GAP = 0.1;
 export const ROTATE_STEP = 15;
 export const MOVE_STEP = 0.1;
