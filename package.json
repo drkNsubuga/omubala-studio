@@ -21,6 +21,7 @@
     "demo:release": "tsx scripts/demo/cli.ts all --release"
   },
   "devDependencies": {
+    "@elevenlabs/elevenlabs-js": "^2.81.0",
     "@gltf-transform/core": "4.5.1",
     "@gltf-transform/extensions": "4.5.1",
     "@gltf-transform/functions": "4.5.1",
@@ -41,5 +42,8 @@
   },
   "dependencies": {
     "three": "^0.187.0"
+  },
+  "allowScripts": {
+    "msedge-tts@2.1.1": true
   }
 }

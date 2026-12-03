@@ -140,21 +140,21 @@ src/
     picker.ts keymap.ts key-router.ts settings.ts groove.ts view-mode.ts i18n.ts
 data/                      tunings.json, drums.json, dancers.json, i18n.json, about.json, lessons/*.json
 scripts/                   budget check, accessibility check, data validation, dancer build
-docs/                      changelog, performance, instrument notes, demo script, Devpost draft, media/
+docs/                      performance, instrument notes, Kiro usage, future work, demo script, Devpost draft, media/
 .kiro/                     spec (requirements, design, tasks), steering, hooks, agent
 ```
 Note: the spec folder and the `omuziki.*` storage keys keep the project's earlier name so saved settings are not lost.
 
 ## Tests and checks
-- **371 tests in 117 files**, including 90 numbered correctness properties written as property-based tests with fast-check (100 runs each). They cover the voice limit, timing windows, lesson parsing, camera framing, arrange layout, takes, the loop scheduler, joint limits, walking and turning, cloth swing, quality scaling and more.
+- **468 tests in 155 files**, including 90 numbered correctness properties written as property-based tests with fast-check (100 runs each). They cover the voice limit, timing windows, lesson parsing, camera framing, arrange layout, takes, the loop scheduler, joint limits, walking and turning, cloth swing, quality scaling and more.
 - Tests use fake audio and a fake DOM. They do **not** replace trying the app on a real phone. Several bugs only showed up in a browser (see [`docs/kiro-usage.md`](docs/kiro-usage.md)).
 - Hooks run tests, data checks, accessibility checks and the budget check when files are saved (`.kiro/hooks/`).
 
 ## Performance
 | Measure | Now | Limit |
 |---|---|---|
-| Shell JS (gzip) | 59.1 KB | 150 KB |
-| 3D Stage chunk (gzip) | 230.0 KB | 250 KB |
+| Shell JS (gzip) | 67.9 KB | 150 KB |
+| 3D Stage chunk (gzip) | 235.0 KB | 250 KB |
 | Precache | about 1.8 MB | 5 MB |
 | Dancer files | 691 KB | 3 MB |
 | Input to sound, first paint, frame time | **not yet measured on a phone** | 50 ms, 2 s, 16.7 ms median |
@@ -162,7 +162,7 @@ Note: the spec folder and the `omuziki.*` storage keys keep the project's earlie
 How to measure each one is in [`docs/performance.md`](docs/performance.md), with the quality table and the tuning steps.
 
 ## Built with Kiro
-This project was built spec-first with Kiro: a spec (`requirements.md`, `design.md`, `tasks.md`), steering files that keep the cultural rules in every session, six agent hooks (tests, data, accessibility, budget, docs, Devpost sync), a custom cultural-data reviewer agent, the Devpost MCP server, and property-based tests. What worked and what did not, including bugs found, is in [`docs/kiro-usage.md`](docs/kiro-usage.md) and the story is in [`docs/blog-post.md`](docs/blog-post.md).
+This project was built spec-first with Kiro: a spec (`requirements.md`, `design.md`, `tasks.md`), steering files that keep the cultural rules in every session, six agent hooks (tests, data, accessibility, budget, docs, Devpost sync), a custom cultural-data reviewer agent, the Devpost MCP server, and property-based tests. What worked and what did not, including bugs found, is in [`docs/kiro-usage.md`](docs/kiro-usage.md).
 
 ## Roadmap
 Not built yet: endongo, ennanga, sekitulege, endege, agwara and amakondeere; ensemble play across two devices; recorded samples (only with written consent and a revenue-share agreement); review by Ugandan musicians. Full list: [`docs/future-work.md`](docs/future-work.md). Non-goals for now: accounts, a backend, payments, multiplayer.
@@ -170,5 +170,6 @@ Not built yet: endongo, ennanga, sekitulege, endege, agwara and amakondeere; ens
 ## Credits and licence
 - Instruments, tradition: the Baganda and other Ugandan communities whose instruments inspired this. Credit and the TBC list are on the About screen.
 - Dancer models and animations: [Quaternius](https://quaternius.com) (Universal Base Characters and Universal Animation Library), CC0. Outfits are built in code for this project.
+- Contributing: [CONTRIBUTING.md](CONTRIBUTING.md), [Code of Conduct](CODE_OF_CONDUCT.md), [Security](SECURITY.md).
 - Code: [MIT](LICENSE), copyright 2026 Nsubuga Derrick.
-- More: [`docs/`](docs/) has the changelog, instrument notes, demo script and the Devpost draft.
+- More: [`CHANGELOG.md`](CHANGELOG.md), and [`docs/`](docs/) for instrument notes, performance, the demo script and the Devpost draft.

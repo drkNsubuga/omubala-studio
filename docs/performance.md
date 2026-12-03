@@ -6,9 +6,9 @@ Bundle numbers were measured with `npm run build && npm run check-budget` (Vite 
 
 | Metric | Budget | Measured | How measured | Status | Req |
 |---|---|---|---|---|---|
-| Initial 2D shell JS (gzip) | ≤ 150 KB | 39.8 KB | `npm run check-budget` | Pass | 1.1 |
-| 3D Stage lazy chunk (gzip) | ≤ 250 KB | 218.9 KB (summed: dancers, GLTFLoader, meshopt decoder, scene, SkeletonUtils, Stage3D, three.module) | `npm run check-budget` | Pass | 1.1, 17.12 |
-| Total precached assets | ≤ 5 MB | 1687.6 KB (28 entries) | `npm run check-budget`; Workbox build output | Pass | 6.1, 6.3 |
+| Initial 2D shell JS (gzip) | ≤ 150 KB | 67.9 KB | `npm run check-budget` | Pass | 1.1 |
+| 3D Stage lazy chunk (gzip) | ≤ 250 KB | 235.0 KB (summed: dancers, GLTFLoader, meshopt decoder, scene, SkeletonUtils, Stage3D, three.module) | `npm run check-budget` | Pass | 1.1, 17.12 |
+| Total precached assets | ≤ 5 MB | 1838.1 KB (28 entries) | `npm run check-budget`; Workbox build output | Pass | 6.1, 6.3 |
 | Dancer assets (3 `.glb`, raw bytes) | ≤ 3 MB | 691.4 KB | `npm run check-budget` | Pass | 16.5, 17.12 |
 | Stage frame time with dancers, median | ≤ 16.7 ms | not yet measured | See method 6 | Pending | 17.11 |
 | Stage frame time with dancers, 95th percentile | ≤ 33.3 ms | not yet measured | See method 6 | Pending | 17.11 |
@@ -79,7 +79,7 @@ npm run check-budget
 `scripts/check-budget.ts` exits non-zero and names the bundle if a JS or precache limit is exceeded (Req 6.3). The 3D Stage figure is the sum of all lazy chunks. The script excludes the `registerSW`, `sw` and `workbox` helper files from that sum.
 
 ## Iterations 4 and 5: layout, arrange, takes and loops
-Bundle sizes now (`npm run build`, `npm run check-budget`): shell JS 56.9 KB gzip of 150, 3D Stage 229.5 KB of 250, precache 1780.5 KB of 5120, dancer assets 691.4 KB of 3072. The 3D chunk grew from 221.2 KB as the dancers gained cloth, folds, a raffia skirt and a goat pelt.
+Bundle sizes now (`npm run build`, `npm run check-budget`): shell JS 67.9 KB gzip of 150, 3D Stage 235.0 KB of 250, precache 1838.1 KB of 5120, dancer assets 691.4 KB of 3072. The 3D chunk grew from 221.2 KB as the dancers gained cloth, folds, a raffia skirt and a goat pelt.
 
 Not yet measured, to do by hand on the Reference_Device and a laptop:
 | Check | Method | Result |

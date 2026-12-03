@@ -1,66 +1,77 @@
-# Demo video script (target 2:45, hard limit under 3:00)
+# Demo video script — Omubala Studio
+# Kiroween 2026 · Costume Contest · target 2:45 · hard limit 2:59
 
-Devpost limit: under 3 minutes, public on YouTube. Judges may watch only the start, so the hook (3D Stage, drum groove, 3D dancers, singers) comes first and the `.kiro` tour comes last.
+Devpost requires: under 3 min, public on YouTube, shows project working on the device, shows Kiro use.
 
 ## Ground rules
 
-- No copyrighted music. Every sound in the video is synthesised live by the app. Do not put a music bed under the voice-over.
-- Fill every `[__]` with a number you measured on the device. Do not estimate. If you have no measurement, delete the sentence.
-- Say on camera, in these places: names, tunings, drum sound values and garment shapes are TBC (0:00 and 0:26); lesson content is TBC (1:02); the dance is not a traditional dance and the singers are synthesised (0:16 and 0:00).
+- No copyrighted music. Every sound is synthesised live by the app — no music bed.
+- Fill every `[__]` with a measured number. If unmeasured, delete the sentence.
+- Say on camera at 0:00 and again at 0:28: names, tunings, drum sound values and garment shapes are TBC.
 - Do not name a cultural consultant. `data/about.json` has `consultant: null`.
-- Do not claim user numbers, adoption, or revenue. Business models are possible directions only.
-- Do not describe the dancers as depicting any tradition. They are generic animated figures that follow the rhythm (`About.svelte` says the same). The layered outfits are code-built, plain-colour shapes pending cultural review.
-- Keep captions on. Judges may watch muted.
-- Labels in quotes below are the real UI text from `src/App.svelte`, `src/lib/views/*.svelte` and `data/i18n.json`.
-- Record on a laptop with a physical keyboard for the two-hand shots (0:36-0:50 and 0:50-1:02). Record the phone for the offline shot. The Stage shows key badges only for Targets that have a key.
+- Do not describe the dance as traditional. The dancers use generic animation emotes.
+- Captions on. Judges may watch muted.
+- Record phone shots with the device screen recorder. Record voice-over separately for clean audio.
+
+## Narrative arc
+
+The video tells one story: **a haunted stage where heritage comes alive**.
+
+0:00 — the stage opens in darkness. The instruments glow. This hooks the judge in the first 3 seconds.
+0:14 — the problem. Brief, specific, human.
+0:28 — the solution lands. Instrument tour, two-hand play, three at once.
+1:12 — Learn Mode and Record — the teacher and the beatmaker use case.
+1:40 — offline, reduced motion, About. Trust and honesty.
+1:55 — Kiro. Show the spec, steering, hooks, agent, test run, MCP.
+2:40 — end card.
+
+---
 
 ## Shot list
 
-| Time | On-screen action | Voice-over |
+| Time | On-screen | Voice-over |
 |---|---|---|
-| 0:00-0:16 | **Hook, live app, 3D Stage in the dark.** Open the installed app in Play mode. The 3D instruments fill the screen. Tap "Tap to start". Play a drum groove on "Engoma / Engalabi". Sparks fly on each hit and a beat light pulses. (Before filming, turn on Background singers in Settings, and on a phone turn on the dancers: both start off.) Hold the shot as the 3D dancers, in layered outfits with a spirit glow, start to dance behind the drum. Let the background singers answer. Caption: "Omubala Studio. Eight Ugandan instruments. Offline." Caption: "Names, tunings, drum values, garment shapes: TBC". | "This is Omubala Studio. Play a drum groove and dancers in layered outfits start to dance behind you, walk around, pause, turn, and a small chorus answers. Eight traditional Ugandan instruments, on a basic phone, with no internet. The singers are synthesised. The names, tunings, drum sound values and garment shapes are all TBC until Ugandan musicians review them." |
-| 0:16-0:26 | **Settings drawer.** Tap the gear button "Settings". Show, in order: "Dancers" with "Off", "Lead pair", "Full group" (tap "Full group", more dancers appear); "Who dances" with "Both", "Male", "Female" (tap "Female"); "Background singers"; "Motion" ("System default" / "Reduce"); "Language"; "Battery saver". Press Escape to close. | "The gear opens settings. Dancers off, a lead pair, or the full group. Choose who dances: both, male or female. Then singers, motion, language and battery saver. The dance is not a traditional dance. It is a generic figure that follows the rhythm." |
-| 0:26-0:36 | **3D instruments.** In the "Instruments" list, tap each button in turn and play one or two notes on each: "Engoma / Engalabi" (Drum), "Amadinda / Embaire" (Xylophone), "Endere" (Flute), "Adungu" (Arched harp), "Akogo" (Thumb piano), "Enkwanzi" (Panpipe), "Ensaasi" (Shaker), "Endingidi" (Bowed tube fiddle). Inactive buttons are grayscale. Caption each name with its English subtitle and a "TBC" tag. | "Engoma, amadinda and embaire, endere, adungu, akogo, enkwanzi, ensaasi and endingidi. Every sound is synthesised on the phone with the Web Audio API, with no audio files." |
-| 0:36-0:50 | **Two-hand keyboard play.** Select one instrument. Zoom on the key badges on the Stage. Play with both hands, naming the keys as you press them. Left hand: `1`-`5`, `Q`-`T`, `A`-`G`, `Z`-`B`. Right hand: `6`-`0`, `Y`-`P`, `H`-`;`, `N`-`/`. Optional overlay: "tap-to-sound latency [__] ms, measured on [device]". | "Plug in a keyboard and both hands play. Each target shows its key. Left hand has one to five, Q to T, A to G, and Z to B. Right hand has six to zero, Y to P, H to semicolon, and N to slash. Measured tap-to-sound latency on this phone: [__] milliseconds." |
-| 0:50-1:02 | **Up to 3 instruments at once, and the limit.** Tap "Engoma / Engalabi", "Amadinda / Embaire" and "Adungu" so all three show on the Stage. Play across them with both hands. Tap a fourth button. A pill message appears under the picker: "You can play up to 3 instruments at once". | "Pick up to three instruments at once. Each gets its own block of keys. Try a fourth and the app tells you: you can play up to three instruments at once." |
-| 1:02-1:22 | **Learn mode.** Tap "Learn". Show the lesson list and point at the "TBC" badge on a lesson card. Pick an instrument filter, choose a "Starter" lesson at "Very slow" speed and tap "Start". Only that instrument's keys play and the next note glows on the 3D instrument. Show "Get ready… 3", the metronome dot, the "Next: …" label and the highlighted pad. Play along. "perfect", "good" and "miss" feedback appears. End on the "Result" panel: "Perfect N · Good N · Miss N (of N)". | "Learn mode shows which note is next on the real instrument, keeps a beat, and grades each hit as perfect, good or miss. A teacher with no instruments can run a practice session. The lesson content is TBC until a Ugandan musician has reviewed it." |
-| 1:22-1:34 | **Record, then share or download.** Go back to "Play". Tap "Record", play about 5 seconds, tap it again to stop. Tap "Play": the instruments light up and play your notes back; the button becomes "Pause". Open "More", choose Loop, press "Record layer", play along after the count-in, record a second layer, mute one, then Export. Tap "Download" in the main bar to save the take (the file name has the date and time), or use Share in the Take tab. | "Record a take and watch the instruments play it back, then build a two-layer loop and export it. The recording is made on the device. Nothing is uploaded by the app." |
-| 1:34-1:42 | **Offline.** Turn on airplane mode (show the status bar). Reload the app. It loads and still plays, dancers included. | "Airplane mode on, reload. It still loads and plays, because it is an installed PWA with an offline cache." |
-| 1:42-1:52 | **Reduced motion.** Turn on the OS reduce-motion setting and return to the app without reloading (or choose "Reduce" under "Motion" in "Settings"). Play the groove. The dancers stand still and the spirit glow brightens and fades with the groove energy. Pulses and sparks stop. | "With reduce motion on, the dancers stand still. The glow follows the energy of the playing instead." |
-| 1:52-2:07 | **About.** Tap "About". Scroll: "Credits" (Quaternius, dancer models and animations, CC0), "Under review" list of TBC data including the dancer garments line (layered outfits), the "tuning under review" badges, "Future work" list (not playable yet), "Privacy". | "The About screen credits Quaternius for the dancer models and animations, and credits the tradition. It lists what is still TBC, including the kanzu and gomesi garment shapes. Future instruments are future work only. No accounts, no analytics." |
-| 2:07-2:40 | **Kiro tour (screen capture, about 4 s each).** 1) `.kiro/specs/omuziki-studio/` with `requirements.md`, `design.md`, `tasks.md`. 2) `.kiro/steering/` with `product.md`, `tech.md`, `structure.md`, `culture-and-ethics.md`. 3) `.kiro/hooks/`, six hooks: `a11y-on-svelte-save`, `budget-on-package-change`, `test-on-lib-save`, `validate-data-on-save`, `update-docs-on-task-done`, `devpost-submission-sync`. 4) `.kiro/agents/cultural-data-reviewer.json`. 5) `src/lib` listing showing the `*.pNN.test.ts` property test files. 6) Terminal: `npm run test` finishing with the real pass count (351 tests in 115 files when last run; re-run before filming). 7) Devpost MCP server call in the Kiro panel. | "Built with Kiro. A spec drove the work, and steering files keep the cultural rules in every session. Six hooks run accessibility, budget, tests and data checks on save, update the docs after a task, and sync the Devpost submission. A custom agent reviews the data for unverified claims. Property-based tests cover the sound engine, lessons, recorder and picker. Here is the real test run, and the Devpost MCP server." |
-| 2:40-2:45 | **End card.** Logo, repo URL, live URL. | "Omubala Studio. Play your heritage." |
+| **0:00–0:14** | **THE HOOK.** Installed app, dark screen, tap "Tap to start". The 3D Stage fades in: instruments glow amber in a fog-shrouded darkness. Tap the engoma — sparks fly, a beat light pulses, 3D dancers in layered outfits materialise behind the drum, violet spirit glow outlining them. A synthesised chorus answers. Hold 4 seconds of live playing. Caption: "Omubala Studio. Eight Ugandan instruments. Offline." | *"Tap the drum. The night answers."* |
+| **0:14–0:28** | **THE PROBLEM.** Keep the glowing stage in the background. Cut to two stills in sequence: a classroom with no instruments; a phone showing a generic piano app. Caption: "No instruments. No teachers. No local sounds." | *"Millions of young Ugandans have no affordable way to hear or play their own instruments. Good instruments cost money families don't have. Skilled teachers are concentrated in a few cities. And every mainstream music app sounds the same — Western."* |
+| **0:28–0:42** | **THE SOLUTION + DISCLOSURE.** Back to live Stage. Tap each instrument in the picker in order: engoma, amadinda, endere, adungu, akogo, enkwanzi, ensaasi, endingidi. Play one note on each. The 3D model changes on stage — each glows a different amber tone. Caption each name with English subtitle. Final caption: "Names, tunings, drum values, garment shapes: TBC pending cultural review." | *"Omubala Studio. Eight traditional Ugandan instruments synthesised in the browser — no audio files, no downloads. It works offline on any phone. Names, tunings, drum sound values and garment shapes are all TBC until Ugandan musicians review them. The dance is not a traditional dance."* |
+| **0:42–0:52** | **TWO HANDS + 3 INSTRUMENTS.** Switch to laptop. Zoom on key badges. Play engoma + amadinda + adungu with both hands simultaneously. Tap a 4th instrument — pill message: "You can play up to 3 instruments at once". | *"Plug in a keyboard and both hands play. Up to three instruments at once — each gets its own key group."* |
+| **0:52–1:12** | **SETTINGS DRAWER.** Open gear. Show Dancers: Off → Lead pair → Full group (more dancers appear, dancing harder). Who dances: Both → Female. Briefly show Language, Motion, Battery saver. Close. Caption: "Full group, female dancers, reduced motion, Luganda (TBC)." | *"One tap opens the stage controls: a lead pair of dancers or the full group, who dances, singers, motion and battery saver. The glow, the fog, the platform — every visual choice makes the instruments bigger and easier to hit on a small screen."* |
+| **1:12–1:30** | **LEARN MODE.** Tap Learn. Show lesson list with TBC badge. Pick Engoma starter at Very slow. The Stage dims except for the next note which glows bright. Play along. "perfect" flashes gold. "miss" flashes red. End card: "Perfect 7 · Good 2 · Miss 1". Caption: "Next note glows. Lesson content is TBC." | *"Learn Mode shows which note comes next on the real instrument, keeps a beat, and grades each hit as perfect, good or miss. A teacher with no instruments can run a whole class. The lesson content is TBC."* |
+| **1:30–1:45** | **RECORD → REPLAY → LOOP.** Tap Record. Play 5 seconds on two instruments. Stop. Tap Play — the instruments light up and play back exactly what was played. Open More → Loop → Record layer → play a second part over the count-in. Mute one layer. Download. Caption: "Record, replay, layer, export." | *"Record a take and the instruments play it back. Build loops with layers, mute or export. Everything stays on the device."* |
+| **1:45–1:55** | **OFFLINE + REDUCED MOTION.** Airplane mode on (show status bar). Reload — stage loads. Then OS reduce-motion on — dancers stand still, violet glow breathes with the playing energy. Caption: "Offline. Reduce motion: glow follows energy." | *"Airplane mode on. Reload. Still works. Turn on reduce motion and the dancers stand still — the glow breathes with the energy instead."* |
+| **1:55–2:05** | **ABOUT.** Tap About. Scroll: Quaternius CC0 credit, the TBC list, Future work (not built), Privacy. Caption: "Credits, TBC list, privacy." | *"The About screen credits Quaternius for the dancer models, credits the tradition, and lists exactly what is still TBC — including the garment shapes. No accounts. No analytics."* |
+| **2:05–2:40** | **KIRO TOUR (screen capture, ~4 s each).** 1) `.kiro/specs/omuziki-studio/` — `requirements.md`, `design.md`, `tasks.md`. 2) `.kiro/steering/` — 4 files, linger on `culture-and-ethics.md`. 3) `.kiro/hooks/` — 6 hooks, name `devpost-submission-sync` and `a11y-on-svelte-save`. 4) `.kiro/agents/cultural-data-reviewer.json`. 5) Terminal: `npm run test` — final line "468 passed (468)" in [__] s. 6) Devpost MCP tool call visible in Kiro panel. Caption: "Spec · Steering · Hooks · Agent · 468 tests · Devpost MCP." | *"Built spec-first with Kiro. A requirements file, a design with 90 correctness properties, and a task list drove five build iterations. Four steering files kept the cultural rules in every session. Six hooks run tests, accessibility, budget and data checks on every save, update docs after tasks, and sync this Devpost form live via the MCP. A custom agent reviews the data for missing TBC markers. Four hundred and sixty-eight tests pass."* |
+| **2:40–2:45** | **END CARD.** Logo, live URL, repo URL, YouTube channel. Caption: "Play your heritage." | *"Omubala Studio. Play your heritage."* |
 
-Total runtime: 2:45 (hard limit under 3:00, so 15 s of slack). Previous version was also 2:45; the new hook (+1 s) and settings shot (+10 s) were paid for by merging the singers-toggle shot into the drawer, and by trimming instruments, two-hand keys, 3-instrument, Learn, record, offline, reduced-motion, About and Kiro shots. If you run over, trim the Kiro tour first, then the offline shot.
+Total: ~2:45. 15 s slack before the hard limit.
+
+---
+
+## Timing notes
+
+If over: trim the Kiro tour (cut one screen-capture card). If under: hold the hook shot longer.
+
+Kiro tour cards at 4 s each = 7 cards × 4 s = 28 s. If trimming to 5 cards (cut agent and MCP cards) = 20 s, saving 8 s.
+
+---
 
 ## Before you record
 
-- [ ] Run `npm run test` and `npm run build`, and note the real numbers to show.
-- [ ] Measure latency and bundle size on the reference phone. Replace each `[__]`.
-- [ ] Install the PWA and open it once online so the offline cache is filled.
-- [ ] Check Arrange (Settings, Layout) with a mouse and with touch, including dragging a dancer.
-- [ ] Check the dancers' hems (lower legs visible, nothing through the cloth), the turning, and the shaking waist attire.
-- [ ] Listen to shaker, endingidi, xylophone and the chorus on phone speakers before filming.
-- [ ] Confirm the picker, gear "Settings" drawer labels, recording bar, lesson list and About labels match the table above.
-- [ ] Check on the real device that the dancers start to dance with the groove, sparks and beat light show, and the singers answer. If they do not, change the 0:00 shot to what actually happens.
-- [ ] Check the dancers wear the tunic-and-wrap and gomesi-shape outfits with the raffia and pelt, and the "Who dances" choices (Male, Female) change the dancers shown.
-- [ ] Check reduced motion: dancers stand still, glow follows energy.
-- [ ] Check the key badges on the 3D Stage match the keys named at 0:36. The keys are assigned per active set size (`src/lib/keymap.ts`), so pick one instrument for that shot.
-- [ ] If the 3D Stage is unstable on the day, record the 2D Fallback_View (glow dancer instead of 3D dancers) and say so on camera.
-- [ ] Use the phone's screen recorder for phone shots. Record the voice-over afterwards for clean audio.
-- [ ] Upload as public on YouTube and paste the link into the Devpost form.
+- [ ] `npm run test` → all 468 pass. Note the actual duration for the voice-over.
+- [ ] `npm run build && npm run check-budget` → "Budget OK".
+- [ ] Install the PWA. Open once online. Test offline (airplane mode, reload).
+- [ ] Measure input-to-sound latency on the reference phone. Replace `[__]` or delete the sentence.
+- [ ] Check the Stage: sparks fire, beat light pulses, dancers appear on first groove, chorus answers.
+- [ ] Check dancers wear the tunic-and-wrap (male) and gomesi-shape (female) outfits.
+- [ ] Check the two-hand key badges match the voice-over.
+- [ ] Check captions on and legible.
+- [ ] Record phone with device screen recorder. Record voice-over in a quiet room, mic close.
+- [ ] Upload as **public** on YouTube. Paste URL into Devpost form.
 
 ## Do not say
 
-- Any claim about tunings, rhythms, repertoire, garments or history being authentic or traditional-accurate.
-- That the dance is a traditional dance, that the singers sing a traditional song, or that the dancers depict a tradition.
-- The name of a consultant or institution that has not confirmed in writing.
-- User counts, school adoption, or income claims.
-- Any named third-party product beyond Kiro, Devpost, Quaternius (credit only) and the web platform features you show.
-
-## Added shots: replay and loops (check against the real app before filming)
-- Record a Take: press Record, play a few notes on two instruments, press Stop. Press Play and watch the instruments light up and sound as played.
-- Pause and resume: press Pause during the replay, then Play, and note it continues from the same place.
-- Build a loop: open More, choose Loop, set a tempo, press Record layer, play along after the count-in. Record a second layer on another instrument.
-- Mute one layer, then Export the mix and show the file.
-- Say only what the app does. Tempo and bar choices are app limits, not traditional rhythms.
+- Tunings, rhythms, repertoire or history are authentic or traditional.
+- The dance is a traditional dance.
+- The singers sing a traditional song.
+- The name of a consultant who has not confirmed in writing.
+- User counts, adoption or income claims.

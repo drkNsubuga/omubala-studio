@@ -11,3 +11,9 @@ recordings
 .demo-cache/
 dist-media/
 assets-src/manual/
+
+# Author-only submission drafts and generated captures (kept locally, not part of the repo)
+docs/blog-post.md
+docs/social-posts.md
+docs/submission-checklist.md
+docs/screenshots/
