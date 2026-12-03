@@ -22,53 +22,72 @@ mkdirSync(DIR, { recursive: true });
 const log = (m) => console.log(`  ${m}`);
 const done = (f) => existsSync(join(DIR, f)) && statSync(join(DIR, f)).size > 1000;
 
-// ── 1. Gemini TTS ─────────────────────────────────────────────
+// ── 1. TTS ─────────────────────────────────────────────────────
+// Use Gemini for quality; fall back to msedge-tts (en-KE-ChilembaNeural) if quota is exhausted.
 async function genVo() {
-  console.log('\n── Voice-overs (Gemini 2.5 TTS, Charon, East African style)');
+  console.log('\n── Voice-overs');
+  const { MsEdgeTTS, OUTPUT_FORMAT } = await import('msedge-tts');
+  const edgeTts = new MsEdgeTTS();
+  await edgeTts.setMetadata('en-KE-ChilembaNeural', OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+
   for (const s of SCENES) {
     if (!s.vo) continue;
     const out = join(DIR, `vo_${s.id}.wav`);
     if (existsSync(out) && statSync(out).size > 1000) { log(`skip ${s.id}`); continue; }
     log(`${s.id}…`);
-    const r = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${GKEY}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          // Inline style prefix (the documented "Say cheerfully:" pattern).
-          contents: [{
-            parts: [{
-              text: `TTS with a warm, deep, resonant East African Kenyan-accented voice, slow and proud like a film trailer: ${s.vo}`,
-            }],
-          }],
-          generationConfig: {
-            responseModalities: ['AUDIO'],
-            speechConfig: {
-              voiceConfig: { prebuiltVoiceConfig: { voiceName: TTS_VOICE } },
-            },
-          },
-        }),
+
+    // Try Gemini first
+    let success = false;
+    try {
+      const r = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${GKEY}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: `TTS with a warm, deep, resonant East African Kenyan-accented voice, natural documentary pace, clear and confident: ${s.vo}` }] }],
+            generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: TTS_VOICE } } } },
+          }),
+        }
+      );
+      if (r.ok) {
+        const j = await r.json();
+        const audio = j.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData;
+        if (audio) {
+          const buf = Buffer.from(audio.data, 'base64');
+          if (audio.mimeType?.includes('wav')) {
+            writeFileSync(out, buf);
+          } else {
+            const raw = join(DIR, `vo_${s.id}.raw`);
+            writeFileSync(raw, buf);
+            spawnSync('ffmpeg', ['-y','-f','s16le','-ar','24000','-ac','1','-i',raw,'-ar','48000',out], { cwd: ROOT });
+          }
+          log(`✓ ${s.id} (Gemini)`);
+          success = true;
+          await new Promise(res => setTimeout(res, 3000));
+        }
       }
-    );
-    if (!r.ok) { console.error(`  ✗ ${s.id}: ${r.status}`, (await r.text()).slice(0, 150)); continue; }
-    const j = await r.json();
-    const audio = j.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData;
-    if (!audio) { console.error(`  ✗ ${s.id}: no audio`); continue; }
-    const buf = Buffer.from(audio.data, 'base64');
-    if (audio.mimeType?.includes('wav')) {
-      writeFileSync(out, buf);
-    } else {
-      // raw L16 PCM — wrap into WAV (24 kHz mono s16le)
-      const raw = join(DIR, `vo_${s.id}.raw`);
-      writeFileSync(raw, buf);
-      const r2 = spawnSync('ffmpeg', ['-y', '-f', 's16le', '-ar', '24000', '-ac', '1', '-i', raw, '-ar', '48000', out], { cwd: ROOT });
-      if (r2.status !== 0) { console.error(`  ✗ ${s.id} wav wrap`); continue; }
+    } catch (_) {}
+
+    // Fallback: msedge-tts (Kenyan English, unlimited, free)
+    if (!success) {
+      log(`${s.id} → msedge-tts fallback`);
+      const mp3 = join(DIR, `vo_${s.id}.mp3`);
+      const { audioStream } = await edgeTts.toStream(s.vo);
+      const chunks = [];
+      await new Promise((res, rej) => {
+        audioStream.on('data', c => chunks.push(c));
+        audioStream.on('end', res);
+        audioStream.on('error', rej);
+      });
+      writeFileSync(mp3, Buffer.concat(chunks));
+      // Convert mp3 → wav 48kHz
+      const r2 = spawnSync('ffmpeg', ['-y','-i',mp3,'-ar','48000',out], { cwd: ROOT });
+      if (r2.status !== 0) { console.error(`  ✗ ${s.id} mp3→wav`); continue; }
+      log(`✓ ${s.id} (msedge Kenyan)`);
     }
-    log(`✓ ${s.id}`);
   }
 }
-
 // ── 2. Stability images ───────────────────────────────────────
 async function genImages() {
   console.log('\n── Stability images');

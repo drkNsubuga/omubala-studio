@@ -4,9 +4,9 @@ Hackathon: Kiroween 2026 (`kiroween`). Fields below match the live Devpost submi
 
 **Before submitting, replace every `<PLACEHOLDER>` and fill every USER MUST FILL row.**
 
-- Repo URL: `<GITHUB_REPO_URL>` (public GitHub, licence visible in About, `/.kiro` committed and not in `.gitignore`)
-- Live app URL: `<LIVE_APP_URL>`
-- Demo video: `<YOUTUBE_URL>` (public, under 3 minutes, shot on a phone; see `docs/demo-script.md`)
+- Repo URL: `https://github.com/drkNsubuga/omubala-studio` (public, MIT, `/.kiro` committed)
+- Live app URL: `<LIVE_APP_URL>` ← **USER MUST FILL** after deploying
+- Demo video: `<YOUTUBE_URL>` ← **USER MUST FILL** after uploading `dist-media/trailer2.mp4`
 
 ---
 
@@ -32,9 +32,17 @@ Resurrection is also a valid fit (bringing instruments into digital reach), but 
 
 ## Inspiration
 
-Uganda has hundreds of instruments and an extraordinary musical tradition. Very few young people can reach them. A good instrument costs money most students don't have, and skilled teachers are concentrated in a few cities. When instruments leave daily life, the knowledge of how to play them starts to disappear with the generation that holds it.
+Uganda has eight traditional instruments that have carried ceremonies, stories and community life for generations — the engoma drums, the amadinda xylophone, the endere flute, the adungu harp and four more. They are still played. But a secondary-school music teacher in Kampala can have fifty students and not a single instrument to show them. A young producer can own a smartphone full of Western beat-making apps with no way to play the sounds of home. The knowledge of how to play passes person to person — and when the instruments become too expensive or too rare to reach, that chain breaks quietly.
 
-A phone is cheap. The question was: could we put the experience of playing, learning and recording these instruments into a 68 KB web app that works offline on a mid-range Android phone — and make it feel alive enough that someone actually wants to open it again?
+We asked: what if a phone could be the instrument?
+
+Omubala Studio puts eight synthesised Ugandan instruments on any phone. No audio files, no account, no internet after the first load. A pitch-black 3D stage where instruments glow like embers in the dark, spirit dancers follow your tempo, and a synthesised chorus answers your groove. All in 68 KB of JavaScript.
+
+The name "Omubala" (TBC, pending Luganda review) means sound or music. The dark glowing aesthetic — Kiroween's spirits-of-the-night theme — was chosen deliberately: it respects the tradition while making instruments feel alive again. This is the Resurrection category's spirit made tangible.
+
+We built spec-first with Kiro across five iterations. A `culture-and-ethics.md` steering file kept every session honest: no tuning, rhythm or name could be stated as fact without a TBC marker. A custom cultural-data-reviewer agent scanned every session for missing markers. The result is an app that is transparent about what it does not yet know — and built to be corrected by the musicians who do.
+
+A phone is cheap. The question was whether we could make playing these instruments feel alive enough that someone actually wants to open it again.
 
 ---
 
@@ -136,8 +144,8 @@ All instrument names and spellings, tunings, rhythms and lesson content, all Lug
 | Age of majority affirmed (29617) | Yes | **USER MUST FILL** (personal checkbox) |
 | Eligible Jurisdiction (29638) | Yes | **USER MUST FILL** (personal checkbox) |
 | Category (29618) | Yes | **Costume Contest** |
-| Public GitHub repo URL (29619) | Yes | `<GITHUB_REPO_URL>` |
-| Working demo URL (29620) | Yes | `<LIVE_APP_URL>` |
+| Public GitHub repo URL (29619) | Yes | `https://github.com/drkNsubuga/omubala-studio` |
+| Working demo URL (29620) | Yes | `<LIVE_APP_URL>` ← **USER MUST FILL** |
 | Testing instructions (29621) | No | Open the live URL on a phone (Chrome or Safari) or laptop. Tap **Tap to start**. Tap an instrument in the top picker, then tap the glowing pads on the stage to play. Open **Learn** for a guided lesson. Tap **Record** to capture a take, then **Play** to replay it. No login required. Works offline after the first load — enable airplane mode and reload to verify. |
 | How the project meets the Kiro requirement (29622) | Yes | *(paste the text below)* |
 | Pre-existing code or work (29623) | No | Standard libraries and Svelte + Vite scaffold only. Third-party assets (not code): Quaternius Universal Base Characters and Universal Animation Library (CC0 1.0), converted to three `.glb` files by `scripts/build-dancers.ts`. Licence: `public/models/LICENSE-quaternius.txt`. **USER MUST CONFIRM** no other pre-existing work was used. |
