@@ -185,10 +185,10 @@ whoosh(T, 0.3); bell(T+0.5, 0.6);
   );
 }
 
-// 1f. Problem card — silence drop — 7 s
+// 1f. Problem card — silence drop
 hit(T, 1.0);
 {
-  const s=T, d=Math.min(VO.h05+1.2, 8);
+  const s=T, d=Math.max(VO.h05+1.4, 9.0);  // was capped at 8 — h05=8.0s needs 9.4s
   shot('still_desktop', C('desktop_lead.jpg'), d, {zoom:'slow_in', dark:0.45});
   say('h05', s+0.2, 'SubC');
   ev(s+0.2, s+d, 'Card',
@@ -208,9 +208,9 @@ shot('black', null, 0.4); hit(T-0.1, 1.0);
 // ════════════════════════════════════════════════════════════════════════════
 const act2 = T;
 
-// 2a. Title slam — 5 s
+// 2a. Title slam — d01=9.68s, so give it VO+1.5s minimum
 {
-  const s=T, d=5.4;
+  const s=T, d=Math.max(VO.d01+1.5, 11.5);
   shot('still_wide', C('wide_max.jpg'), d, {zoom:'slow_in', dark:0.55});
   riser(s, 0.7); hit(s+0.08, 1.0); bell(s+0.5, 0.8);
   ev(s+0.1, s+d, 'CardTop',
@@ -223,6 +223,7 @@ const act2 = T;
   say('d01', s+0.5, 'SubC');
 }
 
+// 2b — remove separate both_banner shot; it was silent padding that caused d01 to bleed into it
 // 2b. App drums — phone shot — d02
 whoosh(T, 0.3); hit(T, 0.7);
 {
@@ -250,10 +251,10 @@ whoosh(T, 0.3);
   say('d04', s+0.25, 'SubD');
 }
 
-// 2e. Record / loop — d05
+// 2e. Record / loop — d05=11.12s, never cap below VO+1.1
 whoosh(T, 0.3); hit(T, 0.55);
 {
-  const s=T, d=Math.min(VO.d05+1.1, 10);
+  const s=T, d=VO.d05+1.1;   // removed 10s cap — was causing overflow
   shot('still_phone', C('phone_lead.jpg'), d, {zoom:'in_slow'});
   panel(s, s+d, 'phone', 'RECORD', 'Build a loop.', 'Eight layers deep. Download it. Yours to keep.');
   say('d05', s+0.25, 'SubP');
@@ -292,10 +293,10 @@ for (const [id, src, kicker, title, body] of KIRO) {
   panel(s, s+d, 'desktop', kicker, title, body, VIOLET);
 }
 
-// Close — full stage, everything lit
+// Close — c01=11.84s, give it VO+2.0s for the final breath
 {
   whoosh(T, 0.4); bell(T+0.5, 0.75);
-  const s=T, d=8.5;
+  const s=T, d=VO.c01+2.0;   // was 8.5 — was 3.84s short
   shot('still_wide', C('wide_max.jpg'), d, {zoom:'slow_in', dark:0.2});
   say('c01', s+0.5, 'SubC');
   ev(s+0.5, s+d, 'Card',
