@@ -1,80 +1,82 @@
 /**
- * Voice-over generator for the Omubala Studio trailer.
+ * Voice-over generator — Omubala Studio trailer v2
  *
- * Uses ElevenLabs v3 (eleven_v3) with an African-accented voice.
- *
- * Preferred voices (order of preference):
- *   1. AmaraUg  — Ugandan English, female, warm storytelling
- *   2. Solomon  — East African English, male, authoritative
- *   3. Alice    — fallback British, calm
+ * ElevenLabs eleven_v3 with Ugandan-accent voice.
+ * Voice priority: AmaraUg → Amara → Alice → first available
  *
  * Usage:
- *   node vo.mjs               # generate all missing lines
- *   node vo.mjs h01 d02       # (re)generate specific line IDs
+ *   node vo.mjs            # generate all (skips cached)
+ *   node vo.mjs --force    # regenerate everything
+ *   node vo.mjs h01 d02    # regenerate specific IDs
  *
- * Requires:
- *   ELEVENLABS_API_KEY set in environment.
- *   @elevenlabs/elevenlabs-js installed (npm i @elevenlabs/elevenlabs-js).
- *
- * Output: vo/<id>.mp3
+ * Env: ELEVENLABS_API_KEY, VO_VOICE (optional override)
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
+import { fileURLToPath }  from 'node:url';
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const LINES = JSON.parse(readFileSync(join(HERE, 'lines.json'), 'utf8'));
+const HERE    = dirname(fileURLToPath(import.meta.url));
+const LINES   = JSON.parse(readFileSync(join(HERE, 'lines.json'), 'utf8'));
 const OUT_DIR = join(HERE, 'vo');
 mkdirSync(OUT_DIR, { recursive: true });
 
 const KEY = process.env.ELEVENLABS_API_KEY;
 if (!KEY) { console.error('ELEVENLABS_API_KEY not set'); process.exit(1); }
 
-// Resolve best available voice for Ugandan accent
+const args  = process.argv.slice(2);
+const FORCE = args.includes('--force');
+const want  = new Set(args.filter(a => !a.startsWith('--')));
+
+// ── voice resolution ──────────────────────────────────────────────────────────
 async function resolveVoice() {
+  if (process.env.VO_VOICE) return process.env.VO_VOICE;
   const r = await fetch('https://api.elevenlabs.io/v1/voices', {
     headers: { 'xi-api-key': KEY },
   });
-  if (!r.ok) throw new Error(`voices list failed: ${r.status}`);
+  if (!r.ok) throw new Error(`voices list ${r.status}: ${await r.text()}`);
   const { voices } = await r.json();
 
-  // Priority: Ugandan > East African > African English > any warm narrator
-  const priority = ['AmaraUg', 'Solomon', 'Amara', 'Alice', 'Rachel'];
+  const priority = ['AmaraUg', 'Amara', 'Alice', 'Rachel', 'Bella'];
   for (const name of priority) {
     const v = voices.find(v => v.name === name);
     if (v) { console.log(`Voice: ${v.name} (${v.voice_id})`); return v.voice_id; }
   }
-  // Fallback: search labels for 'african' or 'ugandan'
   const af = voices.find(v =>
     JSON.stringify(v.labels ?? {}).toLowerCase().includes('african') ||
     JSON.stringify(v.labels ?? {}).toLowerCase().includes('ugandan')
   );
-  if (af) { console.log(`Voice (label match): ${af.name} (${af.voice_id})`); return af.voice_id; }
-
-  // Last resort: first available
-  console.log(`Voice (fallback): ${voices[0].name} (${voices[0].voice_id})`);
-  return voices[0].voice_id;
+  if (af) { console.log(`Voice (label): ${af.name} (${af.voice_id})`); return af.voice_id; }
+  console.log(`Voice (fallback): ${voices[0].name}`); return voices[0].voice_id;
 }
 
-const VOICE_ID = process.env.VO_VOICE ?? await resolveVoice();
+const VOICE_ID = await resolveVoice();
 
-const want = new Set(process.argv.slice(2));
+// ── text preprocessing ────────────────────────────────────────────────────────
+// Convert stage directions in [brackets] to ElevenLabs v3 audio tags where
+// possible; strip the rest cleanly.
+function prepareText(raw) {
+  return raw
+    // [whispers] / [low] → <whisper>...</whisper> wrapping the sentence
+    .replace(/\[(whisper[a-z ,]*|low)\]\s*/gi, '<whisper>')
+    // [dramatic pause, then low] → just a brief pause tag
+    .replace(/\[dramatic pause[^\]]*\]\s*/gi, '<break time="1.2s"/>')
+    // [building] → remove, let voice_settings handle expressiveness
+    .replace(/\[(building|warm[^\]]*|full voice[^\]]*|quietly[^\]]*|beat)\]\s*/gi, '')
+    // close any open <whisper> tags at sentence end
+    .replace(/<whisper>([^<]+)$/gi, '<whisper>$1</whisper>')
+    // remove any remaining [bracketed notes]
+    .replace(/\[[^\]]+\]\s*/g, '')
+    .trim();
+}
 
+// ── generate ──────────────────────────────────────────────────────────────────
 for (const line of LINES) {
   if (want.size && !want.has(line.id)) continue;
   const out = join(OUT_DIR, `${line.id}.mp3`);
-  if (!want.size && existsSync(out)) continue; // skip cached
+  if (!FORCE && !want.size && existsSync(out)) continue;
 
-  // Strip stage directions for TTS but keep emotional cues inline
-  const text = line.text.replace(/\[([^\]]+)\]\s*/g, (_, tag) => {
-    // Convert common stage directions to ElevenLabs v3 audio tags
-    if (/whisper/i.test(tag)) return '<whisper>';
-    if (/warm|direct/i.test(tag)) return '';
-    if (/dramatic/i.test(tag)) return '';
-    return '';
-  }).replace(/<whisper>(.*?)(?=<|$)/g, '<whisper>$1</whisper>').trim();
-
-  console.log(`Generating ${line.id}: "${text.substring(0, 60)}..."`);
+  const text = prepareText(line.text);
+  console.log(`[${line.id}] "${text.substring(0, 72)}..."`);
 
   const r = await fetch(
     `https://api.elevenlabs.io/v1/text-to-speech/${VOICE_ID}?output_format=mp3_44100_128`,
@@ -85,9 +87,9 @@ for (const line of LINES) {
         text,
         model_id: 'eleven_v3',
         voice_settings: {
-          stability: 0.35,          // expressive, natural variation
-          similarity_boost: 0.75,
-          style: 0.4,               // some style injection for warmth
+          stability:        0.28,   // expressive — more variation per line
+          similarity_boost: 0.78,
+          style:            0.55,   // cinematic warmth
           use_speaker_boost: true,
         },
       }),
@@ -95,12 +97,14 @@ for (const line of LINES) {
   );
 
   if (!r.ok) {
-    console.error(`FAIL ${line.id}: ${r.status}`, (await r.text()).slice(0, 200));
-    break;
+    const err = await r.text();
+    console.error(`FAIL ${line.id} (${r.status}):`, err.slice(0, 300));
+    // Don't abort — try the next line
+    continue;
   }
 
   writeFileSync(out, Buffer.from(await r.arrayBuffer()));
-  console.log(`  ok (cost: ${r.headers.get('character-cost') ?? '?'} chars)`);
+  console.log(`  ✓ ${line.id}  (chars: ${r.headers.get('character-cost') ?? '?'})`);
 }
 
-console.log('Done. Files in:', OUT_DIR);
+console.log('\nVO done. Files in:', OUT_DIR);

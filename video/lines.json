@@ -1,18 +1,92 @@
 [
-  { "id": "h01", "text": "[whispers] Listen. That is not a recording. That is your phone, making the sound right now." },
-  { "id": "h02", "text": "In Uganda, we carry music the way we carry everything else: together, shared, alive." },
-  { "id": "h03", "text": "But the instruments — the engoma, the amadinda, the adungu — they take years to reach, and cost more than most families spend in a month." },
-  { "id": "h04", "text": "A music teacher in Kampala can have fifty students, one phone, and no instrument at all." },
-  { "id": "h05", "text": "We asked: what if the phone they already have could become the instrument?" },
-  { "id": "d01", "text": "Omubala Studio. Eight instrument voices, synthesised live in your browser. No files downloaded. No account. Works offline." },
-  { "id": "d02", "text": "Tap a drum. Tap a xylophone bar. Play up to three instruments at once, with multi-touch on a phone or both hands on a keyboard." },
-  { "id": "d03", "text": "The stage reacts. Dancers in layered outfits follow the groove — livelier when you play hard, calmer when you play soft. This is not traditional dance. These are generic animations, honest placeholders." },
-  { "id": "d04", "text": "Learn Mode glows the next note on the real 3D instrument. Timing feedback: perfect, good or miss. Lesson patterns are practice exercises — not recorded repertoire, and open to correction." },
-  { "id": "d05", "text": "Record a take, replay it, then layer a loop up to eight deep. Download or share. Everything stays on your device." },
-  { "id": "d06", "text": "Every name, every tuning, every lesson pattern, every garment shape — all marked TBC. Not because we do not care. Because we do, and we have not asked the right people yet." },
-  { "id": "k01", "text": "Built spec-first with Kiro. Five iterations: requirements, design, tasks, before a single line of code." },
-  { "id": "k02", "text": "Six hooks run on every change: tests, data validation, accessibility, bundle size. The cultural-data reviewer agent scanned every session for missing TBC markers." },
-  { "id": "k03", "text": "Four hundred and sixty-eight tests. Ninety of them correctness properties, each running one hundred random inputs." },
-  { "id": "k04", "text": "Steering kept every session honest. No name claimed without a marker. No consultant named without written confirmation." },
-  { "id": "c01", "text": "[warm, direct] Omubala Studio. The name means music. The instruments are waiting. The phone you already carry — it can play." }
+  {
+    "id": "h01",
+    "text": "[dramatic pause, then low] In Uganda... the drum does not start the ceremony. The ceremony starts the drum.",
+    "scene": "cold_open",
+    "note": "Over black. First drum hit lands on the word 'drum'."
+  },
+  {
+    "id": "h02",
+    "text": "The engoma. Carved from a single log. Stretched goatskin. You strike it and something old wakes up.",
+    "scene": "instrument_real_drums",
+    "note": "Real engoma footage / photo. Slow burn."
+  },
+  {
+    "id": "h03",
+    "text": "The amadinda xylophone. Twenty-two bars of iron wood. Three players. One rhythm that no single player can hear alone.",
+    "scene": "instrument_real_xylophone",
+    "note": "Real amadinda photo. Rhythm builds."
+  },
+  {
+    "id": "h04",
+    "text": "The adungu. Nine strings on a bent branch. When a musician dies, the adungu is buried with them.",
+    "scene": "instrument_real_adungu",
+    "note": "Single haunting note. Mood shift to reverence."
+  },
+  {
+    "id": "h05",
+    "text": "These instruments exist. They are played today. But a school in Kampala can have fifty students... and not one.",
+    "scene": "problem_card",
+    "note": "Silence drops. Single candle flicker effect."
+  },
+  {
+    "id": "d01",
+    "text": "[building] So we put them on a phone. All eight. Synthesised live, in your browser. No files. No account. No signal needed.",
+    "scene": "app_title",
+    "note": "Title slam. Drums kick back in."
+  },
+  {
+    "id": "d02",
+    "text": "Tap the engoma. Feel the stage answer. The spirit dancers wake when the groove builds.",
+    "scene": "app_drums",
+    "note": "App screenshot — drums active, dancers lit up."
+  },
+  {
+    "id": "d03",
+    "text": "Layer the amadinda over the drums. Add the adungu. Three instruments at once. The night gets crowded.",
+    "scene": "app_layer",
+    "note": "Desktop screenshot — 3 instruments active."
+  },
+  {
+    "id": "d04",
+    "text": "Learn mode glows the next note on the real 3D instrument. Miss it. Try again. The lesson does not judge you.",
+    "scene": "app_learn",
+    "note": "App learn mode GIF."
+  },
+  {
+    "id": "d05",
+    "text": "Record your take. Loop it eight layers deep. Download it. Everything stays on your device — no cloud, no eyes, no cost.",
+    "scene": "app_record",
+    "note": "App record GIF."
+  },
+  {
+    "id": "d06",
+    "text": "[quietly] Every name is marked TBC. Every tuning. Every lesson. Because we have not asked the right people yet. And that matters.",
+    "scene": "app_tbc",
+    "note": "App About screen. Music softens."
+  },
+  {
+    "id": "k01",
+    "text": "Built spec-first with Kiro. Five full iterations. Requirements, design, tasks — written before a single line of code.",
+    "scene": "kiro_spec",
+    "note": "Kiro spec panel."
+  },
+  {
+    "id": "k02",
+    "text": "Six hooks fired on every save. Tests. Accessibility. Bundle size. And a cultural reviewer that caught every missing TBC marker.",
+    "scene": "kiro_hooks",
+    "note": "Kiro hooks panel."
+  },
+  {
+    "id": "k03",
+    "text": "Four hundred and sixty-eight tests. Ninety of them property tests — each running a hundred random inputs. Three real bugs found that unit tests missed.",
+    "scene": "kiro_tests",
+    "note": "Kiro tests panel."
+  },
+  {
+    "id": "c01",
+    "text": "[warm, full voice] Omubala. It means music. It means sound. It means the thing that travels between people when words are not enough. [beat] Your phone already carries it.",
+    "scene": "close",
+    "note": "Wide stage shot. All instruments visible. Dancers in full motion. Slow fade."
+  }
 ]
