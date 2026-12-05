@@ -140,7 +140,7 @@ export function mergeManifest(existing: readonly ShotEntry[], updates: readonly 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const MANIFEST_PATH = join(ROOT, 'assets-src', 'shots.json');
 const PREVIEW_PORT = 4173;
-const OPTIONAL_CLICK_TIMEOUT_MS = 20000;
+const NAVIGATION_TIMEOUT_MS = 30000;
 
 /** Only the app's own page is loaded during init; hardware hints make the device tier 'high' so the 3D Stage loads. */
 const DEVICE_HINTS = `(() => {
@@ -223,12 +223,14 @@ async function runAction(page: Page, def: ShotDefinition, index: number, ctx: La
       if (!r.ok) throw new Error(r.reason);
       const loc = locate(page, r.value);
       if (a.optional) {
-        // Present only while the prompt shows; a short wait avoids a 5 s stall when it never appears.
+        // Skip only when the prompt is absent; a visible but unhandled prompt invalidates the shot.
         try {
-          await loc.click({ timeout: OPTIONAL_CLICK_TIMEOUT_MS });
+          await loc.waitFor({ state: 'visible', timeout: 1000 });
         } catch {
-          /* target absent: skip */
+          return;
         }
+        await loc.click({ timeout: ACTION_TIMEOUT_MS });
+        await loc.waitFor({ state: 'hidden', timeout: ACTION_TIMEOUT_MS });
       } else {
         await loc.click({ timeout: ACTION_TIMEOUT_MS });
       }
@@ -269,6 +271,7 @@ async function recordShot(
   def: ShotDefinition,
   baseUrl: string,
   ctx: LabelContext,
+  tourPanels?: readonly KiroPanelContent[],
 ): Promise<AutomatedShotRecord> {
   const outAbs = join(ROOT, def.outputPath);
   const tmpDir = join(ROOT, '.demo-cache', 'video', def.id);
@@ -286,6 +289,7 @@ async function recordShot(
   const t0 = Date.now();
   const page = await context.newPage();
   page.setDefaultTimeout(ACTION_TIMEOUT_MS);
+  page.setDefaultNavigationTimeout(NAVIGATION_TIMEOUT_MS);
   const presses: number[] = [];
   let audioStartMs: number | undefined;
   let capturedB64: string | undefined;
@@ -307,7 +311,7 @@ async function recordShot(
         audioStartMs = Date.now() - t0;
       }
     } else {
-      await page.setContent(buildKiroTourHtml(buildPanels(def.panels ?? [])));
+      await page.setContent(buildKiroTourHtml(tourPanels ?? buildPanels(def.panels ?? [])));
     }
 
     for (let i = 0; i < def.actions.length; i++) await runAction(page, def, i, ctx, t0, presses);
@@ -397,6 +401,9 @@ async function main(): Promise<void> {
     console.error('Shot definitions are invalid:\n  ' + problems.join('\n  '));
     process.exit(1);
   }
+  const tourPanels = new Map(
+    defs.filter((d) => d.kind === 'kiro-tour').map((d) => [d.id, buildPanels(d.panels ?? [])] as const),
+  );
   if (!existsSync(join(ROOT, 'dist', 'index.html'))) {
     console.error('dist/ not found. Run `npm run build` first.');
     process.exit(1);
@@ -411,7 +418,7 @@ async function main(): Promise<void> {
   try {
     for (const def of defs) {
       console.log(`Recording ${def.id} ...`);
-      const rec = await recordShot(browser, def, preview.url, ctx);
+      const rec = await recordShot(browser, def, preview.url, ctx, tourPanels.get(def.id));
       done.push(rec);
       console.log(`  ${rec.path} (${rec.durationMs} ms, ${rec.keyPressTimestampsMs?.length ?? 0} key presses)`);
     }

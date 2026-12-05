@@ -24,7 +24,7 @@ import { checkVoiceoverDuration } from './timeline';
 import { createFsTtsCache, synthesizeScene, TTS_CACHE_DIR } from './tts-cache';
 import { selectFallback, selectProvider, type TtsProvider } from './tts-provider';
 
-export const STAGE_NAMES = ['lint', 'tts', 'shots', 'build', 'check'] as const;
+export const STAGE_NAMES = ['lint', 'tts', 'shots', 'stills', 'build', 'check'] as const;
 export type StageName = (typeof STAGE_NAMES)[number];
 
 /** Shot id the Assembler generates itself; never in the Shot_Manifest. */
@@ -202,6 +202,8 @@ export function stageRunner(events: TtsUsageEvent[], opts: CliOptions): (name: s
         return ttsStage(events);
       case 'shots':
         return spawnScript('scripts/demo/shot-runner.ts');
+      case 'stills':
+        return spawnScript('scripts/demo/manual-stills.ts');
       case 'build':
         return spawnScript('scripts/demo/assembler.ts', opts.release ? ['--release'] : []);
       case 'check':

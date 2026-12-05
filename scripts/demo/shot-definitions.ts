@@ -75,7 +75,7 @@ export interface ShotDefinition {
   panels?: KiroPanel[];
 }
 
-export const ACTION_TIMEOUT_MS = 5000;
+export const ACTION_TIMEOUT_MS = 15000;
 export const RECORD_FPS = 30;
 export const SHOT_DIR = 'assets-src/shots';
 const DESKTOP: Viewport = { width: 1280, height: 720 };
@@ -251,13 +251,8 @@ export const SHOT_DEFINITIONS: readonly ShotDefinition[] = [
   def('hook', [
     tapToStart(),
     wait(1500),
-    openSettings(),
-    click({ i18n: 'settings.dancers.group' }, SETTINGS),
-    click({ i18n: 'settings.singers' }, SETTINGS, 'checkbox'),
-    closeSettings(),
-    wait(500),
-    ...play([...DRUM_GROOVE, ...DRUM_GROOVE, ...DRUM_GROOVE], 300),
-    wait(2000),
+    ...play([...DRUM_GROOVE, ...DRUM_GROOVE], 250),
+    wait(1200),
   ]),
   def('settings-drawer', [
     tapToStart(),
@@ -359,11 +354,11 @@ export const SHOT_DEFINITIONS: readonly ShotDefinition[] = [
       { id: 'steering', title: 'Steering', dir: '.kiro/steering' },
       { id: 'hooks', title: 'Hooks', dir: '.kiro/hooks' },
       { id: 'agents', title: 'Agents', dir: '.kiro/agents' },
-      { id: 'pbt', title: 'Property tests', dir: 'src/lib', filter: '\\.p\\d\\d\\.test\\.ts$' },
-      { id: 'test', title: 'npm run test', command: 'npm run test' },
+      { id: 'test', title: 'npm run test', command: 'npm run test -- --maxWorkers=4' },
+      { id: 'submission', title: 'Devpost draft', dir: 'docs', filter: 'devpost-submission\\.md$' },
     ],
     actions: [
-      ...['specs', 'steering', 'hooks', 'agents', 'pbt', 'test'].flatMap((id) => [
+      ...['specs', 'steering', 'hooks', 'agents', 'test', 'submission'].flatMap((id) => [
         click({ css: `button[data-panel="${id}"]` }),
         wait(4000),
       ]),

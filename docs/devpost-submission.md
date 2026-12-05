@@ -6,7 +6,7 @@ Hackathon: Kiroween 2026 (`kiroween`). Fields below match the live Devpost submi
 
 - Repo URL: `https://github.com/drkNsubuga/omubala-studio` (public, MIT, `/.kiro` committed)
 - Live app URL: `<LIVE_APP_URL>` ← **USER MUST FILL** after deploying
-- Demo video: `<YOUTUBE_URL>` ← **USER MUST FILL** after uploading `dist-media/trailer2.mp4`
+- Demo video: `<YOUTUBE_URL>` ← **USER MUST FILL** after reviewing and uploading `dist-media/demo-master.mp4`
 
 ---
 

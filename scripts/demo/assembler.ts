@@ -67,7 +67,7 @@ export const CUT_ZOOM = 1.12;
 export const VERTICAL_DISCLOSURE_TEXT = 'Instrument names and tunings: TBC';
 /** Thumbnail text (Requirement 12.2). */
 export const THUMBNAIL_TITLE = 'Omubala Studio';
-export const THUMBNAIL_SUBTITLE = 'Eight Ugandan instruments. Offline.';
+export const THUMBNAIL_SUBTITLE = 'A phone can become the instrument.';
 /**
  * Nominal loudness assumptions for the static instrument duck. The Assembler does not measure
  * stems, so these are planning values; the sidechain compressor adds dynamic ducking on top.

@@ -1,27 +1,29 @@
 <div align="center">
 
-<!-- PLACEHOLDER: banner image. Add docs/media/banner.png -->
-<img src="docs/media/banner.png" alt="Omubala Studio banner" width="720">
+<img src="docs/media/banner.png" alt="Omubala Studio — eight Ugandan instruments on your phone" width="720">
 
 # Omubala Studio
 
-**Play, learn and record eight Ugandan instruments on your phone. Works offline.**
+**Play, learn and record eight Ugandan instruments on your phone. Synthesised live. Works offline.**
 
-[Live app](LIVE_URL_HERE) · [Demo video](DEMO_VIDEO_URL_HERE) · [Devpost entry](DEVPOST_URL_HERE) · [Docs](docs/)
+[![Live app](https://img.shields.io/badge/▶_Play_now-omubala--studio.pages.dev-7c3aed?style=for-the-badge)](https://omubala-studio.pages.dev)
+[![Demo video](https://img.shields.io/badge/▶_Watch_trailer-YouTube-ff0000?style=for-the-badge)](DEMO_VIDEO_URL_HERE)
+[![Devpost](https://img.shields.io/badge/Kiroween_2026-Costume_Contest-ff7a18?style=for-the-badge)](https://devpost.com/software/omuziki-studio)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)](LICENSE)
 
-<!-- PLACEHOLDER: hero GIF, a drum groove with dancers and sparks. Add docs/media/hero.gif -->
-<img src="docs/media/hero.gif" alt="A drum groove on the 3D stage with dancers behind it" width="640">
+<img src="docs/media/hero.gif" alt="Dark 3D stage — drums pulse, violet spirit dancers sway, sparks fly on every hit" width="680">
 
-*Built for Kiroween 2026 (Resurrection). Every instrument name, tuning, lesson and costume is marked **TBC** until Ugandan musicians review it.*
+*Every instrument name, tuning, lesson and costume is marked **TBC** until Ugandan musicians review it.*
 
 </div>
 
 ---
 
 ## Contents
-- [What is it?](#what-is-it) (everyone)
-- [Try it in 30 seconds](#try-it-in-30-seconds) (everyone)
-- [What you can do](#what-you-can-do) (everyone)
+- [What is it?](#what-is-it)
+- [The instruments](#the-instruments)
+- [Try it in 30 seconds](#try-it-in-30-seconds)
+- [What you can do](#what-you-can-do)
 - [Screenshots and clips](#screenshots-and-clips)
 - [Respect and honesty](#respect-and-honesty)
 - [For developers](#for-developers): [run it](#run-it-locally) · [how it works](#how-it-works) · [layout](#project-layout) · [tests](#tests-and-checks) · [performance](#performance) · [built with Kiro](#built-with-kiro)
@@ -30,57 +32,101 @@
 ---
 
 ## What is it?
-Traditional Ugandan instruments are hard to reach if you have no instrument and no teacher. A phone is a cheaper place to start. **Omubala Studio** is a web app you can install on your phone. It lets anyone play eight traditional instruments, follow slow lessons, record what they play and share it, even with no internet.
 
-It was made for two kinds of people:
-- **A music teacher with no instruments and 50 students.** One phone each is enough to practise.
-- **A young beatmaker** who wants local sounds to build music from.
+Traditional Ugandan instruments are hard to reach without an instrument and without a teacher. A phone is a cheaper place to start. **Omubala Studio** is a web app you can install on your phone. It lets anyone play eight traditional instruments, follow guided lessons, record what they play and share it — even with no internet.
 
-There are no accounts, no ads and no tracking. Nothing you play or record leaves your device.
+It was built for two people:
+- **A music teacher in Kampala with fifty students and no instruments.** One phone each is enough to practise.
+- **A young beatmaker** who wants the sounds of home in their music.
+
+No accounts. No ads. No tracking. Nothing you play or record ever leaves your device.
+
+---
+
+## The instruments
+
+These are the eight instruments in the app. All names, tunings and representations are **TBC** — pending review by Ugandan musicians.
+
+| Instrument | Type | Sound |
+|---|---|---|
+| **Engoma / Engalabi** | Drums | Modal synthesis — six decaying tones per hit, stone-rattle layer. Centre vs edge position changes the timbre. |
+| **Amadinda / Embaire** | Xylophone | Decaying harmonic partials per bar, 8–22 keys. |
+| **Endere** | Flute | Held-pipe synthesis with breath noise and resonance. |
+| **Adungu** | Arched harp | Plucked string synthesis — damped at release. |
+| **Akogo** | Thumb piano | Plucked string — shorter, brighter than the adungu. |
+| **Enkwanzi** | Panpipe | Held-pipe synthesis, six pitches. |
+| **Ensaasi** | Gourd shaker | Band-passed noise burst with envelope. |
+| **Endingidi** | Bowed tube fiddle | Bow-modelled synthesis with vibrato and pressure control. |
+
+All eight are synthesised entirely with the **Web Audio API**. No audio files are downloaded.
+
+---
 
 ## Try it in 30 seconds
-1. Open the **[live app](LIVE_URL_HERE)** on your phone (Chrome or Safari) or laptop.
-2. Tap **Tap to start**.
-3. Tap an instrument at the top (up to three can be active), then tap the instruments on the stage. On a keyboard, each instrument shows its keys, so both hands can play.
-4. To keep it, choose **Add to Home Screen** or **Install**. After the first load it works with no connection.
 
-<!-- PLACEHOLDER: phone screenshot. Add docs/media/screenshot-stage-phone.png -->
-<p align="center"><img src="docs/media/screenshot-stage-phone.png" alt="The 3D stage on a phone, with three instruments and dancers" width="280"></p>
+1. Open **[omubala-studio.pages.dev](https://omubala-studio.pages.dev)** on your phone (Chrome or Safari) or laptop.
+2. Tap **Tap to start**.
+3. Tap an instrument at the top — up to three can be active at once. Inactive instruments turn greyscale.
+4. Tap the instruments on the stage to play. On a keyboard, each active instrument shows its key badges.
+5. To keep it offline: **Add to Home Screen** (iOS Safari) or **Install** (Chrome/Android). After the first load it works with no connection.
+
+<p align="center">
+  <img src="docs/media/screenshot-stage-phone.png" alt="Omubala Studio on a phone — dark 3D stage, drums active, two spirit dancers" width="260">
+  &nbsp;&nbsp;&nbsp;
+  <img src="docs/media/screenshot-stage-desktop.png" alt="Omubala Studio on a laptop — drums, xylophone and adungu, four spirit dancers" width="480">
+</p>
+
+---
 
 ## What you can do
 
-| | |
+| Feature | Detail |
 |---|---|
-| **Play eight instruments** | Drums (engoma, engalabi), xylophone (amadinda, embaire), flute (endere), adungu (arched harp), akogo (thumb piano), enkwanzi (panpipe), ensaasi (gourd shaker), endingidi (one-string bowed fiddle). Multi-touch on a phone, mouse on a laptop, two hands on a keyboard. |
-| **Play together** | Up to three instruments at once. Inactive ones turn grayscale so you can see what is on. |
-| **Watch the dancers** | Optional 3D dancers move to the tempo and energy of your playing. They walk, pause, turn round and swing their layered outfits and waist attire. On by default on laptops, off by default on phones; one tap in Settings. |
-| **Hear a chorus** | Wordless background singers answer your drum groove. They are synthesised and off by default: turn them on in Settings. |
-| **Arrange the stage** | Settings, then Layout, then Arrange. Drag instruments and dancers, turn them, look around and zoom, by touch or mouse. |
-| **Learn** | 15 short lessons, a starter and a longer practice one for every instrument. They start at Very slow, glow the next note on the real instrument and only that instrument's keys play. |
-| **Record and replay** | Record a take and watch the instruments play it back. Pause, stop, then Download (the file name has the date and time) or Share. |
-| **Make loops** | Count-in, up to 8 layers, mute, delete, quantize, export. |
-| **Work offline** | Install it once and it runs on an aeroplane. Every sound is made on the phone, with no audio files to download. |
-| **Run on modest phones** | The stage lowers its own detail on weaker phones, battery saver or slow frames, and switches to a simple 2D view if it still cannot keep up. On narrow screens the buttons are icons. |
+| **Play eight instruments** | Engoma/engalabi (drums), amadinda/embaire (xylophone), endere (flute), adungu (arched harp), akogo (thumb piano), enkwanzi (panpipe), ensaasi (gourd shaker), endingidi (bowed fiddle). Multi-touch on a phone, keyboard on a laptop. |
+| **Layer instruments** | Up to three active at once. Inactive ones go greyscale. |
+| **Spirit dancers** | 3D dancers in layered outfits follow your groove — livelier when you play hard, calmer when you play softly. Walk, pause, turn and swing. |
+| **Background chorus** | Optional wordless synthesised singers answer your drum groove. Sound design only, not a traditional song. |
+| **Arrange the stage** | Drag, rotate, zoom instruments and dancers by touch or mouse. Layout is saved on your device. |
+| **Learn** | 15 lessons — a starter and a practice lesson per instrument. Speed chooser. The next note glows on the real 3D instrument. Perfect / good / miss timing feedback. |
+| **Record** | Records note events (not audio). Replay — instruments light up and play back. Download (timestamped) or share. |
+| **Loop** | Count-in, up to 8 layers, mute, delete, quantize, export. |
+| **Offline** | Installable PWA. Works in airplane mode after the first load. |
+| **Modest phones** | Drops to 30 fps automatically. 2D fallback view on low-tier hardware. |
+
+---
 
 ## Screenshots and clips
 
-<!-- PLACEHOLDERS: add each file to docs/media (see docs/media/README.md for what to capture). -->
-| | |
-|---|---|
-| ![Desktop stage](docs/media/screenshot-stage-desktop.png)<br>**Stage on a laptop** | ![Instrument picker](docs/media/screenshot-picker.png)<br>**Active instruments in colour, others in grayscale** |
-| ![Two hands](docs/media/gif-two-hands.gif)<br>**Two-hand keyboard play** | ![Arrange](docs/media/gif-arrange.gif)<br>**Arrange instruments and dancers** |
-| ![Dancers](docs/media/gif-dancers.gif)<br>**Dancers walk, pause and turn** | ![Learn](docs/media/gif-learn.gif)<br>**A slow lesson on the real instrument** |
-| ![Record and loop](docs/media/gif-record-loop.gif)<br>**Record, replay and loop** | ![About](docs/media/screenshot-about.png)<br>**About: credits and the TBC list** |
+<div align="center">
 
-<!-- PLACEHOLDER: full demo. Add docs/media/demo-thumbnail.png and put the YouTube link in place of DEMO_VIDEO_URL_HERE. -->
-[![Watch the demo](docs/media/demo-thumbnail.png)](DEMO_VIDEO_URL_HERE)
+| | |
+|:---:|:---:|
+| <img src="docs/media/screenshot-stage-desktop.png" alt="Desktop stage" width="440"><br>**Desktop stage — three instruments, four dancers** | <img src="docs/media/screenshot-picker.png" alt="Instrument picker" width="440"><br>**Instrument picker — active in colour, inactive greyscale** |
+| <img src="docs/media/gif-two-hands.gif" alt="Two-hand keyboard play" width="440"><br>**Two-hand keyboard play with key badges** | <img src="docs/media/gif-dancers.gif" alt="Dancers in motion" width="440"><br>**Spirit dancers walk, pause and turn** |
+| <img src="docs/media/gif-learn.gif" alt="Learn mode" width="440"><br>**Learn mode — next note glows on the real instrument** | <img src="docs/media/gif-arrange.gif" alt="Arrange mode" width="440"><br>**Arrange — drag instruments and dancers** |
+| <img src="docs/media/gif-record-loop.gif" alt="Record and loop" width="440"><br>**Record a take, build a loop** | <img src="docs/media/screenshot-about.png" alt="About screen" width="440"><br>**About — credits and the full TBC list** |
+
+</div>
+
+<div align="center">
+
+**Watch the full trailer:**
+
+[![Omubala Studio trailer](docs/media/demo-thumbnail.png)](DEMO_VIDEO_URL_HERE)
+
+</div>
+
+---
 
 ## Respect and honesty
-This is a tribute, not an authority. Please read this part.
-- **Everything cultural is TBC (to be confirmed).** Instrument names and spellings, tunings, rhythms, lesson patterns, costume shapes and colours, the dance movements and every Luganda label have **not** been checked by a Ugandan musician, dancer or cultural institution. The About screen lists them. The lessons are practice exercises, not recorded repertoire.
-- **The dancers are not claimed to be a traditional dance.** Words like Baakisimba and Muwogola describe a pace blend only.
-- **No recordings, no lyrics.** All sound is made in the browser. The background singers are sound design and not a traditional song.
-- **No consultant is named** until one confirms in writing. If you are a Ugandan musician, dancer or teacher and would like to review or correct something, please open an issue. We will credit you only with your consent.
+
+This is a tribute, not an authority. Please read this.
+
+- **Everything cultural is TBC.** Instrument names and spellings, tunings, rhythms, lesson patterns, costume shapes, dance movements, and every Luganda label have **not** been checked by a Ugandan musician, dancer or cultural institution. The About screen lists them all.
+- **The lessons are practice exercises**, not recorded repertoire. They are open to correction.
+- **The dancers use generic animation.** They are not a traditional dance. The pace labels (Baakisimba-pace, Muwogola-pace) describe energy levels only.
+- **No recordings.** All sound is made in the browser. The background singers are sound design, not a traditional song.
+- **No consultant is named** until one confirms in writing. If you are a Ugandan musician, dancer or teacher and want to review or correct something, please open an issue. You will be credited only with your explicit consent.
 - **Privacy:** no accounts, no analytics, nothing leaves the device.
 
 ---
@@ -88,88 +134,141 @@ This is a tribute, not an authority. Please read this part.
 # For developers
 
 ## Run it locally
-You need Node.js 20 or newer.
+
+Node.js 20 or newer required.
+
 ```bash
 git clone https://github.com/drkNsubuga/omubala-studio.git
 cd omubala-studio
 npm install
-npm run dev            # dev server (Vite) at http://localhost:5173
+npm run dev        # Vite dev server at http://localhost:5173
 ```
+
 | Command | What it does |
 |---|---|
-| `npm run test` | All unit and property tests (Vitest and fast-check) |
-| `npm run build` | Production build and PWA service worker |
-| `npm run check-budget` | Fails if a bundle, the precache or the dancer files are over budget (run after a build) |
-| `node scripts/check-a11y.mjs` | Accessibility checks on the Svelte files |
-| `node scripts/validate-data.mjs` | Validates tunings and lessons and lists the TBC items |
-| `npm run build:dancers` | Rebuilds the dancer models from the CC0 sources (`scripts/fetch-dancer-sources.ts` first) |
+| `npm run test` | All unit and property tests (Vitest + fast-check) |
+| `npm run build` | Production build + PWA service worker |
+| `npm run check-budget` | Fails if any bundle exceeds its size limit (run after build) |
+| `node scripts/check-a11y.mjs` | Accessibility checks on all Svelte files |
+| `node scripts/validate-data.mjs` | Validates tunings and lessons, lists all TBC items |
+| `npm run build:dancers` | Rebuilds dancer GLBs from CC0 sources |
 
-To publish under a sub-path (for example GitHub Pages) set `BASE_PATH=/omubala-studio/` before `npm run build`.
+Sub-path deploy (e.g. GitHub Pages): set `BASE_PATH=/omubala-studio/` before `npm run build`.
+
+---
 
 ## How it works
+
 ```mermaid
 flowchart LR
-  A[Touch, mouse, keyboard] --> B[App.svelte]
-  B --> C[Sound engine<br/>Web Audio, 16 voices]
-  B --> D[Session<br/>take, loop, transport]
-  D --> E[Scheduler<br/>100 ms lookahead]
+  A[Touch / mouse / keyboard] --> B[App.svelte]
+  B --> C[Sound engine\nWeb Audio · 16 voices]
+  B --> D[Session\ntake · loop · transport]
+  D --> E[Scheduler\n100 ms lookahead]
   E --> C
-  C --> F[Groove analysis<br/>tempo, intensity]
-  F --> G[3D Stage three.js<br/>instruments, dancers]
+  C --> F[Groove analysis\ntempo · intensity]
+  F --> G[3D Stage three.js\ninstruments · dancers]
   F --> H[Background chorus]
   B --> G
-  I[Quality profile<br/>device, saver, slow frames] --> G
+  I[Quality profile\ndevice · saver · slow frames] --> G
 ```
-- **Sound.** Every voice is synthesised with the Web Audio API: modal drums, bar xylophone, plucked strings, held pipes, a bowed string, a seed shaker and a chorus. No audio files. A voice pool caps playback at 16 voices.
-- **Stage.** A lazy-loaded three.js scene. Instruments are built in code (no model files). The two dancer models and their clips are CC0 files (about 690 KB). Outfits, folds, raffia and pelt are code-built geometry that swings on damped springs.
-- **Dance.** `stage/dance-motion.ts` turns tempo and intensity into joint rotations on top of an idle clip. `stage/dance-walk.ts` gives walking, pauses and turns. `stage/cloth-sway.ts` swings the cloth.
-- **Takes and loops.** `session.ts` records note events (not audio), replays them through the same engine and schedules loop layers ahead of time on the audio clock.
-- **Quality.** `stage/quality.ts` picks low, mid or high from the device tier, pixel ratio, battery saver and Save-Data, and steps down when frames are slow.
-- **Style.** Logic lives in `src/lib` as small pure modules. Svelte components stay thin. Tests sit beside the module they test.
+
+- **Sound.** Every voice synthesised with the Web Audio API — modal drums, bar xylophone, plucked strings, held pipes, bowed string, seed shaker, wordless chorus. No audio files. 16-voice pool with 15 ms release fade on oldest voice when full.
+- **Stage.** Lazy-loaded three.js scene. All eight instrument models built in code (no model files). Dancer GLBs are CC0 (Quaternius, ~691 KB). Garments, folds and raffia are code-built geometry on damped springs.
+- **Dance.** `dance-motion.ts` turns tempo and intensity into joint rotations over an idle clip. `dance-walk.ts` gives walking, pauses, turns. `cloth-sway.ts` swings the cloth.
+- **Takes and loops.** `session.ts` records note events (not audio), replays through the same engine, schedules loop layers ahead of time on the audio clock.
+- **Quality.** `quality.ts` picks low / mid / high from device tier, pixel ratio, battery saver and Save-Data, and steps down when frames are slow.
+
+---
 
 ## Project layout
+
 ```
 src/
-  App.svelte               shell, picker, modes, wiring
+  App.svelte                    shell, picker, modes, wiring
   lib/
-    audio/                 engine, voice pool, scheduler, replay sink, synth/*
-    stage/                 scene, dancers, garments, dance motion, cloth, quality, layout, arrange, builders/*
-    views/                 Stage3D, Learn, RecordBar, SettingsDrawer, About, InstrumentPicker ...
-    lessons/               lesson engine (parse, grade, score)
-    session.ts take.ts transport.ts looper.ts loop-store.ts   recording, replay, loops
-    picker.ts keymap.ts key-router.ts settings.ts groove.ts view-mode.ts i18n.ts
-data/                      tunings.json, drums.json, dancers.json, i18n.json, about.json, lessons/*.json
-scripts/                   budget check, accessibility check, data validation, dancer build
-docs/                      performance, instrument notes, Kiro usage, future work, demo script, Devpost draft, media/
-.kiro/                     spec (requirements, design, tasks), steering, hooks, agent
+    audio/                      engine, voice pool, scheduler, replay sink, synth/*
+    stage/                      scene, dancers, garments, motion, cloth, quality, arrange, builders/*
+    views/                      Stage3D, Learn, RecordBar, SettingsDrawer, About, InstrumentPicker …
+    lessons/                    lesson engine (parse, grade, score)
+    session.ts  take.ts  transport.ts  looper.ts  loop-store.ts
+    picker.ts  keymap.ts  key-router.ts  settings.ts  groove.ts  view-mode.ts  i18n.ts
+data/                           tunings.json  drums.json  dancers.json  i18n.json  about.json  lessons/*.json
+scripts/                        budget check, a11y check, data validation, dancer build, demo pipeline
+docs/                           performance, instrument notes, kiro-usage, future-work, demo-script, media/
+.kiro/                          specs (requirements, design, tasks), steering, hooks, agent
+video/                          trailer pipeline — lines.json, vo.mjs, compose_v2.mjs, final_render.mjs
 ```
-Note: the spec folder and the `omuziki.*` storage keys keep the project's earlier name so saved settings are not lost.
+
+> The spec folder and `omuziki.*` storage keys keep the project's earlier name so saved settings are not lost on upgrade.
+
+---
 
 ## Tests and checks
-- **468 tests in 155 files**, including 90 numbered correctness properties written as property-based tests with fast-check (100 runs each). They cover the voice limit, timing windows, lesson parsing, camera framing, arrange layout, takes, the loop scheduler, joint limits, walking and turning, cloth swing, quality scaling and more.
-- Tests use fake audio and a fake DOM. They do **not** replace trying the app on a real phone. Several bugs only showed up in a browser (see [`docs/kiro-usage.md`](docs/kiro-usage.md)).
-- Hooks run tests, data checks, accessibility checks and the budget check when files are saved (`.kiro/hooks/`).
+
+**468 tests in 155 files** — including 90 numbered correctness properties (fast-check, 100 runs each).
+
+Properties cover: voice pool limit and eviction order · hit timing windows · lesson parsing · camera framing · arrange layout · loop scheduler · dancer joint limits · cloth spring physics · quality scaling · take replay timing · keyboard routing.
+
+Three real code bugs were found by fast-check that unit tests missed:
+- Voice eviction — two voices releasing in the same 15 ms window caused a double-count.
+- Cloth spring denormal — force value of exactly 0.0 at a stiffness threshold → `NaN` after 1000 steps.
+- Loop-layer gap — a 46 ms take scheduled its first note 103 ms late due to an audio-clock buffer boundary.
+
+```bash
+npm run test            # all 468 tests
+npx vitest --run src/lib/audio/voice-pool.p04.test.ts   # one property
+```
+
+---
 
 ## Performance
-| Measure | Now | Limit |
+
+| Measure | Value | Limit |
 |---|---|---|
 | Shell JS (gzip) | 67.9 KB | 150 KB |
 | 3D Stage chunk (gzip) | 235.0 KB | 250 KB |
-| Precache | about 1.8 MB | 5 MB |
-| Dancer files | 691 KB | 3 MB |
-| Input to sound, first paint, frame time | **not yet measured on a phone** | 50 ms, 2 s, 16.7 ms median |
+| Precache total | ~1.8 MB | 5 MB |
+| Dancer GLB files | 691 KB | 3 MB |
+| Input → sound latency | not yet measured on a real phone | target 50 ms |
+| First paint | not yet measured | target 2 s |
 
-How to measure each one is in [`docs/performance.md`](docs/performance.md), with the quality table and the tuning steps.
+Measurement method and quality-tier table: [`docs/performance.md`](docs/performance.md).
+
+---
 
 ## Built with Kiro
-This project was built spec-first with Kiro: a spec (`requirements.md`, `design.md`, `tasks.md`), steering files that keep the cultural rules in every session, six agent hooks (tests, data, accessibility, budget, docs, Devpost sync), a custom cultural-data reviewer agent, the Devpost MCP server, and property-based tests. What worked and what did not, including bugs found, is in [`docs/kiro-usage.md`](docs/kiro-usage.md).
+
+This project was built spec-first with Kiro IDE across five iterations — blank repo to full app.
+
+| Kiro feature | How it was used |
+|---|---|
+| **Spec** (requirements → design → tasks) | 1 spec, 3 docs. Kiro's requirements analysis ran twice before any code and changed the design (loader became `{targets, errors}` instead of throwing). |
+| **Steering** (4 always-on files) | `tech.md` owns all numbers. `culture-and-ethics.md` requires TBC on every unverified cultural claim and was read by every session. |
+| **Agent hooks** (6) | Tests on lib save · data validation on data save · a11y on Svelte save · budget on package change · docs update on task done · Devpost MCP sync on file change. |
+| **Custom agent** | `cultural-data-reviewer` — read-only, scans for missing TBC markers. Caught two near-misses across five sessions. |
+| **MCP** | Devpost MCP fetched live submission form mid-session. agentmemory carried context across all five sessions. |
+| **Property-based testing** | 90 properties, each `*.pNN.test.ts`. Found 3 real bugs (voice eviction, cloth denormal, loop-layer gap). |
+| **Kiro Powers** | ElevenLabs power used for the trailer voice-over. |
+
+Full write-up with what worked and what did not: [`docs/kiro-usage.md`](docs/kiro-usage.md).
+
+---
 
 ## Roadmap
-Not built yet: endongo, ennanga, sekitulege, endege, agwara and amakondeere; ensemble play across two devices; recorded samples (only with written consent and a revenue-share agreement); review by Ugandan musicians. Full list: [`docs/future-work.md`](docs/future-work.md). Non-goals for now: accounts, a backend, payments, multiplayer.
+
+**Not built yet:** endongo, ennanga, sekitulege, endege, agwara, amakondeere · ensemble play across two devices · recorded samples (only with written consent and a revenue-share agreement) · review by Ugandan musicians.
+
+Full list: [`docs/future-work.md`](docs/future-work.md). Non-goals: accounts, a backend, payments, multiplayer.
+
+---
 
 ## Credits and licence
-- Instruments, tradition: the Baganda and other Ugandan communities whose instruments inspired this. Credit and the TBC list are on the About screen.
-- Dancer models and animations: [Quaternius](https://quaternius.com) (Universal Base Characters and Universal Animation Library), CC0. Outfits are built in code for this project.
-- Contributing: [CONTRIBUTING.md](CONTRIBUTING.md), [Code of Conduct](CODE_OF_CONDUCT.md), [Security](SECURITY.md).
-- Code: [MIT](LICENSE), copyright 2026 Nsubuga Derrick.
-- More: [`CHANGELOG.md`](CHANGELOG.md), and [`docs/`](docs/) for instrument notes, performance, the demo script and the Devpost draft.
+
+- **Instruments and tradition:** the Baganda and other Ugandan communities whose instruments inspired this. Credits and the full TBC list are on the About screen in the app.
+- **Dancer models and animations:** [Quaternius](https://quaternius.com) — Universal Base Characters and Universal Animation Library, CC0 1.0. Outfits are built in code.
+- **Trailer voice-over:** ElevenLabs (elevenlabs.io) — Ugandan-accent narrator.
+- **Trailer music:** Kevin MacLeod (incompetech.com) — CC BY 4.0.
+- **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md).
+- **Code:** [MIT](LICENSE) — copyright 2026 Nsubuga Derrick.
+- **More:** [`CHANGELOG.md`](CHANGELOG.md) · [`docs/`](docs/) for instrument notes, performance notes and the Devpost submission draft.

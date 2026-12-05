@@ -17,3 +17,27 @@ docs/blog-post.md
 docs/social-posts.md
 docs/submission-checklist.md
 docs/screenshots/
+docs/make_thumbnail.py
+docs/thumbnail.png
+
+# Video pipeline — generated outputs and large source assets (never committed)
+video/build/
+video/clips/
+video/vo/
+video/assets/
+video/music/
+video/fonts/
+video/_*.mjs
+
+# Large generated media (MP4s, etc.)
+docs/media/*.mp4
+dist-media/*.mp4
+*.mp4
+
+# Probe / test scripts (not production code)
+scripts/_*.mjs
+scripts/_*.ts
+
+# Generated docs artefacts
+docs/devto-article.md
+docs/social-x-post.md

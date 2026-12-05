@@ -1,0 +1,18 @@
+[
+  { "id": "h01", "text": "[whispers] Listen. That is not a recording. That is your phone, making the sound right now." },
+  { "id": "h02", "text": "In Uganda, we carry music the way we carry everything else: together, shared, alive." },
+  { "id": "h03", "text": "But the instruments — the engoma, the amadinda, the adungu — they take years to reach, and cost more than most families spend in a month." },
+  { "id": "h04", "text": "A music teacher in Kampala can have fifty students, one phone, and no instrument at all." },
+  { "id": "h05", "text": "We asked: what if the phone they already have could become the instrument?" },
+  { "id": "d01", "text": "Omubala Studio. Eight instrument voices, synthesised live in your browser. No files downloaded. No account. Works offline." },
+  { "id": "d02", "text": "Tap a drum. Tap a xylophone bar. Play up to three instruments at once, with multi-touch on a phone or both hands on a keyboard." },
+  { "id": "d03", "text": "The stage reacts. Dancers in layered outfits follow the groove — livelier when you play hard, calmer when you play soft. This is not traditional dance. These are generic animations, honest placeholders." },
+  { "id": "d04", "text": "Learn Mode glows the next note on the real 3D instrument. Timing feedback: perfect, good or miss. Lesson patterns are practice exercises — not recorded repertoire, and open to correction." },
+  { "id": "d05", "text": "Record a take, replay it, then layer a loop up to eight deep. Download or share. Everything stays on your device." },
+  { "id": "d06", "text": "Every name, every tuning, every lesson pattern, every garment shape — all marked TBC. Not because we do not care. Because we do, and we have not asked the right people yet." },
+  { "id": "k01", "text": "Built spec-first with Kiro. Five iterations: requirements, design, tasks, before a single line of code." },
+  { "id": "k02", "text": "Six hooks run on every change: tests, data validation, accessibility, bundle size. The cultural-data reviewer agent scanned every session for missing TBC markers." },
+  { "id": "k03", "text": "Four hundred and sixty-eight tests. Ninety of them correctness properties, each running one hundred random inputs." },
+  { "id": "k04", "text": "Steering kept every session honest. No name claimed without a marker. No consultant named without written confirmation." },
+  { "id": "c01", "text": "[warm, direct] Omubala Studio. The name means music. The instruments are waiting. The phone you already carry — it can play." }
+]

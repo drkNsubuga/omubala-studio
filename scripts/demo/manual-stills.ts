@@ -12,7 +12,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PORT = 4174;
 const MAX_BYTES = 300 * 1024;
 const TITLE = 'Omubala Studio';
-const SUBTITLE = 'Eight Ugandan instruments. Offline.'; // same as THUMBNAIL_SUBTITLE in assembler.ts
+const SUBTITLE = 'A phone can become the instrument.'; // same as THUMBNAIL_SUBTITLE in assembler.ts
 
 const DEVICE_HINTS = `(() => {
   const set = (k, v) => { try { Object.defineProperty(navigator, k, { get: () => v }); } catch (_) {} };
@@ -43,11 +43,14 @@ async function startPreview(): Promise<{ url: string; close: () => Promise<void>
 }
 
 async function optionalClick(page: Page, name: string): Promise<void> {
+  const prompt = page.getByRole('button', { name, exact: true }).first();
   try {
-    await page.getByRole('button', { name, exact: true }).first().click({ timeout: 20000 });
+    await prompt.waitFor({ state: 'visible', timeout: 1000 });
   } catch {
-    /* prompt absent */
+    return;
   }
+  await prompt.click();
+  await prompt.waitFor({ state: 'hidden' });
 }
 
 async function phoneShot(browser: Browser, url: string): Promise<Buffer> {
